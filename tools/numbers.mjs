@@ -55,7 +55,9 @@ const n = {
   testPackages: fs.readdirSync(path.join(ROOT, "gno/tests")).filter((d) => d !== "setup").length + 1,
   e2e,
   quote: { text: "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.", source: "Robert Axelrod, The Evolution of Cooperation (1984), chapter 2" },
+  year: 1980,
   yearsLate: 2026 - 1980,
+  field: board.legends.length + 1,
 };
 const out = JSON.stringify(n, null, 1) + "\n";
 const file = path.join(ROOT, "numbers.json");
