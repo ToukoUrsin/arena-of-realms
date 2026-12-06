@@ -26,7 +26,7 @@
   "tftMean": 515.8,
   "diff": 9.4,
   "ci95": [
-   8.3,
+   8.2,
    10.6
   ],
   "tf2tFirst": 15,
@@ -65,7 +65,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 2,
+ "challengers": 3,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",

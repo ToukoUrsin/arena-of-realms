@@ -76,6 +76,11 @@
     <figcaption><b>Figure 3.</b> Who exploited whom. Each dot is the row program's average score per 200-move match against the column program; area grows with the score. <span class="key"><i class="k-c"></i> both near mutual cooperation (600 each) <i class="k-x"></i> row scored 50 or more above column <i class="k-o"></i> otherwise</span></figcaption>
   </figure>
 
+  <figure class="fig" id="fig-seeds">
+    <div class="seeds" id="seeds" role="img" aria-label="Place of each program in 30 seeded runs"></div>
+    <figcaption><b>Figure 4.</b> <span id="seeds-cap">Is it luck? The sample program and Tit for Tat, each entered as the sixteenth program in 30 seeded runs of the arena's own code. Each square is one run and the number is its place.</span></figcaption>
+  </figure>
+
   <section class="prose check" id="check">
     <h2>Checking it yourself</h2>
     <p>Every number on this page is read from the chain when the page loads. A placement can be recomputed for free: the arena's <code>Simulate</code> function replays the same 80 matches with the same seed in a read-only query, with no transaction and no account. <button class="link" id="recheck" type="button" hidden>Re-check the latest entry now</button><span id="recheck-out"></span></p>

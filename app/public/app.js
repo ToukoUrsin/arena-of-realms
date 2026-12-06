@@ -189,10 +189,19 @@ $("dry").addEventListener("click", async () => {
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     if (r.ok) out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed; on chain the seed comes from your realm's path, so the place can differ.`;
-    else { out.className = "dryout bad"; out.textContent = (r.line ? "Line " + r.line + ": " : "") + r.error; }
+    else { out.className = "dryout bad"; out.textContent = (r.line && !/line \d/i.test(r.error || "") ? "Line " + r.line + ": " : "") + r.error; }
   } catch (e) { out.className = "dryout bad"; out.textContent = e.message; }
   finally { b.disabled = false; b.textContent = "Dry run only (free)"; }
 });
+
+// ---------- thirty runs ----------
+function renderSeeds(s) {
+  const row = (label, runs) => `<div class="seedrow"><div class="seedname">${esc(label)}</div><div class="seedcells">${runs.map((r, i) =>
+    `<span class="sc p${Math.min(r.place, 3)}" title="Run ${i + 1}: ${ord(r.place)}, ${fmt(r.avg, 1)} per match">${r.place}</span>`).join("")}</div></div>`;
+  const st = s.stats;
+  $("seeds").innerHTML = row("Tit for Two Tats (the sample program)", s.tf2t) + row("Tit for Tat", s.tft) +
+    `<p class="seedsum">The sample program placed 1st in <b>${s.tf2t.filter((r) => r.place === 1).length} of ${s.tf2t.length}</b> runs and 1st or 2nd in <b>${s.tf2t.filter((r) => r.place <= 2).length}</b>, never worse than ${ord(st.tf2tWorst)}. It averaged <b>${fmt(st.tf2tMean, 1)}</b> per match against ${fmt(st.tftMean, 1)} for Tit for Tat: <b>+${fmt(st.diff, 1)}</b> (95% interval ${fmt(st.ci[0], 1)} to ${fmt(st.ci[1], 1)}).</p>`;
+}
 
 // ---------- recheck ----------
 $("recheck").addEventListener("click", async () => {
@@ -219,6 +228,7 @@ async function refresh() {
     $("links").innerHTML = links.join(", ") + ".";
     $("foot").innerHTML = `Arena of Realms, by Touko Ursin, for the Gnome Tavern hackathon. Chain ${esc(CFG.chain || "onyx-1")}, arena <span class="addr">${esc(CFG.pkg || "")}</span>. MIT licence.`;
     renderCross(await api("/api/matrix"));
+    api("/api/seeds").then(renderSeeds).catch(() => { $("fig-seeds").hidden = true; });
     const mine = localStorage.getItem("arena:mine");
     const pick = (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : BOARD.challengers?.at(-1)?.path;
     if (pick) await showEntrant(pick);

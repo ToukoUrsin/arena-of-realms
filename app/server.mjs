@@ -59,6 +59,18 @@ async function cached(key, ms, fn) {
 }
 const bust = () => cache.clear();
 
+// Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . and dashes.
+// Same rule for the dry run and the on-chain entry; the message names the first bad character.
+function cleanName(raw) {
+  const name = String(raw || "").trim().replace(/\s+/g, " ");
+  const chars = [...name];
+  if (chars.length < 2 || chars.length > 40) throw bad("give the strategy a name of 2 to 40 characters");
+  const badc = chars.find((c) => !/[\p{L}\p{M}\p{N} '\-.\u2013\u2014]/u.test(c));
+  if (badc) throw bad(`"${badc}" can't be used in a name; use letters, digits, spaces or - ' .`);
+  if (!/^[\p{L}\p{N}]/u.test(name)) throw bad("start the name with a letter or a digit");
+  return name;
+}
+
 // ---------- keys ----------
 function run(args, input) {
   return new Promise((res, rej) => {
@@ -254,6 +266,12 @@ const handlers = {
   "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "" }),
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
   "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
+  // 30 seeded dry runs of the sample program and of Tit for Tat (ref/sample30.mjs); static, from the repo.
+  "GET /api/seeds": async () => cached("seeds", 3_600_000, async () => {
+    const j = JSON.parse(await fs.promises.readFile(path.join(path.dirname(new URL(import.meta.url).pathname), "../ref/sample30.json"), "utf8"));
+    const pick = (a) => a.map((x) => ({ place: x.place, avg: x.avg }));
+    return { method: j.method, tf2t: pick(j.tf2t), tft: pick(j.tft), stats: j.stats };
+  }),
   "GET /api/entrant": async (req, res, url) => { const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path"); return cached("e" + p, 4000, () => qjson("EntrantJSON(" + JSON.stringify(p) + ")")); },
   "GET /api/recheck": async (req, res, url) => {
     const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path");
@@ -266,7 +284,7 @@ const handlers = {
   "POST /api/check": async (req) => {
     const b = await body(req);
     if (typeof b.body !== "string") throw bad("bad request");
-    const name = (typeof b.name === "string" && b.name.trim()) || "My strategy";
+    const name = cleanName((typeof b.name === "string" && b.name.trim()) || "My strategy");
     if (Buffer.byteLength(b.body, "utf8") > 6000) throw bad("the function body is over 6,000 bytes");
     if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
     if (dryWaiting >= 6) throw Object.assign(new Error(`${dryWaiting} dry runs are queued on this small server; try again in a minute`), { code: 429 });
@@ -285,8 +303,7 @@ const handlers = {
   "POST /api/enter": async (req, res) => {
     const b = await body(req);
     if (typeof b.name !== "string" || typeof b.body !== "string") throw bad("bad request");
-    const name = b.name.trim().replace(/\s+/g, " ");
-    if (!/^[A-Za-z0-9][A-Za-z0-9 '\-.]{1,39}$/.test(name)) throw bad("give the strategy a name of 2 to 40 letters, digits, spaces or - ' .");
+    const name = cleanName(b.name);
     if (Buffer.byteLength(b.body, "utf8") > 6000) throw bad("the function body is over 6,000 bytes");
     if (!TREASURY) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });
     if (entriesDay !== today()) { entriesDay = today(); entries = 0; }

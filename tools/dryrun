@@ -53,12 +53,14 @@ function finish(res) {
 
 let tmp = null;
 let w;
+let BODY_LINES = 0;
 process.on("exit", () => { if (!opt.keep && tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
 process.on("uncaughtException", (e) => finish({ ok: false, stage: "internal", error: String(e && e.stack || e).slice(0, 1500) }));
 try {
   const body = opt["body-file"] ? fs.readFileSync(opt["body-file"], "utf8") : opt.body;
   if (body == null) throw new WrapError("body", "give --body or --body-file");
   w = wrap({ name: opt.name, slug: opt.slug, author: opt.author, body });
+  BODY_LINES = body.split("\n").length;
 } catch (e) {
   if (e instanceof WrapError || e instanceof TypeError) finish({ ok: false, stage: "input", field: e.field, error: e.message });
   throw e;
@@ -185,13 +187,37 @@ function mapLines(s) {
   return s.replace(new RegExp("[^\\s:]*" + slugRe, "g"), (m, l, c) => { const n = Number(l) - w.bodyLine + 1; return n >= 1 ? "line " + n + (c ? ":" + c : "") : "the generated wrapper"; });
 }
 function firstLine(s) { const m = new RegExp(slugRe).exec(s); if (!m) return null; const n = Number(m[1]) - w.bodyLine + 1; return n >= 1 ? n : null; }
+// compile errors -> messages about the user's own lines. Errors past the last line come
+// from the wrapper around the body: a missing final return, or a block Go could not parse.
+function compileError(out) {
+  const re = new RegExp(slugRe + ":?\\s*(.*)");
+  const items = [];
+  for (const l of out.split("\n")) {
+    const m = re.exec(l);
+    if (!m) continue;
+    items.push({ n: Number(m[1]) - w.bodyLine + 1, col: m[2], msg: m[3].replace(/\s*\(code=\w+\)\s*$/, "").trim() });
+  }
+  const pyHint = /^\s*(if|for|else|elif|while|def)\b[^{]*:\s*$/m.test(fs.readFileSync(path.join(sdir, w.slug + ".gno"), "utf8").split("\n").slice(w.bodyLine - 1, w.bodyLine - 1 + BODY_LINES).join("\n"))
+    ? "\nGo writes blocks with braces and no colon: if n > 0 { return D }" : "";
+  const inside = items.filter((x) => x.n >= 1 && x.n <= BODY_LINES);
+  if (inside.length) {
+    const seen = new Set();
+    const lines = inside.map((x) => "line " + x.n + (x.col ? ", column " + x.col : "") + ": " + x.msg).filter((s) => !seen.has(s) && seen.add(s));
+    return { line: inside[0].n, error: lines.slice(0, 4).join("\n") + pyHint };
+  }
+  if (items.some((x) => /missing return/.test(x.msg)))
+    return { line: BODY_LINES, error: "missing return at the end of the function (after line " + BODY_LINES + "): every path has to end with return C or return D" };
+  if (items.length) return { line: null, error: "the body is not valid Go: " + items[0].msg + " (reported after your last line, so a block was probably left open)" + pyHint };
+  return null;
+}
 const relS = "./" + path.relative(ws, sdir);
 
 const lint = await run(["lint", relS], Math.min(25_000, left()));
 if (lint.code !== 0) {
-  const msgs = lint.out.split("\n").filter((l) => l.includes(w.slug + ".gno")).slice(0, 8);
+  const ce = lint.timedOut ? null : compileError(lint.out);
+  if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: ce.error.slice(0, 2000) });
   finish({ ok: false, stage: lint.timedOut ? "timeout" : "compile", path: w.path, line: firstLine(lint.out),
-    error: lint.timedOut ? "gno lint took too long" : mapLines((msgs.length ? msgs : lint.out.trim().split("\n").slice(-6)).join("\n")).slice(0, 2000) });
+    error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : mapLines(lint.out.trim().split("\n").slice(-6).join("\n")).slice(0, 2000) });
 }
 const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
 const read = (n) => fs.readFileSync(path.join(ws, "dry", n, "filetests", n + "_filetest.gno"), "utf8");

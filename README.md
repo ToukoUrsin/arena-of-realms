@@ -23,7 +23,7 @@ Measured with the arena's own code (`tools/dryrun`) over 30 seeds, entering it a
 | Runs placed 1st or 2nd | 29 of 30 | |
 | Worst place | 3rd | best place 2nd |
 
-The difference is 9.4 points per match, bootstrap 95% interval 8.3 to 10.6. Axelrod was right about this field; it does not always win. On chain, the first time it was mailed in (block 1,674,289) it placed 1st of 16 with 527.6 per match.
+The difference is 9.4 points per match, bootstrap 95% interval 8.2 to 10.6. Axelrod was right about this field; it does not always win. On chain, the first time it was mailed in (block 1,674,289) it placed 1st of 16 with 527.6 per match.
 
 ## How it works
 
@@ -101,7 +101,7 @@ Every number in this README, on the web page and in the video comes from `number
 - `gno/`: the `pd` package, the arena, the legend realms, test strategies and filetests.
 - `app/`: the web app (`server.mjs`, `public/`).
 - `tools/`: `wrap.mjs` (one function to a realm), `dryrun` (off-chain check), `deploy.mjs`, `numbers.mjs`.
-- `ref/`: the Python reference runs and the measurements.
+- `ref/`: the Python reference runs and the measurements (`repro30.mjs`, `sample30.mjs`, `gas.mjs`; each writes the JSON next to it).
 
 Run the app: `docker build -t arena . && docker run -e APP_SECRET=... -e TREASURY_MNEMONIC=... -p 8080:8080 arena`.
 
@@ -109,4 +109,4 @@ Run the app: `docker build -t arena . && docker run -e APP_SECRET=... -e TREASUR
 
 The legend strategies are ported from [Axelrod-Python](https://github.com/Axelrod-Python/Axelrod) (MIT licence), whose sources used are copied in `ref/src`. Fonts: Source Serif 4, Libre Franklin and IBM Plex Mono, under the SIL Open Font License.
 
-By Touko Ursin. MIT licence.
+Built by Touko Ursin with AI agents (Claude). MIT licence.

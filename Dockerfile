@@ -1,5 +1,5 @@
 FROM node:22-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl bubblewrap && rm -rf /var/lib/apt/lists/* \
  && curl -fsSL -o /usr/local/bin/gnokey https://github.com/gnolang/gno/releases/download/v1.8.1/gnokey_linux_amd64 \
  && echo "196938766ca6123404c415a40537cce455af0715c8b54f15445866ea95e035f6  /usr/local/bin/gnokey" | sha256sum -c - \
  && curl -fsSL -o /usr/local/bin/gno https://github.com/gnolang/gno/releases/download/v1.8.1/gno_linux_amd64 \
@@ -11,6 +11,7 @@ WORKDIR /srv
 COPY gno ./gno
 COPY tools ./tools
 COPY app ./app
+COPY ref/sample30.json ./ref/sample30.json
 ENV NODE_ENV=production PORT=8080 GNO=/usr/local/bin/gno GNOROOT=/opt/gnoroot DRYRUN=/srv/tools/dryrun
 EXPOSE 8080
 CMD ["node", "app/server.mjs"]
