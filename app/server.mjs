@@ -199,6 +199,7 @@ async function enterJob(job, key, w) {
       const out = await runDry(["--name", w.name, "--slug", w.slug, "--author", key.addr, "--body-file", w.bodyFile, "--json"]);
       step(job, "check", { label: "Type-check and dry run against the 15 legends (off chain)" });
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
+      if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain; read fewer past moves on each turn` };
       if (!r.ok) { step(job, "check", { status: "failed", error: r.error }); job.done = true; job.error = r.error; return; }
       step(job, "check", { status: "ok", dry: r });
     }
@@ -298,7 +299,8 @@ async function writeJob(job, idea) {
       job.attempts.push({ name: w.name, body, how: w.how });
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
       step(job, ck, { label: "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
-      const r = await dryCheck(w.name, body);
+      let r = await dryCheck(w.name, body);
+      if (r.ok && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: it reads too much of the history on every move; look only at the last few moves` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: r });
         job.result = { name: w.name, body, how: w.how, model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt };
@@ -309,7 +311,7 @@ async function writeJob(job, idea) {
       step(job, ck, { status: "failed", error: err });
       job.attempts[job.attempts.length - 1].error = err;
       // The VM refused what the program tried (e.g. writing to the arena's history): that is the answer, not a bug to fix.
-      if (/readonly|read-only|cannot modify|unauthorized|external realm|not owned/i.test(err) || r.stage === "timeout" || r.stage === "internal") {
+      if (/Gno VM refused|readonly|read-only|cannot modify|unauthorized|external realm|not owned/i.test(err) || r.stage === "timeout" || r.stage === "internal") {
         job.result = { name: w.name, body, how: w.how, model: w.model, failed: err, attempts: attempt };
         job.done = true;
         return;

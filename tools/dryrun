@@ -250,6 +250,7 @@ if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG 
 // hints for the two crashes people hit most
 function hint(msg) {
   if (/index out of (bounds|range)/.test(msg)) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
+  if (/readonly tainted|cannot directly modify|cannot modify external/i.test(msg)) return "the Gno VM refused a write: mine and theirs belong to the arena realm, and no other realm's code may change them.\n(" + msg + ")";
   if (/stack overflow|stack exceeds|call depth|signal: killed|out of memory/i.test(msg)) return "the strategy ran out of stack or memory: usually a function that calls itself without end.";
   return msg;
 }

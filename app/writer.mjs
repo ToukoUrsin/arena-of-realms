@@ -22,6 +22,7 @@ In scope:
 - r: the player's own seeded generator (math/rand's *rand.Rand): r.Float64(), r.IntN(n). Never import anything; no time, no other randomness.
 - pd.Count(h, m) counts how often move m appears in history h. pd.Choose(r, p) returns C with probability p.
 - m.Flip() returns the other move.
+Gas: every move costs gas on chain, and the whole challenge (80 matches of 200 moves) must fit in 3 billion gas. Do not loop over the whole history on every move; look only at the last few moves (walk backwards from the end and stop early), or use pd.Count once at most.
 Rules: the body is at most 6000 bytes; keep it short and readable; use tabs; no recursion; no goroutines; loops only over the histories. State must be recomputed from mine and theirs each call (there are no globals). Start with one comment line saying in plain words what the program does. Before you answer, trace the first five rounds of your code against an opponent who always cooperates and one who always defects, and check it does exactly what was asked.
 
 Reply with one JSON object and nothing else:
