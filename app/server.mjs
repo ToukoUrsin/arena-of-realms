@@ -59,14 +59,14 @@ async function cached(key, ms, fn) {
 }
 const bust = () => cache.clear();
 
-// Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . and dashes.
+// Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . , ( ) & and dashes.
 // Same rule for the dry run and the on-chain entry; the message names the first bad character.
 function cleanName(raw) {
   const name = String(raw || "").trim().replace(/\s+/g, " ");
   const chars = [...name];
   if (chars.length < 2 || chars.length > 40) throw bad("give the strategy a name of 2 to 40 characters");
-  const badc = chars.find((c) => !/[\p{L}\p{M}\p{N} '\-.\u2013\u2014]/u.test(c));
-  if (badc) throw bad(`"${badc}" can't be used in a name; use letters, digits, spaces or - ' .`);
+  const badc = chars.find((c) => !/[\p{L}\p{M}\p{N} '\-.,()&\u2013\u2014]/u.test(c));
+  if (badc) throw bad(`"${badc}" can't be used in a name; use letters, digits, spaces or - ' . , ( ) &`);
   if (!/^[\p{L}\p{N}]/u.test(name)) throw bad("start the name with a letter or a digit");
   return name;
 }
