@@ -1,0 +1,135 @@
+// wrap.mjs: turns a strategy name and the body of one Go function into the
+// strategy realm the Arena of Realms server deploys under a user's address.
+//
+//   import { wrap } from "./tools/wrap.mjs";
+//   const { path, files, bodyLine } = wrap({ name: "Copycat", slug: "copycat",
+//     author: "g1...", body: "if len(theirs) == 0 {\n\treturn C\n}\nreturn theirs[len(theirs)-1]" });
+//   // files: { "copycat.gno": "...", "gnomod.toml": "..." }; deploy them at path
+//   // (gnokey maketx addpkg -pkgpath path -pkgdir <dir with files>), wait until
+//   // the package answers vm/qfile, call its Enter, then arena Challenge(path).
+//
+// The body is the body of
+//   func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move
+// with C and D in scope (pd.C, pd.D). Line bodyLine of <slug>.gno is the
+// body's first line, for mapping compiler errors back to the editor.
+// No dependencies; Node 18+.
+
+export const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
+export const PD_PATH = `gno.land/p/${ADMIN}/pd`;
+export const ARENA_PATH = `gno.land/r/${ADMIN}/arena`;
+export const MAX_BODY = 8000;
+
+const KEYWORDS = new Set(("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var " +
+  "realm cross crossing pd arena main init move enter").split(" "));
+const ADDR_RE = /^g1[02-9ac-hj-np-z]{38}$/;
+const SLUG_RE = /^[a-z][a-z0-9]{1,29}$/;
+
+export class WrapError extends Error {
+  constructor(field, message) { super(message); this.field = field; }
+}
+
+// slugify proposes a package name from a strategy name.
+export function slugify(name) {
+  let s = String(name).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
+  if (!/^[a-z]/.test(s)) s = "s" + s;
+  s = s.slice(0, 30);
+  if (s.length < 2 || KEYWORDS.has(s)) s = (s + "strategy").slice(0, 30);
+  return s;
+}
+
+// checkBody makes sure the body stays inside the function: braces, parens and
+// brackets balance and never close past the function's own brace, ignoring
+// those inside strings, runes and comments.
+export function checkBody(body) {
+  if (typeof body !== "string" || body.trim() === "") throw new WrapError("body", "the function body is empty");
+  if (Buffer.byteLength(body, "utf8") > MAX_BODY) throw new WrapError("body", `the function body is over ${MAX_BODY} bytes`);
+  if (/[\u0000\u202a-\u202e\u2066-\u2069]/.test(body)) throw new WrapError("body", "the body contains a NUL or a bidirectional control character");
+  const stack = [];
+  const open = { "{": "}", "(": ")", "[": "]" };
+  let line = 1;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c === "\n") { line++; continue; }
+    if (c === "/" && body[i + 1] === "/") { while (i < body.length && body[i] !== "\n") i++; i--; continue; }
+    if (c === "/" && body[i + 1] === "*") {
+      const end = body.indexOf("*/", i + 2);
+      if (end < 0) throw new WrapError("body", `line ${line}: unterminated /* comment`);
+      line += (body.slice(i, end).match(/\n/g) || []).length; i = end + 1; continue;
+    }
+    if (c === "`") {
+      const end = body.indexOf("`", i + 1);
+      if (end < 0) throw new WrapError("body", `line ${line}: unterminated raw string`);
+      line += (body.slice(i, end).match(/\n/g) || []).length; i = end; continue;
+    }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < body.length && body[j] !== c) { if (body[j] === "\\") j++; if (body[j] === "\n") break; j++; }
+      if (j >= body.length || body[j] !== c) throw new WrapError("body", `line ${line}: unterminated ${c === '"' ? "string" : "rune"} literal`);
+      i = j; continue;
+    }
+    if (open[c]) stack.push([open[c], line]);
+    else if (c === "}" || c === ")" || c === "]") {
+      const top = stack.pop();
+      if (!top) throw new WrapError("body", `line ${line}: '${c}' closes past the end of the function`);
+      if (top[0] !== c) throw new WrapError("body", `line ${line}: '${c}' does not match the bracket opened on line ${top[1]}`);
+    }
+  }
+  if (stack.length) throw new WrapError("body", `line ${stack[stack.length - 1][1]}: bracket never closed`);
+}
+
+function checkName(name) {
+  if (typeof name !== "string") throw new WrapError("name", "name must be a string");
+  const n = name.trim();
+  if (n.length < 1 || [...n].length > 48) throw new WrapError("name", "name must be 1 to 48 characters");
+  if (/[\u0000-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(n)) throw new WrapError("name", "name contains a control character");
+  if (n.isWellFormed && !n.isWellFormed()) throw new WrapError("name", "name is not valid Unicode");
+  return n;
+}
+
+// wrap returns the package path and files of the strategy realm.
+export function wrap({ name, slug, author, body }) {
+  const n = checkName(name);
+  const s = slug == null || slug === "" ? slugify(n) : String(slug);
+  if (!SLUG_RE.test(s) || KEYWORDS.has(s)) throw new WrapError("slug", "slug must be 2-30 lowercase letters and digits, starting with a letter, and not a Go keyword");
+  if (!ADDR_RE.test(String(author))) throw new WrapError("author", "author must be a g1 address");
+  checkBody(body);
+  const path = `gno.land/r/${author}/${s}`;
+  const head = [
+    `// Package ${s} is ${JSON.stringify(n)}, a strategy for the Arena of Realms`,
+    `// (Axelrod's 1980 Prisoner's Dilemma tournament, replayed on gno.land),`,
+    `// written as one function.`,
+    `package ${s}`,
+    ``,
+    `import (`,
+    `\t"${PD_PATH}"`,
+    `\t"${ARENA_PATH}"`,
+    `)`,
+    ``,
+    `// C and D are the two moves: cooperate and defect.`,
+    `const (`,
+    `\tC = pd.C`,
+    `\tD = pd.D`,
+    `)`,
+    ``,
+    `// move returns the next move. mine and theirs are this match's moves so far,`,
+    `// oldest first (read-only); r is this player's own seeded generator.`,
+    `func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {`,
+  ];
+  const bodyLine = head.length + 1;
+  const src = head.join("\n") + "\n" + body.replace(/\r\n?/g, "\n").replace(/\s+$/, "") + "\n}\n\n" + [
+    `// Enter registers this strategy with the arena. Then call the arena's`,
+    `// Challenge with this package's path to play the 1980 legends.`,
+    `func Enter(cur realm) int {`,
+    `\treturn arena.Enter(cross(cur), pd.Simple(${JSON.stringify(n)}, move))`,
+    `}`,
+  ].join("\n") + "\n";
+  return {
+    path,
+    slug: s,
+    bodyLine,
+    files: {
+      [`${s}.gno`]: src,
+      "gnomod.toml": `module = "${path}"\ngno = "0.9"\n`,
+    },
+  };
+}

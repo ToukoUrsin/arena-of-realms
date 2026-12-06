@@ -1,0 +1,114 @@
+{
+ "admin": "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c",
+ "arena": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena",
+ "pd": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+ "classicSeed": 1980,
+ "keybase": "gnokey default home; key names below, one keybase password",
+ "legends": [
+  {
+   "paperPlace": 1,
+   "slug": "tft",
+   "key": "legend-tft",
+   "addr": "g1zn7u4eydgf9nmjknj7cc2um9ym5gekscxq8324",
+   "path": "gno.land/r/g1zn7u4eydgf9nmjknj7cc2um9ym5gekscxq8324/tft"
+  },
+  {
+   "paperPlace": 2,
+   "slug": "tidemanchieruzzi",
+   "key": "legend-tidemanchieruzzi",
+   "addr": "g1lx8ytk0gqfy0npm0z93htaajwkxmp5s7vl8dsr",
+   "path": "gno.land/r/g1lx8ytk0gqfy0npm0z93htaajwkxmp5s7vl8dsr/tidemanchieruzzi"
+  },
+  {
+   "paperPlace": 3,
+   "slug": "nydegger",
+   "key": "legend-nydegger",
+   "addr": "g1rkrd3c3jrvfzqf7ueepqdy46j28a5daz53ys0u",
+   "path": "gno.land/r/g1rkrd3c3jrvfzqf7ueepqdy46j28a5daz53ys0u/nydegger"
+  },
+  {
+   "paperPlace": 4,
+   "slug": "grofman",
+   "key": "legend-grofman",
+   "addr": "g1g26utxtp49k7ykrk6xy0md99ajgwh6n9yltw54",
+   "path": "gno.land/r/g1g26utxtp49k7ykrk6xy0md99ajgwh6n9yltw54/grofman"
+  },
+  {
+   "paperPlace": 5,
+   "slug": "shubik",
+   "key": "legend-shubik",
+   "addr": "g1nhpuhqvgs54dewz8a0hyemrt6n5vveey8pz2nh",
+   "path": "gno.land/r/g1nhpuhqvgs54dewz8a0hyemrt6n5vveey8pz2nh/shubik"
+  },
+  {
+   "paperPlace": 6,
+   "slug": "steinrapoport",
+   "key": "legend-steinrapoport",
+   "addr": "g1veezsurahl9p54frzw6pj39f7ueapha8g9zqyx",
+   "path": "gno.land/r/g1veezsurahl9p54frzw6pj39f7ueapha8g9zqyx/steinrapoport"
+  },
+  {
+   "paperPlace": 7,
+   "slug": "grudger",
+   "key": "legend-grudger",
+   "addr": "g1gutkcfmjefcffg3affjacjledfjs9zsy5j90d0",
+   "path": "gno.land/r/g1gutkcfmjefcffg3affjacjledfjs9zsy5j90d0/grudger"
+  },
+  {
+   "paperPlace": 8,
+   "slug": "davis",
+   "key": "legend-davis",
+   "addr": "g1my6ey2yrc0as6vkjkqnkaejxh5eg8pw9s44kf2",
+   "path": "gno.land/r/g1my6ey2yrc0as6vkjkqnkaejxh5eg8pw9s44kf2/davis"
+  },
+  {
+   "paperPlace": 9,
+   "slug": "graaskamp",
+   "key": "legend-graaskamp",
+   "addr": "g1hrz9mzw38vf5ueathtmn3h5rsum4v0ty9kwf9h",
+   "path": "gno.land/r/g1hrz9mzw38vf5ueathtmn3h5rsum4v0ty9kwf9h/graaskamp"
+  },
+  {
+   "paperPlace": 10,
+   "slug": "downing",
+   "key": "legend-downing",
+   "addr": "g1t9su0ksjsgctq5jl07wswcp6433hf9uwnl0tk6",
+   "path": "gno.land/r/g1t9su0ksjsgctq5jl07wswcp6433hf9uwnl0tk6/downing"
+  },
+  {
+   "paperPlace": 11,
+   "slug": "feld",
+   "key": "legend-feld",
+   "addr": "g10vhfeyp4a9sntnd8lt4jjk02j2pztw0x09zvy2",
+   "path": "gno.land/r/g10vhfeyp4a9sntnd8lt4jjk02j2pztw0x09zvy2/feld"
+  },
+  {
+   "paperPlace": 12,
+   "slug": "joss",
+   "key": "legend-joss",
+   "addr": "g1632896qktr029ltftxuge4wkj98fxy2xx2qngu",
+   "path": "gno.land/r/g1632896qktr029ltftxuge4wkj98fxy2xx2qngu/joss"
+  },
+  {
+   "paperPlace": 13,
+   "slug": "tullock",
+   "key": "legend-tullock",
+   "addr": "g17wsqfxsk2mgxr9lcpms86wdtaa7s6svll4fv06",
+   "path": "gno.land/r/g17wsqfxsk2mgxr9lcpms86wdtaa7s6svll4fv06/tullock"
+  },
+  {
+   "paperPlace": 14,
+   "slug": "anonymous",
+   "key": "legend-anonymous",
+   "addr": "g1wq8plucx04yzkgctjeegklxc0t2gk5rwx6u8c7",
+   "path": "gno.land/r/g1wq8plucx04yzkgctjeegklxc0t2gk5rwx6u8c7/anonymous"
+  },
+  {
+   "paperPlace": 15,
+   "slug": "random",
+   "key": "legend-random",
+   "addr": "g183wtj820uc649d7a4g45ec3xdc4vdr20ht6m82",
+   "path": "gno.land/r/g183wtj820uc649d7a4g45ec3xdc4vdr20ht6m82/random"
+  }
+ ]
+}
