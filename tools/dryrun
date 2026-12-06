@@ -163,6 +163,27 @@ filetest("entrant", `	arena.Challenge(cross(cur), ${P})
 const GNOROOT = process.env.GNOROOT || "";
 if (!GNOROOT || !fs.existsSync(path.join(GNOROOT, "gnovm/stdlibs"))) finish({ ok: false, stage: "setup", error: "set GNOROOT to a gno v1.8 source tree (it needs gnovm/stdlibs and gnovm/tests/stdlibs)" });
 const SANDBOX = fs.existsSync("/usr/bin/bwrap") && process.env.DRYRUN_NO_SANDBOX !== "1";
+const MEM_LIMIT_MB = Number(process.env.DRYRUN_MEM_MB || 700);
+// Resident memory of pid and all its descendants, in MB, from /proc.
+function treeRssMb(root) {
+  const kids = new Map(), rss = new Map();
+  for (const d of fs.readdirSync("/proc")) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      const st = fs.readFileSync("/proc/" + d + "/stat", "utf8");
+      const f = st.slice(st.lastIndexOf(")") + 2).split(" ");
+      const pp = Number(f[1]);
+      if (!kids.has(pp)) kids.set(pp, []);
+      kids.get(pp).push(Number(d));
+      rss.set(Number(d), Number(f[21]) * 4096);
+    } catch {}
+  }
+  let sum = 0;
+  const todo = [root];
+  while (todo.length) { const x = todo.pop(); sum += rss.get(x) || 0; for (const c of kids.get(x) || []) todo.push(c); }
+  return sum / 1048576;
+}
+const MEM_MSG = "the strategy used more than " + MEM_LIMIT_MB + " MB of memory and was stopped: usually a function that calls itself without end.";
 function run(args, timeoutMs) {
   return new Promise((resolve) => {
     const env = { PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
@@ -177,7 +198,11 @@ function run(args, timeoutMs) {
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
     const timer = setTimeout(() => { timedOut = true; p.kill("SIGKILL"); }, Math.max(1000, timeoutMs));
-    p.on("close", (code) => { clearTimeout(timer); resolve({ code, out, timedOut }); });
+    // An endless recursion grows the VM's memory until the kernel kills something, maybe the server.
+    // Watch the whole process tree and stop it at MEM_LIMIT_MB first.
+    let memOut = false;
+    const watch = setInterval(() => { if (treeRssMb(p.pid) > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); } }, 200);
+    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut }); });
   });
 }
 const left = () => DEADLINE_MS - (Date.now() - t0);
@@ -213,6 +238,7 @@ function compileError(out) {
 const relS = "./" + path.relative(ws, sdir);
 
 const lint = await run(["lint", relS], Math.min(25_000, left()));
+if (lint.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 if (lint.code !== 0) {
   const ce = lint.timedOut ? null : compileError(lint.out);
   if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: ce.error.slice(0, 2000) });
@@ -220,6 +246,7 @@ if (lint.code !== 0) {
     error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : mapLines(lint.out.trim().split("\n").slice(-6).join("\n")).slice(0, 2000) });
 }
 const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
+if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 // hints for the two crashes people hit most
 function hint(msg) {
   if (/index out of (bounds|range)/.test(msg)) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";

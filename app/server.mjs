@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { wrap, slugify, normalizeBody, WrapError } from "../tools/wrap.mjs";
+import { writeStrategy, writerReady } from "./writer.mjs";
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
@@ -267,6 +268,63 @@ function runDry(args) {
   dryQueue = p.catch(() => {});
   return p;
 }
+
+// ---------- AI writer: plain words -> Go body -> the same dry run as typed code ----------
+const WRITES_PER_DAY = +process.env.WRITES_PER_DAY || 400, WRITES_PER_IP = +process.env.WRITES_PER_IP || 15;
+let writesDay = "", writes = 0;
+const writeIp = new Map();
+async function dryCheck(name, body) {
+  const slug = slugify(name).slice(0, 24) + "dry";
+  try { wrap({ name, slug, author: "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", body }); } catch (e) { if (e instanceof WrapError) return { ok: false, stage: "input", error: e.message }; throw e; }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dry-"));
+  const bodyFile = path.join(dir, ".body");
+  fs.writeFileSync(bodyFile, body);
+  try {
+    const out = await runDry(["--name", name, "--slug", slug, "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", "--body-file", bodyFile, "--json"]);
+    try { return JSON.parse(out.out); } catch { return { ok: false, stage: "internal", error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
+  } finally { fs.rm(dir, { recursive: true, force: true }, () => {}); }
+}
+async function writeJob(job, idea) {
+  const history = [];
+  try {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const wk = "write" + attempt, ck = "check" + attempt;
+      step(job, wk, { label: attempt === 1 ? "An AI model writes the Go from your words" : "The model reads the error and rewrites its code" });
+      const w = await writeStrategy(job.idea, history);
+      if (w.refuse) { step(job, wk, { status: "failed", error: "The model declined: " + w.refuse }); job.error = "The model declined: " + w.refuse; job.done = true; return; }
+      let body = normalizeBody(w.body);
+      step(job, wk, { status: "ok", model: w.model, how: w.how, lines: body.split("\n").length });
+      job.model = w.model;
+      job.attempts.push({ name: w.name, body, how: w.how });
+      if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
+      step(job, ck, { label: "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
+      const r = await dryCheck(w.name, body);
+      if (r.ok) {
+        step(job, ck, { status: "ok", dry: r });
+        job.result = { name: w.name, body, how: w.how, model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt };
+        job.done = true;
+        return;
+      }
+      const err = (r.line && !/line \d/i.test(r.error || "") ? "line " + r.line + ": " : "") + (r.error || "dry run failed");
+      step(job, ck, { status: "failed", error: err });
+      job.attempts[job.attempts.length - 1].error = err;
+      // The VM refused what the program tried (e.g. writing to the arena's history): that is the answer, not a bug to fix.
+      if (/readonly|read-only|cannot modify|unauthorized|external realm|not owned/i.test(err) || r.stage === "timeout" || r.stage === "internal") {
+        job.result = { name: w.name, body, how: w.how, model: w.model, failed: err, attempts: attempt };
+        job.done = true;
+        return;
+      }
+      history.push({ ...w, error: err });
+    }
+    const last = job.attempts[job.attempts.length - 1];
+    job.result = { ...last, model: job.model, failed: last.error || "the model's code did not pass the dry run in three tries", attempts: job.attempts.length };
+    job.done = true;
+  } catch (e) {
+    job.error = e.message; job.done = true;
+    const s = job.steps.find((x) => x.status === "running");
+    if (s) Object.assign(s, { status: "failed", error: e.message, t1: Date.now() });
+  }
+}
 const handlers = {
   "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "" }),
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
@@ -305,6 +363,25 @@ const handlers = {
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
       return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
+  },
+  "POST /api/write": async (req) => {
+    const b = await body(req);
+    const idea = typeof b.idea === "string" ? b.idea.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";
+    if (idea.length < 3) throw bad("describe the strategy in a few words first");
+    if (idea.length > 500) throw bad(`the description is ${idea.length} characters; keep it under 500`);
+    if (!writerReady()) throw Object.assign(new Error("this server has no AI writer configured; write the code by hand or pick a known strategy"), { code: 503 });
+    if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
+    if (writesDay !== today()) { writesDay = today(); writes = 0; writeIp.clear(); }
+    const ip = req.headers["fly-client-ip"] || req.socket.remoteAddress || "";
+    if (writes >= WRITES_PER_DAY) throw Object.assign(new Error("the AI writer has used today's budget; write the code by hand or pick a known strategy above"), { code: 429 });
+    if ((writeIp.get(ip) || 0) >= WRITES_PER_IP) throw Object.assign(new Error(`you have used today's ${WRITES_PER_IP} AI-written programs from this network; write the code by hand, or come back tomorrow`), { code: 429 });
+    if (dryWaiting >= 6) throw Object.assign(new Error(`${dryWaiting} dry runs are queued on this small server; try again in a minute`), { code: 429 });
+    writes++; writeIp.set(ip, (writeIp.get(ip) || 0) + 1);
+    for (const [id, j] of jobs) if (j.done && Date.now() - j.t0 > 3_600_000) jobs.delete(id);
+    const job = { id: crypto.randomBytes(8).toString("hex"), kind: "write", idea, steps: [], attempts: [], t0: Date.now(), done: false };
+    jobs.set(job.id, job);
+    writeJob(job, idea);
+    return { job: job.id };
   },
   "POST /api/enter": async (req, res) => {
     const b = await body(req);

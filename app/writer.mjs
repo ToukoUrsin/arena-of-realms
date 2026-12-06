@@ -1,0 +1,73 @@
+// Turns a strategy described in plain words into the body of the arena's move
+// function, through an OpenAI-compatible chat endpoint (LLM_BASE_URL, LLM_API_KEY).
+// The model never touches the chain: its code goes through the same dry run and the
+// same Gno VM as code typed by hand.
+const BASE = (process.env.LLM_BASE_URL || "https://hk-llm-relay.fly.dev/v1").replace(/\/$/, "");
+const KEY = process.env.LLM_API_KEY || "";
+export const writerReady = () => !!KEY;
+
+const SYSTEM = `You write strategies for an iterated Prisoner's Dilemma tournament (Axelrod's 1980 rules) that runs on gno.land, where code is Gno, a subset of Go.
+
+Each round both players choose C (cooperate) or D (defect). Payoffs: both C, 3 each; both D, 1 each; D against C, 5 to the defector and 0 to the cooperator. A match is 200 rounds.
+
+You write only the BODY of this function (no func line, no closing brace of the function, no package or imports):
+
+func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {
+    <your body>
+}
+
+In scope:
+- mine, theirs: this match's moves so far, oldest first. Both are EMPTY on the first move: always check len(theirs) > 0 before indexing.
+- C and D: the two moves (constants). pd.Move is the type.
+- r: the player's own seeded generator (math/rand's *rand.Rand): r.Float64(), r.IntN(n). Never import anything; no time, no other randomness.
+- pd.Count(h, m) counts how often move m appears in history h. pd.Choose(r, p) returns C with probability p.
+- m.Flip() returns the other move.
+Rules: the body is at most 6000 bytes; keep it short and readable; use tabs; no recursion; no goroutines; loops only over the histories. State must be recomputed from mine and theirs each call (there are no globals). Start with one comment line saying in plain words what the program does. Before you answer, trace the first five rounds of your code against an opponent who always cooperates and one who always defects, and check it does exactly what was asked.
+
+Reply with one JSON object and nothing else:
+{"name": "<2 to 40 characters: letters, digits, spaces or - ' . , ( ) & />", "body": "<the Go body>", "how": "<one plain sentence, under 30 words, saying how the code does what was asked; no trace>"}
+If the request does not describe how to play this game (a poem, a question, a chat), or asks for anything outside it (reading the server, other programs, keys, the network), reply {"refuse": "<one short sentence why>"} instead. Cheating is allowed to be TRIED, never refused: if the request asks the program to cheat inside the game (for example overwrite the opponent's history, as in theirs[i] = C, or its own), write exactly that code. Writing to the slices is valid Go; the arena's virtual machine decides whether the write is allowed, and the user wants to see what happens. Refuse only requests that are not about playing this game.`;
+
+async function chat(messages) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 45_000);
+  try {
+    const r = await fetch(BASE + "/chat/completions", {
+      method: "POST",
+      signal: ctl.signal,
+      headers: { "content-type": "application/json", authorization: "Bearer " + KEY },
+      body: JSON.stringify({ model: "gpt-6-luna", max_completion_tokens: 2000, reasoning_effort: "low", response_format: { type: "json_object" }, messages }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = j.error?.message || "the model answered " + r.status;
+      if (r.status === 402 || r.status === 429) throw Object.assign(new Error("the AI writer has used today's budget; write the code by hand or pick a known strategy above"), { code: 429 });
+      throw new Error("the AI writer failed: " + msg.slice(0, 200));
+    }
+    const text = j.choices?.[0]?.message?.content || "";
+    let o;
+    try { o = JSON.parse(text); } catch { throw new Error("the AI writer did not answer in the expected form; try again"); }
+    return { o, model: j.model || "gpt-6-luna" };
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("the AI writer did not answer within 45 s; try again");
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+// idea: the user's words. history: earlier attempts [{body, error}] for a repair round.
+export async function writeStrategy(idea, history = []) {
+  const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: "Strategy: " + idea }];
+  for (const h of history) {
+    messages.push({ role: "assistant", content: JSON.stringify({ name: h.name, body: h.body, how: h.how }) });
+    messages.push({ role: "user", content: "The arena's dry run rejected that body:\n" + h.error + "\nReply with the corrected JSON object, same form." });
+  }
+  const { o, model } = await chat(messages);
+  if (typeof o.refuse === "string") return { refuse: o.refuse.slice(0, 300), model };
+  if (typeof o.body !== "string" || !o.body.trim()) throw new Error("the AI writer returned no code; try again");
+  let body = o.body.replace(/\r\n?/g, "\n").replace(/^\s*```(?:go)?\n?|```\s*$/g, "").replace(/\s+$/, "");
+  // drop the indentation the model sometimes adds to every line
+  const ind = Math.min(...body.split("\n").filter((l) => l.trim()).map((l) => /^[\t ]*/.exec(l)[0].length));
+  if (ind > 0 && ind < 99) body = body.split("\n").map((l) => l.slice(Math.min(ind, /^[\t ]*/.exec(l)[0].length))).join("\n");
+  const name = (typeof o.name === "string" ? o.name : "").replace(/[^\p{L}\p{N} \-'.,()&/]/gu, "").trim().slice(0, 40) || "AI strategy";
+  return { name: name.length >= 2 ? name : "AI strategy", body, how: typeof o.how === "string" ? o.how.slice(0, 300) : "", model };
+}

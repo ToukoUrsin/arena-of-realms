@@ -143,15 +143,16 @@ document.addEventListener("click", (ev) => {
 
 // ---------- entering ----------
 const LABELS = { check: "Type-check and dry run off chain", fund: "Fund your guest address", deploy: "Deploy your strategy as a realm", live: "Wait for Onyx to enable the new package", enter: "Your realm calls arena.Enter", play: "Play 80 matches on chain" };
-function renderJob(j) {
-  const ol = $("progress"); ol.hidden = false;
+function renderJob(j, ol = $("progress")) {
+  ol.hidden = false;
   ol.innerHTML = j.steps.map((s) => {
     const secs = Math.round(((s.t1 || Date.now()) - s.t0) / 1000);
     let sub = "";
     if (s.tx?.hash) sub = `block ${fmt(s.tx.height)} · gas ${fmt(s.tx.gasUsed)} · tx ${esc(s.tx.hash)}`;
     if (s.key === "deploy" && s.path) sub += `<br>${esc(s.path)}`;
     if (s.key === "fund" && s.address) sub = "address " + esc(s.address);
-    if (s.key === "check" && s.dry?.place) sub = `off-chain dry run: ${ord(s.dry.place)} as the sixteenth entry, ${fmt(s.dry.avg, 1)} per match`;
+    if (s.key.startsWith("write") && s.how) sub = `${esc(s.model)} · ${s.lines} lines · “${esc(s.how)}”`;
+    if (s.key.startsWith("check") && s.dry?.place) sub = `off-chain dry run: ${ord(s.dry.place)} as the sixteenth entry, ${fmt(s.dry.avg, 1)} per match`;
     if (s.error) sub = esc(s.error);
     return `<li class="${s.status}"><span class="lbl">${esc(s.label || LABELS[s.key] || s.key)}</span><span class="t">${s.status === "running" || s.status === "ok" ? secs + " s" : ""}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</li>`;
   }).join("");
@@ -182,6 +183,38 @@ $("form").addEventListener("submit", async (ev) => {
   } finally {
     go.disabled = false; $("mail").disabled = false; go.textContent = "Deploy and play";
   }
+});
+
+$("ask").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const b = $("write"), out = $("askout"), ol = $("wprogress"), idea = $("idea").value.trim();
+  out.hidden = true; out.className = "dryout";
+  if (idea.length < 3) { out.hidden = false; out.className = "dryout bad"; out.textContent = "Describe the strategy in a few words first."; $("idea").focus(); return; }
+  b.disabled = true; b.textContent = "Writing…"; ol.innerHTML = "";
+  try {
+    const { job } = await api("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea }) });
+    let j;
+    for (;;) {
+      j = await api("/api/job?id=" + job);
+      renderJob(j, ol);
+      if (j.done) break;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    if (j.error) throw new Error(j.error);
+    const res = j.result;
+    code.value = res.body; nameIn.value = res.name; lines();
+    for (const t of $("templates").children) t.setAttribute("aria-pressed", "false");
+    code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
+    out.hidden = false;
+    const tries = res.attempts > 1 ? ` on its ${ord(res.attempts)} try, after the dry run rejected the code before` : "";
+    if (res.failed) {
+      out.className = "dryout bad";
+      out.textContent = `${res.model} wrote “${res.name}”${tries}, but the arena stopped it: ${res.failed}\nThe code is in the editor below; you can fix it by hand.`;
+    } else {
+      out.innerHTML = `<b>${esc(res.model)}</b> wrote <b>${esc(res.name)}</b> from your words${tries}. In one seeded run off chain it would place <b>${ord(res.dry.place)} of 16</b> with ${fmt(res.dry.avg, 1)} per match. The code is in the editor below: read it, change it if you like, then deploy and play.`;
+    }
+  } catch (e) { out.hidden = false; out.className = "dryout bad"; out.textContent = e.message; }
+  finally { b.disabled = false; b.textContent = "Write it"; }
 });
 
 $("dry").addEventListener("click", async () => {

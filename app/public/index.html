@@ -47,6 +47,15 @@
       <h2 id="listing-title">Listing 1. Your own program</h2>
       <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
     </div>
+    <form class="ask" id="ask">
+      <label for="idea">Describe a strategy in plain words. An AI model writes the Go, and the arena tests it before you deploy.</label>
+      <div class="askrow">
+        <input id="idea" maxlength="500" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
+        <button type="submit" id="write">Write it</button>
+      </div>
+      <ol class="progress wprogress" id="wprogress" hidden></ol>
+      <p class="dryout" id="askout" role="status" hidden></p>
+    </form>
     <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {</div>
     <div class="editor">
       <pre class="gutter" id="gutter" aria-hidden="true"></pre>
