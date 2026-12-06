@@ -1,4 +1,5 @@
 ref
+!ref/sample30.json
 **/node_modules
 .git
 app/public/mock
