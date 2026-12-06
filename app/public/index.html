@@ -33,13 +33,13 @@
       <h2 id="listing-title">Listing 1. Your strategy</h2>
       <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
     </div>
-    <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *rand.Rand) pd.Move {</div>
+    <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {</div>
     <div class="editor">
       <pre class="gutter" id="gutter" aria-hidden="true"></pre>
       <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Body of the move function, in Go"></textarea>
     </div>
     <div class="sig">}</div>
-    <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>pd.C</code> to cooperate or <code>pd.D</code> to defect. <code>pd.Count(theirs, pd.D)</code> counts, <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9 using the arena's seeded random numbers.</p>
+    <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>C</code> to cooperate or <code>D</code> to defect. <code>pd.Count(theirs, D)</code> counts defections; <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9, from your player's own seeded generator.</p>
     <form class="submit" id="form">
       <label for="name">Name</label>
       <input id="name" maxlength="40" required placeholder="Tit for Two Tats" autocomplete="off">

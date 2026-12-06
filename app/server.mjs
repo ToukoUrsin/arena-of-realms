@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { wrap } from "../tools/wrap.mjs";
+import { wrap, slugify, WrapError } from "../tools/wrap.mjs";
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
@@ -231,9 +231,14 @@ async function body(req) {
 }
 const bad = (m) => Object.assign(new Error(m), { code: 400 });
 const PATH_RE = /^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9_]{0,30}$/;
+const RESERVE = +process.env.TREASURY_RESERVE || 6_000_000; // keep this much for demos; refuse new entries below it
+async function height() {
+  const r = await fetch(RPC.replace(/\/$/, "") + "/status"); const j = await r.json();
+  return +j.result.sync_info.latest_block_height;
+}
 const handlers = {
   "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "" }),
-  "GET /api/board": async () => cached("board", 4000, () => qjson("BoardJSON()")),
+  "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
   "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
   "GET /api/entrant": async (req, res, url) => { const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path"); return cached("e" + p, 4000, () => qjson("EntrantJSON(" + JSON.stringify(p) + ")")); },
   "GET /api/recheck": async (req, res, url) => {
@@ -253,9 +258,12 @@ const handlers = {
     if (!TREASURY) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });
     if (entriesDay !== today()) { entriesDay = today(); entries = 0; }
     if (entries >= DAILY_ENTRIES) throw Object.assign(new Error("today's on-chain entries are used up (testnet GNOT is limited); the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });
+    treasury = treasury || (await ensureKey(TREASURY));
+    if ((await balance(treasury.addr)) < RESERVE) throw Object.assign(new Error("the arena's testnet GNOT for new entries is used up; the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });
     const key = await guest(req, res, true);
-    const slug = (name.toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/^[0-9]+/, "") || "strategy").slice(0, 20) + crypto.randomBytes(2).toString("hex");
-    const w = wrap({ name, slug, author: key.addr, body: b.body });
+    const slug = slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
+    let w;
+    try { w = wrap({ name, slug, author: key.addr, body: b.body }); } catch (e) { if (e instanceof WrapError) throw bad(e.message); throw e; }
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "strat-"));
     for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
     const bodyFile = path.join(dir, ".body");

@@ -20,12 +20,12 @@ const realmURL = (p) => (CFG.gnoweb || "") + "/" + p.replace(/^gno\.land\//, "")
 
 // ---------- templates ----------
 const TEMPLATES = [
-  ["Tit for Tat", "// Cooperate first, then copy the opponent's last move.\nif len(theirs) == 0 {\n\treturn pd.C\n}\nreturn theirs[len(theirs)-1]"],
-  ["Tit for Two Tats", "// Forgive one defection; retaliate only after two in a row.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == pd.D && theirs[n-2] == pd.D {\n\treturn pd.D\n}\nreturn pd.C"],
-  ["Win-Stay Lose-Shift", "// Repeat the last move if both played the same, else switch.\nn := len(mine)\nif n == 0 {\n\treturn pd.C\n}\nif mine[n-1] == theirs[n-1] {\n\treturn pd.C\n}\nreturn pd.D"],
-  ["Generous Tit for Tat", "// Like Tit for Tat, but forgive a defection one time in ten.\nn := len(theirs)\nif n == 0 || theirs[n-1] == pd.C {\n\treturn pd.C\n}\nreturn pd.Choose(r, 0.1)"],
-  ["Grudger", "// Cooperate until the opponent defects once, then defect forever.\nif pd.Count(theirs, pd.D) > 0 {\n\treturn pd.D\n}\nreturn pd.C"],
-  ["Always Defect", "// Never cooperate.\nreturn pd.D"],
+  ["Tit for Tat", "// Cooperate first, then copy the opponent's last move.\nif len(theirs) == 0 {\n\treturn C\n}\nreturn theirs[len(theirs)-1]"],
+  ["Tit for Two Tats", "// Forgive one defection; retaliate only after two in a row.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nreturn C"],
+  ["Win-Stay Lose-Shift", "// Repeat the last move if both played the same, else switch.\nn := len(mine)\nif n == 0 {\n\treturn C\n}\nif mine[n-1] == theirs[n-1] {\n\treturn C\n}\nreturn D"],
+  ["Generous Tit for Tat", "// Like Tit for Tat, but forgive a defection one time in ten.\nn := len(theirs)\nif n == 0 || theirs[n-1] == C {\n\treturn C\n}\nreturn Choose(r, 0.1)"],
+  ["Grudger", "// Cooperate until the opponent defects once, then defect forever.\nif Count(theirs, D) > 0 {\n\treturn D\n}\nreturn C"],
+  ["Always Defect", "// Never cooperate.\nreturn D"],
 ];
 const code = $("code"), gutter = $("gutter"), nameIn = $("name");
 function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 12) }, (_, i) => i + 1).join("\n"); }
@@ -43,6 +43,7 @@ TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.ty
 useTemplate(1);
 
 // ---------- standings ----------
+const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi", 3: "Rudy Nydegger", 4: "Bernard Grofman", 5: "Martin Shubik", 6: "William Stein and Amnon Rapoport", 7: "James W. Friedman", 8: "Morton Davis", 9: "Jim Graaskamp", 10: "Leslie Downing", 11: "Scott Feld", 12: "Johann Joss", 13: "Gordon Tullock", 14: "name withheld", 15: "the control, added by Axelrod" };
 function renderStandings(b, mine) {
   const legends = [...b.legends].sort((x, y) => x.chainPlace - y.chainPlace);
   const all = [...legends.map((l) => l.avg), ...(b.challengers || []).map((c) => c.avg)];
@@ -53,7 +54,7 @@ function renderStandings(b, mine) {
   let h = `<thead><tr><th class="num">On chain</th><th>Program</th><th class="num">Axelrod 1980</th><th class="num">Average per match</th><th class="bar"><div class="axis">${ticks.join("")}</div></th><th>Realm</th></tr></thead><tbody>`;
   for (const l of legends) {
     const d = l.paperPlace - l.chainPlace;
-    h += `<tr><td class="num place">${l.chainPlace}</td><td><span class="name">${esc(l.name)}</span><span class="who">${esc(l.by || "")}</span></td><td class="num">${ord(l.paperPlace)}<span class="moved ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" + d : d < 0 ? "−" + -d : "="}</span></td><td class="num">${fmt(l.avg, 1)}</td>${bar(l.avg)}<td><a class="addr" href="${realmURL(l.path)}" title="${esc(l.path)}">${short(l.author)}</a></td></tr>`;
+    h += `<tr><td class="num place">${l.chainPlace}</td><td><span class="name">${esc(l.name)}</span><span class="who">${esc(BY[l.paperPlace] || "")}</span></td><td class="num">${ord(l.paperPlace)}<span class="moved ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" + d : d < 0 ? "−" + -d : "="}</span></td><td class="num">${fmt(l.avg, 1)}</td>${bar(l.avg)}<td><a class="addr" href="${realmURL(l.path)}" title="${esc(l.path)}">${short(l.author)}</a></td></tr>`;
   }
   const ch = [...(b.challengers || [])].sort((x, y) => x.place - y.place || y.avg - x.avg);
   if (ch.length) {
@@ -65,7 +66,7 @@ function renderStandings(b, mine) {
   }
   $("standings").innerHTML = '<caption class="sr">Standings</caption>' + h + "</tbody>";
   const tft = b.legends.find((l) => l.paperPlace === 1);
-  $("standings-cap").textContent = `The fifteen 1980 programs, ranked by their average score per 200-move match over ${fmt(b.classic?.played || 0)} matches played on chain (${b.classic?.reps || 5} repetitions, self-play included), next to the place Axelrod published.${tft ? ` Tit for Tat, the 1980 winner, places ${ord(tft.chainPlace)} here.` : ""}`;
+  $("standings-cap").textContent = `The fifteen 1980 programs, ranked by their average score per 200-move match over ${fmt(b.classic?.played || 0)} matches played on chain between blocks ${fmt(b.classic?.startHeight || 0)} and ${fmt(b.classic?.doneHeight || 0)} (${b.reps || 5} repetitions of ${b.turns || 200} moves, self-play included), next to the place Axelrod published.${tft ? ` Tit for Tat, the 1980 winner, places ${ord(tft.chainPlace)} here.` : ""}`;
   $("live").innerHTML = `live on gno.land testnet Onyx, block ${fmt(b.height)} · ${b.legends.length} legends, ${(b.challengers || []).length} challengers`;
 }
 
@@ -105,7 +106,7 @@ function strip(moves, theirs) {
 async function showEntrant(p, headline) {
   const e = await api("/api/entrant?path=" + encodeURIComponent(p));
   const box = $("moves"); box.innerHTML = "";
-  const opps = [...e.opponents];
+  const opps = e.opponents.filter((o) => !o.self);
   for (const o of opps) {
     const nm = document.createElement("div"); nm.className = "opp"; nm.innerHTML = `${esc(o.name)}<small>top: ${esc(e.name)}, bottom: ${esc(o.name)}</small>`;
     const sc = document.createElement("div"); sc.className = "sc"; sc.innerHTML = `<b>${fmt(o.mine, 1)}</b> to ${fmt(o.theirs, 1)}`;

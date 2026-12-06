@@ -1,0 +1,6 @@
+ref
+**/node_modules
+.git
+app/public/mock
+*.log
+gno/**/results
