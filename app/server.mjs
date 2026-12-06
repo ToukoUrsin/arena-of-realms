@@ -20,8 +20,8 @@ const KEYHOME = process.env.KEYHOME || "/tmp/gnokeys";
 if (!process.env.APP_SECRET) throw new Error("APP_SECRET is not set; refusing to start (it encrypts guest keys)");
 const SECRET = crypto.createHash("sha256").update(process.env.APP_SECRET).digest();
 const TREASURY = process.env.TREASURY_MNEMONIC || "";
-const FUND = 800_000;            // ugnot for a guest: addpkg (~3 KB deposit) plus Enter (~1.4 KB)
-const LOW = 600_000;
+const FUND = 1_500_000;          // ugnot for a guest: the package deposit (charged when Onyx enables it, ~0.7 GNOT for a short body) plus the addpkg fee
+const LOW = 1_200_000;
 const GAS_MAX = 300_000_000;     // ordinary calls
 const CHALLENGE_GAS = 2_900_000_000; // one Challenge plays 80 matches of 200 moves
 const feeFor = (gas) => Math.ceil(gas / 1000) + "ugnot"; // gas price on onyx is 1ugnot per 1000 gas
@@ -196,8 +196,10 @@ async function enterJob(job, key, w) {
       await new Promise((r) => setTimeout(r, 2000));
     }
     step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
-    step(job, "enter", { label: "Your realm calls arena.Enter" });
-    const tx2 = await locked(key.name, () => call(key, "Enter", [], { pkg: w.path }));
+    step(job, "enter", { label: "Your realm calls arena.Enter and is registered under your address" });
+    // anyone may send the transaction; the strategy realm itself is the caller arena.Enter sees and records
+    treasury = treasury || (await ensureKey(TREASURY));
+    const tx2 = await locked(treasury.name, () => call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
     step(job, "enter", { status: "ok", tx: tx2 });
     step(job, "play", { label: "Play the 15 legends and yourself: 80 matches, 16,000 moves" });
     treasury = treasury || (await ensureKey(TREASURY));
