@@ -43,6 +43,19 @@ h1 { font: 800 clamp(2.6rem, 6.4vw, 4.6rem)/0.95 var(--sans); letter-spacing: -0
 .byline .sep { display: inline-block; width: 18px; height: 1px; background: var(--ink-2); vertical-align: middle; margin: 0 8px; }
 
 .prose { max-width: none; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: start; margin: 0 0 44px; }
+.pull { margin: 0; padding: 6px 0 0; }
+.pull p { font: 400 clamp(1.5rem, 2.9vw, 2.25rem)/1.28 var(--serif); letter-spacing: -0.01em; margin: 0 0 18px; text-wrap: pretty; hanging-punctuation: first; }
+.pull cite { font: 600 0.82rem/1.4 var(--sans); font-style: normal; color: var(--ink-2); }
+.pull cite i { font: italic 400 0.92rem var(--serif); }
+.coupon { border: 2px dashed var(--ink); background: #fbf8f1; padding: 18px 20px 16px; }
+.coupon h2 { font-size: 1.15rem; margin: 0 0 4px; }
+.coupon-sub { font: 400 0.92rem/1.45 var(--serif); color: var(--ink-2); margin: 0 0 12px; }
+.coupon .code { font: 400 0.9rem/1.55 var(--mono); background: var(--plate); padding: 10px 14px; margin: 0 0 14px; tab-size: 4; overflow-x: auto; }
+.coupon button { font: 800 1rem var(--sans); color: var(--paper); background: var(--defect); border: 0; padding: 11px 22px; cursor: pointer; }
+.coupon button:hover { background: var(--ink); }
+.coupon button:disabled { background: var(--ink-2); cursor: progress; }
+.coupon-status { font: 400 0.9rem/1.5 var(--serif); margin: 12px 0 0; }
 .lede { columns: 2 22rem; column-gap: 40px; column-rule: 1px solid var(--rule); margin-bottom: 40px; }
 .lede p { margin: 0 0 0.9em; text-wrap: pretty; hyphens: auto; }
 .lede p:first-child::first-letter { float: left; font: 800 3.4rem/0.82 var(--sans); margin: 0.06em 0.08em 0 0; }
@@ -136,6 +149,7 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 #recheck-out { display: block; font: 400 0.82rem/1.5 var(--mono); color: var(--ink-2); margin-top: 6px; overflow-wrap: anywhere; }
 .foot { font: 400 0.8rem/1.6 var(--sans); color: var(--ink-2); border-top: 3px solid var(--ink); padding-top: 14px; }
 
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 24px; } }
 @media (max-width: 680px) {
   .page { padding: 32px 16px 64px; }
   .standings .bar { display: none; }

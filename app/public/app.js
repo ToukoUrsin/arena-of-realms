@@ -40,7 +40,22 @@ function useTemplate(i) {
   for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === i));
 }
 TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => useTemplate(i)); $("templates").append(b); });
-useTemplate(1);
+useTemplate(0);
+const SAMPLE = TEMPLATES[1][1].replace(/^\/\/.*\n/, "");
+$("coupon-code").textContent = SAMPLE;
+$("mail").addEventListener("click", () => {
+  code.value = SAMPLE; nameIn.value = "Tit for Two Tats (the sample program)"; lines();
+  for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === 1));
+  $("enter").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("form").requestSubmit();
+});
+function renderCoupon(b) {
+  const sent = (b.challengers || []).filter((c) => /two tats|sample program/i.test(c.name)).sort((x, y) => y.challengeHeight - x.challengeHeight || y.height - x.height);
+  const el = $("coupon-status");
+  if (!sent.length) { el.textContent = "Nobody has mailed it in on this chain yet."; return; }
+  const last = sent[0], best = Math.min(...sent.map((c) => c.place));
+  el.innerHTML = `Mailed in ${sent.length === 1 ? "once" : sent.length + " times"} on chain so far. The latest, block ${fmt(last.challengeHeight || last.height)}, placed <b>${ord(last.place)} of 16</b>${sent.length > 1 ? `; best ${ord(best)}` : ""}. <a href="#" data-show="${esc(last.path)}">See its moves</a>.`;
+}
 
 // ---------- standings ----------
 const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi", 3: "Rudy Nydegger", 4: "Bernard Grofman", 5: "Martin Shubik", 6: "William Stein and Amnon Rapoport", 7: "James W. Friedman", 8: "Morton Davis", 9: "Jim Graaskamp", 10: "Leslie Downing", 11: "Scott Feld", 12: "Johann Joss", 13: "Gordon Tullock", 14: "name withheld", 15: "the control, added by Axelrod" };
@@ -163,7 +178,7 @@ $("form").addEventListener("submit", async (ev) => {
   } catch (e) {
     err.textContent = e.message; err.hidden = false;
   } finally {
-    go.disabled = false; go.textContent = "Deploy and play";
+    go.disabled = false; $("mail").disabled = false; go.textContent = "Deploy and play";
   }
 });
 
@@ -180,6 +195,7 @@ $("recheck").addEventListener("click", async () => {
 async function refresh() {
   BOARD = await api("/api/board");
   renderStandings(BOARD, localStorage.getItem("arena:mine"));
+  renderCoupon(BOARD);
   $("recheck").hidden = !(BOARD.challengers || []).length;
 }
 (async () => {

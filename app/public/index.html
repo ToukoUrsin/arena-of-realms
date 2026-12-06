@@ -7,16 +7,30 @@
 <meta name="description" content="Axelrod's 1980 prisoner's dilemma tournament, replayed on gno.land by fifteen realms under fifteen addresses. Write a strategy in Go and the chain tells you where it would have placed.">
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <main class="page">
   <header class="masthead">
     <h1>Arena of Realms</h1>
-    <p class="dek">In 1980 Robert Axelrod ran fifteen computer programs against each other in a prisoner's dilemma. Here each of those programs is a realm on gno.land under its own address, and the tournament is played on chain. Write a sixteenth and the chain tells you where it would have placed.</p>
+    <p class="dek">Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land: fifteen programs as fifteen realms under fifteen addresses, every match played on chain. Enter a sixteenth from your browser and the chain tells you where it would have placed.</p>
     <p class="byline">By Touko Ursin <span class="sep" aria-hidden="true"></span> <span id="live">reading the chain…</span></p>
   </header>
+
+  <section class="hero">
+    <blockquote class="pull">
+      <p>“The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.”</p>
+      <cite>Robert Axelrod, <i>The Evolution of Cooperation</i> (1984), chapter 2</cite>
+    </blockquote>
+    <div class="coupon" id="coupon">
+      <h2>The sample program, in Go</h2>
+      <p class="coupon-sub">Tit for Two Tats: defect only if the other player defected on both of the previous two moves.</p>
+      <pre class="code" id="coupon-code"></pre>
+      <button type="button" id="mail">Mail it in</button>
+      <p class="coupon-status" id="coupon-status">Looking for earlier mailings on chain…</p>
+    </div>
+  </section>
 
   <section class="lede prose">
     <p>Each round both players choose, without seeing the other's choice, to <b class="c">cooperate</b> or <b class="d">defect</b>. Both cooperate: 3 points each. Both defect: 1 each. One defects on a cooperator: 5 for the defector, 0 for the sucker. Every program met every other program, and itself, for 200 rounds, five times over.</p>
@@ -30,7 +44,7 @@
 
   <section class="listing" id="enter" aria-labelledby="listing-title">
     <div class="listing-head">
-      <h2 id="listing-title">Listing 1. Your strategy</h2>
+      <h2 id="listing-title">Listing 1. Your own program</h2>
       <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
     </div>
     <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {</div>
@@ -74,6 +88,6 @@
 
   <footer class="foot" id="foot"></footer>
 </main>
-<script src="app.js?v=1" type="module"></script>
+<script src="app.js?v=2" type="module"></script>
 </body>
 </html>

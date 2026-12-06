@@ -1,0 +1,448 @@
+{
+ "method": "tools/dryrun (deployed arena code, classic 1980 field from chain), 30 seeds each; seed is derived from the package path",
+ "tf2t": [
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram0",
+   "place": 1,
+   "avg": 528.388,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram1",
+   "place": 1,
+   "avg": 528.688,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram2",
+   "place": 2,
+   "avg": 524.763,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram3",
+   "place": 2,
+   "avg": 520.8,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram4",
+   "place": 1,
+   "avg": 525.813,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram5",
+   "place": 2,
+   "avg": 522.688,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram6",
+   "place": 1,
+   "avg": 528.188,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram7",
+   "place": 1,
+   "avg": 527.013,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram8",
+   "place": 2,
+   "avg": 522,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram9",
+   "place": 1,
+   "avg": 529.8,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram10",
+   "place": 2,
+   "avg": 524.025,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram11",
+   "place": 2,
+   "avg": 523.7,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram12",
+   "place": 1,
+   "avg": 526.063,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram13",
+   "place": 1,
+   "avg": 528.263,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram14",
+   "place": 2,
+   "avg": 524.525,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram15",
+   "place": 1,
+   "avg": 526.663,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram16",
+   "place": 2,
+   "avg": 522.025,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram17",
+   "place": 1,
+   "avg": 528.675,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram18",
+   "place": 2,
+   "avg": 522.988,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram19",
+   "place": 2,
+   "avg": 519.95,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram20",
+   "place": 1,
+   "avg": 526.625,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram21",
+   "place": 1,
+   "avg": 526.988,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram22",
+   "place": 1,
+   "avg": 526.613,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram23",
+   "place": 2,
+   "avg": 525.15,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram24",
+   "place": 2,
+   "avg": 525.05,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram25",
+   "place": 3,
+   "avg": 517.225,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram26",
+   "place": 2,
+   "avg": 522.7,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram27",
+   "place": 2,
+   "avg": 525.038,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram28",
+   "place": 1,
+   "avg": 529.225,
+   "ok": true
+  },
+  {
+   "k": "tf2t",
+   "slug": "sampleprogram29",
+   "place": 1,
+   "avg": 526.738,
+   "ok": true
+  }
+ ],
+ "tft": [
+  {
+   "k": "tft",
+   "slug": "titfortatcopy0",
+   "place": 3,
+   "avg": 516.775,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy1",
+   "place": 4,
+   "avg": 512.925,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy2",
+   "place": 3,
+   "avg": 516.288,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy3",
+   "place": 3,
+   "avg": 515.25,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy4",
+   "place": 3,
+   "avg": 517.1,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy5",
+   "place": 3,
+   "avg": 515.925,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy6",
+   "place": 3,
+   "avg": 516.725,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy7",
+   "place": 3,
+   "avg": 516.725,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy8",
+   "place": 2,
+   "avg": 518.238,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy9",
+   "place": 3,
+   "avg": 515.975,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy10",
+   "place": 3,
+   "avg": 516.363,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy11",
+   "place": 2,
+   "avg": 518.563,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy12",
+   "place": 4,
+   "avg": 513.088,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy13",
+   "place": 3,
+   "avg": 518.013,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy14",
+   "place": 4,
+   "avg": 513.113,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy15",
+   "place": 3,
+   "avg": 516.725,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy16",
+   "place": 3,
+   "avg": 515.938,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy17",
+   "place": 3,
+   "avg": 516.25,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy18",
+   "place": 4,
+   "avg": 513.413,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy19",
+   "place": 3,
+   "avg": 517.9,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy20",
+   "place": 3,
+   "avg": 514.725,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy21",
+   "place": 2,
+   "avg": 518.55,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy22",
+   "place": 3,
+   "avg": 517.05,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy23",
+   "place": 2,
+   "avg": 518.45,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy24",
+   "place": 3,
+   "avg": 513.575,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy25",
+   "place": 3,
+   "avg": 514.863,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy26",
+   "place": 5,
+   "avg": 512.363,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy27",
+   "place": 3,
+   "avg": 513.813,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy28",
+   "place": 3,
+   "avg": 515.05,
+   "ok": true
+  },
+  {
+   "k": "tft",
+   "slug": "titfortatcopy29",
+   "place": 3,
+   "avg": 513.875,
+   "ok": true
+  }
+ ],
+ "stats": {
+  "tf2tMean": 525.2123333333333,
+  "tftMean": 515.7868666666667,
+  "diff": 9.42546666666658,
+  "ci": [
+   8.27426666666679,
+   10.558833333333268
+  ],
+  "tf2tFirst": 15,
+  "tf2tWorst": 3,
+  "tftFirst": 0,
+  "tftBest": 2,
+  "tf2tRange": [
+   517.225,
+   529.8
+  ],
+  "tftRange": [
+   512.363,
+   518.563
+  ]
+ }
+}
