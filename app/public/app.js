@@ -120,6 +120,7 @@ function strip(moves, theirs) {
 }
 async function showEntrant(p, headline) {
   const e = await api("/api/entrant?path=" + encodeURIComponent(p));
+  if (headline === true) headline = `${e.name} would have placed ${ord(e.place)} of 16 in 1980.`;
   const box = $("moves"); box.innerHTML = "";
   const opps = e.opponents.filter((o) => !o.self);
   for (const o of opps) {
@@ -137,7 +138,7 @@ document.addEventListener("click", (ev) => {
   const a = ev.target.closest("[data-show]");
   if (!a) return;
   ev.preventDefault();
-  showEntrant(a.dataset.show).then(() => $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" })).catch((e) => alert(e.message));
+  showEntrant(a.dataset.show, true).then(() => $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" })).catch((e) => alert(e.message));
 });
 
 // ---------- entering ----------
@@ -197,7 +198,7 @@ $("dry").addEventListener("click", async () => {
 // ---------- thirty runs ----------
 function renderSeeds(s) {
   const row = (label, runs) => `<div class="seedrow"><div class="seedname">${esc(label)}</div><div class="seedcells">${runs.map((r, i) =>
-    `<span class="sc p${Math.min(r.place, 3)}" title="Run ${i + 1}: ${ord(r.place)}, ${fmt(r.avg, 1)} per match">${r.place}</span>`).join("")}</div></div>`;
+    `<span class="seedc p${Math.min(r.place, 3)}" title="Run ${i + 1}: ${ord(r.place)}, ${fmt(r.avg, 1)} per match">${r.place}</span>`).join("")}</div></div>`;
   const st = s.stats;
   $("seeds").innerHTML = row("Tit for Two Tats (the sample program)", s.tf2t) + row("Tit for Tat", s.tft) +
     `<p class="seedsum">The sample program placed 1st in <b>${s.tf2t.filter((r) => r.place === 1).length} of ${s.tf2t.length}</b> runs and 1st or 2nd in <b>${s.tf2t.filter((r) => r.place <= 2).length}</b>, never worse than ${ord(st.tf2tWorst)}. It averaged <b>${fmt(st.tf2tMean, 1)}</b> per match against ${fmt(st.tftMean, 1)} for Tit for Tat: <b>+${fmt(st.diff, 1)}</b> (95% interval ${fmt(st.ci[0], 1)} to ${fmt(st.ci[1], 1)}).</p>`;
@@ -231,7 +232,7 @@ async function refresh() {
     api("/api/seeds").then(renderSeeds).catch(() => { $("fig-seeds").hidden = true; });
     const mine = localStorage.getItem("arena:mine");
     const pick = (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : BOARD.challengers?.at(-1)?.path;
-    if (pick) await showEntrant(pick);
+    if (pick) await showEntrant(pick, true);
   } catch (e) {
     $("live").textContent = "could not read the chain: " + e.message;
   }
