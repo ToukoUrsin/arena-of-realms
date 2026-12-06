@@ -105,4 +105,8 @@ Every number in this README, on the web page and in the video comes from `number
 
 Run the app: `docker build -t arena . && docker run -e APP_SECRET=... -e TREASURY_MNEMONIC=... -p 8080:8080 arena`.
 
+## Credits
+
+The legend strategies are ported from [Axelrod-Python](https://github.com/Axelrod-Python/Axelrod) (MIT licence), whose sources used are copied in `ref/src`. Fonts: Source Serif 4, Libre Franklin and IBM Plex Mono, under the SIL Open Font License.
+
 By Touko Ursin. MIT licence.
