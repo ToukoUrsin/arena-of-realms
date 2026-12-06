@@ -1,0 +1,68 @@
+{
+ "measured": "2026-12-06T21:13:54.901Z",
+ "cap": 3000000000,
+ "onyx": {
+  "alld": {
+   "name": "Always Defect",
+   "gas": 823803768,
+   "height": 1673864,
+   "hash": "CIUqJrENd8zzdv3VSw6OgRGlFwW7vGR9zNnVh1QDdys="
+  },
+  "tf2t": {
+   "name": "Tit for Two Tats",
+   "gas": 906604946,
+   "height": 1674289
+  }
+ },
+ "dryrun": {
+  "alld": {
+   "name": "Always Defect",
+   "place": 11,
+   "avg": 374.05,
+   "gas": 805490544,
+   "chainEstimate": 829655260
+  },
+  "tft": {
+   "name": "Tit for Tat",
+   "place": 5,
+   "avg": 511.963,
+   "gas": 836439162,
+   "chainEstimate": 861532337
+  },
+  "coinflip": {
+   "name": "Coin flip",
+   "place": 16,
+   "avg": 336.975,
+   "gas": 1536744620,
+   "chainEstimate": 1582846959
+  },
+  "tf2t": {
+   "name": "Tit for Two Tats",
+   "place": 2,
+   "avg": 523.9,
+   "gas": 888367492,
+   "chainEstimate": 915018517
+  },
+  "grudger": {
+   "name": "Grudger",
+   "place": 7,
+   "avg": 496.463,
+   "gas": 2607160100,
+   "chainEstimate": 2685374903
+  },
+  "gtft": {
+   "name": "Generous Tit for Tat",
+   "place": 1,
+   "avg": 531.863,
+   "gas": 958938648,
+   "chainEstimate": 987706807
+  },
+  "wsls": {
+   "name": "Win-Stay Lose-Shift",
+   "place": 3,
+   "avg": 517.263,
+   "gas": 865511400,
+   "chainEstimate": 891476742
+  }
+ }
+}

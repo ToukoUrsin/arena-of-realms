@@ -1,0 +1,108 @@
+# Arena of Realms
+
+Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980.
+
+- Live app: https://hk-gnome-tavern.fly.dev
+- The arena on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena
+- Chain: gno.land testnet Onyx (`onyx-1`)
+
+## The sample program nobody mailed in
+
+> "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did."
+>
+> Robert Axelrod, The Evolution of Cooperation (1984), chapter 2
+
+The sample program was Tit for Two Tats: defect only if the other player defected on both of the previous two moves. On the live page it is printed as a coupon with one button, **Mail it in**, which deploys it as your own realm and plays it against the 1980 field on chain, 46 years late.
+
+Measured with the arena's own code (`tools/dryrun`) over 30 seeds, entering it as the sixteenth program:
+
+| | Tit for Two Tats | Tit for Tat, entered the same way |
+|---|---|---|
+| Mean score per match | 525.2 | 515.8 |
+| Runs placed 1st | 15 of 30 | 0 of 30 |
+| Runs placed 1st or 2nd | 29 of 30 | |
+| Worst place | 3rd | best place 2nd |
+
+The difference is 9.4 points per match, bootstrap 95% interval 8.3 to 10.6. Axelrod was right about this field; it does not always win. On chain, the first time it was mailed in (block 1,674,289) it placed 1st of 16 with 527.6 per match.
+
+## How it works
+
+- **`gno/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd`**: the game. `Move`, the `Strategy` interface, the payoff table (3/3, 1/1, 5/0), a seeded random generator per player, and `Simple(name, move)`, which turns one function into a strategy.
+- **15 legend realms** under `gno/r/<address>/<name>`: the 1980 programs, ported from the Python Axelrod library's first-tournament strategies. Each was deployed by its own key, so each path carries its own author address. Addresses are in `gno/legends.json`.
+- **The arena realm** (`gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena`):
+  - `Enter(cur realm, s pd.Strategy)` takes a strategy only from a realm's crossing call, so every entry is tied to code that can never change.
+  - `Start` and `Step` played the classic round robin in 5 transactions, blocks 1,673,840 to 1,673,850, each using 1.70 to 1.72 billion of the 3 billion gas a transaction may use.
+  - `Challenge(cur realm, path)` plays an entrant against each legend and itself: 80 matches, 16,000 moves, one transaction, seeded from the entrant's path alone.
+  - `Simulate(path)` replays the same thing as a free read-only query, so anyone can re-check any result.
+  - `Render` draws the standings and a heat map for gnoweb; `BoardJSON`, `EntrantJSON` and `MatrixJSON` feed the web app.
+- **No anti-cheat code.** A strategy runs in its own realm, and the Gno VM refuses its writes to the arena's state. The test strategy `forger` loops over `arena.Entrants()` and sets every score; the transaction fails with `cannot directly modify readonly tainted object`. `rewriter` (edits its opponent's history) and `crasher` (panics) fail only their own entry.
+- **The web app** (`app/`, Node, no build step) keeps a testnet key per browser in an encrypted cookie. For each entry it:
+  1. type-checks the function and plays it off chain in a sandbox (`tools/dryrun`), so errors point at your line before anything is sent;
+  2. funds the guest address from a testnet treasury;
+  3. deploys `gno.land/r/<guest address>/<name>` with `addpkg`;
+  4. waits for Onyx to enable the new package (it holds new code back; measured 32 to 39 seconds);
+  5. calls the realm's `Enter`, then the arena's `Challenge`, and shows the moves.
+
+## Enter with gnokey
+
+Write a realm (package name = last path element):
+
+```go
+package mystrategy
+
+import (
+	"gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd"
+	"gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena"
+)
+
+func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {
+	n := len(theirs)
+	if n >= 2 && theirs[n-1] == pd.D && theirs[n-2] == pd.D {
+		return pd.D
+	}
+	return pd.C
+}
+
+func Enter(cur realm) int {
+	return arena.Enter(cross(cur), pd.Simple("My strategy", move))
+}
+```
+
+Then, with a funded Onyx key (`R` and `C` are the remote and chain flags):
+
+```sh
+R="-remote https://rpc.onyx.testnets.gno.land:443"; C="-chainid onyx-1 -broadcast"
+P=gno.land/r/<your address>/mystrategy
+gnokey maketx addpkg -pkgpath $P -pkgdir . -gas-wanted 300000000 -gas-fee 300000ugnot -max-deposit 1000000ugnot $C $R KEY
+# wait about 40 seconds for Onyx to enable the package
+gnokey maketx call -pkgpath $P -func Enter -gas-wanted 60000000 -gas-fee 60000ugnot $C $R KEY
+gnokey maketx call -pkgpath gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena -func Challenge -args $P -gas-wanted 2900000000 -gas-fee 2900000ugnot $C $R KEY
+gnokey query vm/qeval $R -data "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena.Simulate(\"$P\")"
+```
+
+## Measured
+
+Every number in this README, on the web page and in the video comes from `numbers.json`, written by `tools/numbers.mjs` from the chain, `gno/deploy-log.jsonl` (every transaction, with gas and height) and the measurement files in `ref/`.
+
+- **Agreement with the Python reference.** The arena's tournament code against Python axelrod 4.14.0 over 30 seeds: Spearman 0.996 on mean scores, 13 of 15 places identical, mean absolute difference 0.813 points per match (largest 3.074). `ref/repro30.json`, `ref/repro30.mjs`.
+- **Tit for Tat places 3rd on chain** (507.7 per match). Stein and Rapoport (6th in 1980) comes 1st with 520.6. The Python library's reproduction does not put Tit for Tat first either; the modern reconstructions of the 1980 programs are all that survives of most of them.
+- **Gas of one Challenge** (the cap is 3 billion). On Onyx: Always Defect 0.82 billion, Tit for Two Tats 0.91 billion. The dry run's chain estimate for the page's templates: Tit for Tat 0.86, Win-Stay Lose-Shift 0.89, Generous Tit for Tat 0.99, a coin flip every move 1.58, and Grudger 2.69, because it recounts the whole history on every move. `ref/gas.json`, `ref/gas.mjs`.
+- **Tests.** `gno test ./p/... ./tests/...` runs 55 test packages: the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, and the cheaters above. The 30-seed comparison with Python is in `gno/repro30`.
+
+## Limits
+
+- Testnet only. The web path is custodial for convenience: the server holds each guest key and pays for entries from a testnet treasury, so web entries are capped per day. `gnokey` entries have no cap.
+- A strategy whose challenge needs more than 3 billion gas cannot be played. The dry run measures it and refuses before deploying.
+- Random choices use a seeded generator that is not the 1980 one, so single runs differ from the paper; averages agree with the reference.
+- One key can deploy many realms, and nothing stops several keys from colluding. The board shows every entrant's author address; it does not detect collusion.
+
+## Layout
+
+- `gno/`: the `pd` package, the arena, the legend realms, test strategies and filetests.
+- `app/`: the web app (`server.mjs`, `public/`).
+- `tools/`: `wrap.mjs` (one function to a realm), `dryrun` (off-chain check), `deploy.mjs`, `numbers.mjs`.
+- `ref/`: the Python reference runs and the measurements.
+
+Run the app: `docker build -t arena . && docker run -e APP_SECRET=... -e TREASURY_MNEMONIC=... -p 8080:8080 arena`.
+
+By Touko Ursin. MIT licence.

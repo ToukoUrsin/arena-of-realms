@@ -47,9 +47,12 @@ const n = {
   sample: { seeds: 30, tf2tMean: r1(sample.tf2tMean), tftMean: r1(sample.tftMean), diff: r1(sample.diff), ci95: sample.ci.map(r1), tf2tFirst: sample.tf2tFirst, tf2tTop2: read("ref/sample30.json").tf2t.filter((r) => r.place <= 2).length, tf2tWorst: sample.tf2tWorst, tftFirst: sample.tftFirst, tftBest: sample.tftBest },
   repro: { seeds: repro.seeds, spearman: repro.spearmanOfMeans, samePlaces: repro.samePlaceCount, meanAbsDiff: repro.meanAbsDiff, maxAbsDiff: Math.abs(repro.maxAbsDiff.diff), axelrodPython: repro.axelrod },
   challengeMatches: 80, challengeMoves: 16000,
-  challengeGas: { alld: 823803768, tft: 860282009, coinflip: 1551084669, randomEachMove: 2138552031 },
+  challengeGas: (() => { const g = read("ref/gas.json"); return { onyx: Object.fromEntries(Object.entries(g.onyx).map(([k, v]) => [k, v.gas])), estimate: Object.fromEntries(Object.entries(g.dryrun).map(([k, v]) => [k, v.chainEstimate])) }; })(),
   enableSeconds: { min: Math.min(...lives.map((l) => l.liveAfterSec)), max: Math.max(...lives.map((l) => l.liveAfterSec)), count: lives.length },
   challengers: board.challengers.length,
+  sampleOnChain: (() => { const s = board.challengers.filter((c) => /two tats|sample program/i.test(c.name)).sort((a, b) => a.height - b.height)[0];
+    return s ? { name: s.name, path: s.path, place: s.place, avg: r1(s.avg), enterHeight: s.height, challengeHeight: s.challengeHeight } : null; })(),
+  testPackages: fs.readdirSync(path.join(ROOT, "gno/tests")).filter((d) => d !== "setup").length + 1,
   e2e,
   quote: { text: "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.", source: "Robert Axelrod, The Evolution of Cooperation (1984), chapter 2" },
   yearsLate: 2026 - 1980,

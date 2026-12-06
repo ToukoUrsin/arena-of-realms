@@ -23,8 +23,8 @@ const TEMPLATES = [
   ["Tit for Tat", "// Cooperate first, then copy the opponent's last move.\nif len(theirs) == 0 {\n\treturn C\n}\nreturn theirs[len(theirs)-1]"],
   ["Tit for Two Tats", "// Forgive one defection; retaliate only after two in a row.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nreturn C"],
   ["Win-Stay Lose-Shift", "// Repeat the last move if both played the same, else switch.\nn := len(mine)\nif n == 0 {\n\treturn C\n}\nif mine[n-1] == theirs[n-1] {\n\treturn C\n}\nreturn D"],
-  ["Generous Tit for Tat", "// Like Tit for Tat, but forgive a defection one time in ten.\nn := len(theirs)\nif n == 0 || theirs[n-1] == C {\n\treturn C\n}\nreturn Choose(r, 0.1)"],
-  ["Grudger", "// Cooperate until the opponent defects once, then defect forever.\nif Count(theirs, D) > 0 {\n\treturn D\n}\nreturn C"],
+  ["Generous Tit for Tat", "// Like Tit for Tat, but forgive a defection one time in ten.\nn := len(theirs)\nif n == 0 || theirs[n-1] == C {\n\treturn C\n}\nreturn pd.Choose(r, 0.1)"],
+  ["Grudger", "// Cooperate until the opponent defects once, then defect forever.\nif pd.Count(theirs, D) > 0 {\n\treturn D\n}\nreturn C"],
   ["Always Defect", "// Never cooperate.\nreturn D"],
 ];
 const code = $("code"), gutter = $("gutter"), nameIn = $("name");

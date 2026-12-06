@@ -18,7 +18,7 @@ delegated (inferred): plain HTML, CSS and JavaScript served by a small Node serv
 Arena of Realms replays Robert Axelrod's 1980 computer prisoner's-dilemma tournament on gno.land: each of the 15 original strategies is its own realm under its own address, and the tournament is played on chain. A visitor writes one Go function in the browser; it becomes their own realm, enters the arena, plays all 15 legends on chain, and the page says where it would have placed in 1980. Success: a judge writes or picks a strategy, sees it placed in under a minute, and can re-check the result with a free query.
 
 ## Positioning
-The tournament is played by code owned by different people, called through one typed Gno interface, and the language itself stops a strategy from touching the scores or its opponent's history. Results agree with the Python Axelrod library's reproduction (measured in the spike: 15 of 15 places by mean rank), and the honest finding is that Tit for Tat does not come first in modern reproductions of the 1980 field.
+The tournament is played by code owned by different people, called through one typed Gno interface, and the language itself stops a strategy from touching the scores or its opponent's history. Results agree with the Python Axelrod library's reproduction (measured over 30 seeds: Spearman 0.996 on mean scores, 13 of 15 places identical; ref/repro30.json), and the honest finding is that Tit for Tat does not come first in modern reproductions of the 1980 field.
 
 ## Operating Context
 Judges read gnoweb pages (the chain's own web viewer) and GitHub source; the app links every result to the realm page and the transaction. Onyx testnet, inert code policy (new code goes live after about 33 seconds, measured), 3B gas per transaction.

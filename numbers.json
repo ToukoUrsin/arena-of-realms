@@ -46,10 +46,19 @@
  "challengeMatches": 80,
  "challengeMoves": 16000,
  "challengeGas": {
-  "alld": 823803768,
-  "tft": 860282009,
-  "coinflip": 1551084669,
-  "randomEachMove": 2138552031
+  "onyx": {
+   "alld": 823803768,
+   "tf2t": 906604946
+  },
+  "estimate": {
+   "alld": 829655260,
+   "tft": 861532337,
+   "coinflip": 1582846959,
+   "tf2t": 915018517,
+   "grudger": 2685374903,
+   "gtft": 987706807,
+   "wsls": 891476742
+  }
  },
  "enableSeconds": {
   "min": 32.3,
@@ -57,6 +66,15 @@
   "count": 3
  },
  "challengers": 2,
+ "sampleOnChain": {
+  "name": "Tit for Two Tats",
+  "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
+  "place": 1,
+  "avg": 527.6,
+  "enterHeight": 1674288,
+  "challengeHeight": 1674289
+ },
+ "testPackages": 55,
  "e2e": null,
  "quote": {
   "text": "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.",
