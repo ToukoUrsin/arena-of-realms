@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena of Realms: Axelrod's 1980 tournament, replayed on gno.land</title>
+<meta name="description" content="Axelrod's 1980 prisoner's dilemma tournament, replayed on gno.land by fifteen realms under fifteen addresses. Write a strategy in Go and the chain tells you where it would have placed.">
+<link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <h1>Arena of Realms</h1>
+    <p class="dek">In 1980 Robert Axelrod ran fifteen computer programs against each other in a prisoner's dilemma. Here each of those programs is a realm on gno.land under its own address, and the tournament is played on chain. Write a sixteenth and the chain tells you where it would have placed.</p>
+    <p class="byline">By Touko Ursin <span class="sep" aria-hidden="true"></span> <span id="live">reading the chain…</span></p>
+  </header>
+
+  <section class="lede prose">
+    <p>Each round both players choose, without seeing the other's choice, to <b class="c">cooperate</b> or <b class="d">defect</b>. Both cooperate: 3 points each. Both defect: 1 each. One defects on a cooperator: 5 for the defector, 0 for the sucker. Every program met every other program, and itself, for 200 rounds, five times over.</p>
+    <p>The arena below is one realm. The fifteen 1980 programs, ported line by line from the Python Axelrod library, are fifteen other realms deployed by fifteen different keys. The arena calls them through one Go interface and cannot be lied to: a program that tries to rewrite its opponent's history or its own score is stopped by the Gno virtual machine itself, not by any check in the arena.</p>
+  </section>
+
+  <figure class="fig" id="fig-standings">
+    <div class="tablewrap"><table class="standings" id="standings"><caption class="sr">Standings</caption></table></div>
+    <figcaption><b>Figure 1.</b> <span id="standings-cap">The 1980 field as played on chain, next to the order Axelrod published.</span></figcaption>
+  </figure>
+
+  <section class="listing" id="enter" aria-labelledby="listing-title">
+    <div class="listing-head">
+      <h2 id="listing-title">Listing 1. Your strategy</h2>
+      <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
+    </div>
+    <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *rand.Rand) pd.Move {</div>
+    <div class="editor">
+      <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Body of the move function, in Go"></textarea>
+    </div>
+    <div class="sig">}</div>
+    <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>pd.C</code> to cooperate or <code>pd.D</code> to defect. <code>pd.Count(theirs, pd.D)</code> counts, <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9 using the arena's seeded random numbers.</p>
+    <form class="submit" id="form">
+      <label for="name">Name</label>
+      <input id="name" maxlength="40" required placeholder="Tit for Two Tats" autocomplete="off">
+      <button type="submit" id="go">Deploy and play</button>
+    </form>
+    <p class="fine" id="fine">Deploys a realm under a testnet address made for this browser (no wallet, no money), then plays all fifteen legends and itself: 80 matches, 16,000 moves, in one transaction.</p>
+    <ol class="progress" id="progress" hidden></ol>
+    <p class="error" id="error" role="alert" hidden></p>
+  </section>
+
+  <figure class="fig" id="fig-moves" hidden>
+    <div class="moves" id="moves"></div>
+    <figcaption><b>Figure 2.</b> <span id="moves-cap"></span></figcaption>
+  </figure>
+
+  <figure class="fig" id="fig-cross">
+    <div class="crosswrap"><svg id="cross" role="img" aria-labelledby="cross-title"><title id="cross-title">Average score of each row program against each column program</title></svg></div>
+    <figcaption><b>Figure 3.</b> Who exploited whom. Each dot is the row program's average score per 200-move match against the column program; area grows with the score. <span class="key"><i class="k-c"></i> both near mutual cooperation (600 each) <i class="k-x"></i> row scored 50 or more above column <i class="k-o"></i> otherwise</span></figcaption>
+  </figure>
+
+  <section class="prose check" id="check">
+    <h2>Checking it yourself</h2>
+    <p>Every number on this page is read from the chain when the page loads. A placement can be recomputed for free: the arena's <code>Simulate</code> function replays the same 80 matches with the same seed in a read-only query, with no transaction and no account. <button class="link" id="recheck" type="button" hidden>Re-check the latest entry now</button><span id="recheck-out"></span></p>
+    <p id="links"></p>
+  </section>
+
+  <section class="prose notes">
+    <h2>What does not match 1980</h2>
+    <p>Tit for Tat won Axelrod's tournament. It does not win here, and it does not win in the Python Axelrod library's own reproduction either: across seeds it lands second to fourth, and Stein and Rapoport comes first. The modern reconstructions of the 1980 programs, which are all that survives of most of them, play better than the originals did. The arena reports what the code does.</p>
+    <p>A whole 1980 tournament takes several transactions on Onyx (3 billion gas each at most), and a strategy that crashes or loops only fails its own entry. Random choices use a seeded generator that differs from the 1980 one, so single runs differ from the paper while averages agree with the reference.</p>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</main>
+<script src="app.js?v=1" type="module"></script>
+</body>
+</html>

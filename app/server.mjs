@@ -1,0 +1,285 @@
+// Arena of Realms web front end. Reads the arena realm through the chain's RPC; for
+// visitors without a wallet it keeps a per-visitor testnet key (encrypted in their own
+// cookie), deploys their strategy as a realm under that key, and asks the arena to play it.
+import http from "node:http";
+import { execFile } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { wrap } from "./lib/wrap.mjs";
+
+const PORT = +process.env.PORT || 8080;
+const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
+const CHAIN = process.env.GNO_CHAIN || "onyx-1";
+const GNOWEB = process.env.GNOWEB || "https://onyx.testnets.gno.land";
+const PKG = process.env.PKG || "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena";
+const GNOKEY = process.env.GNOKEY || "gnokey";
+const DRYRUN = process.env.DRYRUN || ""; // path to tools/dryrun; empty = skip the local check
+const KEYHOME = process.env.KEYHOME || "/tmp/gnokeys";
+if (!process.env.APP_SECRET) throw new Error("APP_SECRET is not set; refusing to start (it encrypts guest keys)");
+const SECRET = crypto.createHash("sha256").update(process.env.APP_SECRET).digest();
+const TREASURY = process.env.TREASURY_MNEMONIC || "";
+const FUND = 800_000;            // ugnot for a guest: addpkg (~3 KB deposit) plus Enter (~1.4 KB)
+const LOW = 600_000;
+const GAS_MAX = 300_000_000;     // ordinary calls
+const CHALLENGE_GAS = 2_900_000_000; // one Challenge plays 80 matches of 200 moves
+const feeFor = (gas) => Math.ceil(gas / 1000) + "ugnot"; // gas price on onyx is 1ugnot per 1000 gas
+const MAX_TOPUPS = 3, IP_GUESTS_PER_DAY = 6, DAILY_BUDGET = +process.env.DAILY_BUDGET || 25_000_000, DAILY_ENTRIES = +process.env.DAILY_ENTRIES || 12;
+const PUBLIC = path.join(path.dirname(new URL(import.meta.url).pathname), "public");
+const PW = crypto.randomBytes(18).toString("hex"); // keybase password, this boot only
+
+// ---------- chain reads ----------
+async function abci(p, data = "") {
+  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: p, data: Buffer.from(data).toString("base64") } }) });
+  const j = await r.json();
+  const rb = j.result?.response?.ResponseBase;
+  if (!rb) throw new Error("rpc: no response");
+  if (rb.Error) throw new Error("rpc: " + (rb.Log || "").split("\n").find((l) => l.includes("Msg") || l.includes("Data")) || "query failed");
+  return rb.Data ? Buffer.from(rb.Data, "base64").toString() : "";
+}
+const render = (p) => abci("vm/qrender", PKG + ":" + p);
+const unq = (s) => { const m = /^\("((?:[^"\\]|\\.)*)" string\)/.exec(s.trim()); return m ? JSON.parse('"' + m[1] + '"') : s; };
+const qjson = async (expr) => JSON.parse(unq(await abci("vm/qeval", PKG + "." + expr)));
+// qeval reads the realm's state without a transaction (used for the "what one more rating would do" preview)
+const qeval = (expr) => abci("vm/qeval", PKG + "." + expr);
+async function balance(addr) {
+  const s = await abci("bank/balances/" + addr);
+  const m = /(\d+)ugnot/.exec(s);
+  return m ? +m[1] : 0;
+}
+const cache = new Map();
+async function cached(key, ms, fn) {
+  const c = cache.get(key);
+  if (c && Date.now() - c.t < ms) return c.v;
+  const v = await fn();
+  cache.set(key, { t: Date.now(), v });
+  return v;
+}
+const bust = () => cache.clear();
+
+// ---------- keys ----------
+function run(args, input) {
+  return new Promise((res, rej) => {
+    const p = execFile(GNOKEY, [...args, "-home", KEYHOME], { timeout: 90_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+      const out = String(stdout) + String(stderr);
+      if (err) return rej(new Error(out.trim().split("\n").slice(-3).join(" ") || err.message));
+      res(out);
+    });
+    if (input != null) p.stdin.end(input);
+  });
+}
+const known = new Map(); // key name -> address
+async function ensureKey(mnemonic) {
+  const name = "k" + crypto.createHash("sha256").update(mnemonic).digest("hex").slice(0, 20);
+  if (known.has(name)) return { name, addr: known.get(name) };
+  const out = await run(["add", "--recover", name, "--insecure-password-stdin", "--force"], mnemonic + "\n" + PW + "\n" + PW + "\n");
+  const m = /addr: (g1[0-9a-z]+)/.exec(out);
+  if (!m) throw new Error("key setup failed");
+  known.set(name, m[1]);
+  return { name, addr: m[1] };
+}
+const locks = new Map();
+function locked(name, fn) {
+  const prev = locks.get(name) || Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  locks.set(name, next);
+  return next;
+}
+function parseTx(out) {
+  const g = (re) => (re.exec(out) || [])[1];
+  return { height: +g(/HEIGHT:\s+(\d+)/) || 0, gasUsed: +g(/GAS USED:\s+(\d+)/) || 0, hash: g(/TX HASH:\s+(\S+)/) || "", storage: +g(/STORAGE DELTA:\s+(-?\d+)/) || 0,
+    result: (g(/\("((?:[^"\\]|\\.)*)" string\)/) || "").replace(/\\"/g, '"') };
+}
+function chainError(e) {
+  const s = String(e.message || e);
+  if (s.includes("insufficient")) return "not enough testnet GNOT";
+  if (s.includes("out of gas")) return "your strategy used more gas than one transaction allows";
+  if (s.includes("readonly tainted")) return "the chain refused: your strategy tried to write to state it does not own (readonly tainted object)";
+  const m = /arena: ([^"\n]+)/.exec(s);
+  return m ? m[1].trim() : "the chain did not accept the transaction";
+}
+// simulate first to learn the gas, then send with 20% headroom (the fee is charged on gas wanted)
+async function call(key, func, args, { pkg = PKG, max = GAS_MAX } = {}) {
+  const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
+  for (const x of args) base.push("-args", x);
+  const tail = ["-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name];
+  const sim = parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail], PW + "\n"));
+  const gas = Math.min(max, Math.ceil((sim.gasUsed || max / 1.2) * 1.15));
+  return parseTx(await run([...base, "-gas-fee", feeFor(gas), "-gas-wanted", String(gas), "-simulate", "skip", ...tail], PW + "\n"));
+}
+async function addpkg(key, dir, pkgpath, depositUgnot) {
+  const args = ["maketx", "addpkg", "-pkgdir", dir, "-pkgpath", pkgpath, "-gas-fee", feeFor(GAS_MAX), "-gas-wanted", String(GAS_MAX),
+    "-max-deposit", depositUgnot + "ugnot", "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name];
+  return parseTx(await run(args, PW + "\n"));
+}
+async function isLive(pkgpath) {
+  try { const s = await abci("vm/qfile", pkgpath); return s.length > 0; } catch { return false; }
+}
+
+// ---------- guests ----------
+function seal(text) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", SECRET, iv);
+  const enc = Buffer.concat([c.update(text, "utf8"), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), enc]).toString("base64url");
+}
+function unseal(s) {
+  try {
+    const b = Buffer.from(s, "base64url"), d = crypto.createDecipheriv("aes-256-gcm", SECRET, b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+  } catch { return null; }
+}
+const cookies = (req) => Object.fromEntries((req.headers.cookie || "").split(/;\s*/).filter(Boolean).map((c) => { const i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }));
+const ipDay = new Map(), topups = new Map();
+let spentDay = "", spent = 0;
+function today() { return new Date().toISOString().slice(0, 10); }
+async function guest(req, res, create) {
+  const c = cookies(req).ar_guest;
+  const mn = c && unseal(c);
+  if (mn) return ensureKey(mn);
+  if (!create) return null;
+  const ip = (req.headers["fly-client-ip"] || req.socket.remoteAddress || "") + today();
+  if ((ipDay.get(ip) || 0) >= IP_GUESTS_PER_DAY) throw Object.assign(new Error("too many new guest accounts from your network today; try again tomorrow, or deploy with gnokey (see the README)"), { code: 429 });
+  ipDay.set(ip, (ipDay.get(ip) || 0) + 1);
+  const gen = await run(["generate"]);
+  const words = gen.trim().split("\n").pop().trim();
+  if (words.split(" ").length < 12) throw new Error("could not make a key");
+  res.setHeader("set-cookie", `ar_guest=${seal(words)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`);
+  return ensureKey(words);
+}
+let treasury = null;
+async function fund(key) {
+  const bal = await balance(key.addr);
+  if (bal >= LOW) return bal;
+  if (!TREASURY) throw new Error("guest accounts are not funded on this server");
+  if (spentDay !== today()) { spentDay = today(); spent = 0; }
+  const n = topups.get(key.addr) || 0;
+  if (n >= MAX_TOPUPS || spent + FUND > DAILY_BUDGET) throw Object.assign(new Error("the guest budget is used up for today; deploy with gnokey and your own testnet GNOT (see the README)"), { code: 429 });
+  treasury = treasury || (await ensureKey(TREASURY));
+  await locked(treasury.name, () => run(["maketx", "send", "-send", FUND + "ugnot", "-to", key.addr, "-gas-fee", "10000ugnot", "-gas-wanted", "3000000",
+    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", treasury.name], PW + "\n"));
+  topups.set(key.addr, n + 1); spent += FUND;
+  return bal + FUND;
+}
+
+
+// ---------- jobs ----------
+const jobs = new Map();
+let entriesDay = "", entries = 0;
+function step(job, key, patch) {
+  let s = job.steps.find((x) => x.key === key);
+  if (!s) { s = { key, status: "running", t0: Date.now() }; job.steps.push(s); }
+  Object.assign(s, patch);
+  if (patch.status && patch.status !== "running") s.t1 = Date.now();
+}
+async function enterJob(job, key, w) {
+  try {
+    if (DRYRUN) {
+      step(job, "check", { label: "Type-check and dry run against the 15 legends (off chain)" });
+      const out = await new Promise((res) => execFile(DRYRUN, ["--name", w.name, "--slug", w.slug, "--author", key.addr, "--body-file", w.bodyFile, "--json"], { timeout: 120_000, maxBuffer: 4 << 20 }, (err, so, se) => res({ err, out: String(so), errOut: String(se) })));
+      let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
+      if (!r.ok) { step(job, "check", { status: "failed", error: r.error }); job.done = true; job.error = r.error; return; }
+      step(job, "check", { status: "ok", dry: r });
+    }
+    step(job, "fund", { label: "Fund your guest address with testnet GNOT" });
+    await fund(key);
+    step(job, "fund", { status: "ok", address: key.addr });
+    step(job, "deploy", { label: "Deploy your strategy as a realm under your address" });
+    const tx1 = await locked(key.name, () => addpkg(key, w.dir, w.path, 1_000_000));
+    step(job, "deploy", { status: "ok", tx: tx1, path: w.path });
+    step(job, "live", { label: "Wait for Onyx's code approvers to enable the package" });
+    const t0 = Date.now();
+    while (!(await isLive(w.path))) {
+      if (Date.now() - t0 > 600_000) throw Object.assign(new Error("the package was not enabled within 10 minutes; it stays parked and will be played once Onyx enables it"), { code: 504 });
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
+    step(job, "enter", { label: "Your realm calls arena.Enter" });
+    const tx2 = await locked(key.name, () => call(key, "Enter", [], { pkg: w.path }));
+    step(job, "enter", { status: "ok", tx: tx2 });
+    step(job, "play", { label: "Play the 15 legends and yourself: 80 matches, 16,000 moves" });
+    treasury = treasury || (await ensureKey(TREASURY));
+    const tx3 = await locked(treasury.name, () => call(treasury, "Challenge", [w.path], { max: CHALLENGE_GAS }));
+    step(job, "play", { status: "ok", tx: tx3 });
+    bust();
+    job.result = await qjson("EntrantJSON(" + JSON.stringify(w.path) + ")");
+    job.done = true;
+  } catch (e) {
+    const code = typeof e.code === "number" ? e.code : 0;
+    if (!code) console.error(new Date().toISOString(), "job", job.id, String(e.message || e).slice(0, 800));
+    const s = job.steps.find((x) => x.status === "running");
+    const msg = code ? e.message : chainError(e);
+    if (s) step(job, s.key, { status: "failed", error: msg });
+    job.error = msg; job.done = true;
+  } finally {
+    if (w.dir) fs.rm(w.dir, { recursive: true, force: true }, () => {});
+  }
+}
+
+// ---------- http ----------
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon", ".woff2": "font/woff2" };
+function send(res, code, body, type = "application/json") {
+  res.writeHead(code, { "content-type": type, "cache-control": "no-store" });
+  res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+async function body(req) {
+  let s = "";
+  for await (const ch of req) { s += ch; if (s.length > 12000) throw Object.assign(new Error("too large"), { code: 413 }); }
+  return JSON.parse(s || "{}");
+}
+const bad = (m) => Object.assign(new Error(m), { code: 400 });
+const PATH_RE = /^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9_]{0,30}$/;
+const handlers = {
+  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "" }),
+  "GET /api/board": async () => cached("board", 4000, () => qjson("BoardJSON()")),
+  "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
+  "GET /api/entrant": async (req, res, url) => { const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path"); return cached("e" + p, 4000, () => qjson("EntrantJSON(" + JSON.stringify(p) + ")")); },
+  "GET /api/recheck": async (req, res, url) => {
+    const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path");
+    const t0 = Date.now();
+    const sim = unq(await abci("vm/qeval", PKG + ".Simulate(" + JSON.stringify(p) + ")"));
+    return { path: p, simulate: sim, ms: Date.now() - t0 };
+  },
+  "GET /api/me": async (req, res) => { const k = await guest(req, res, false); return k ? { address: k.addr, balance: await balance(k.addr) } : { address: null }; },
+  "GET /api/job": async (req, res, url) => { const j = jobs.get(url.searchParams.get("id") || ""); if (!j) throw Object.assign(new Error("no such job"), { code: 404 }); return j; },
+  "POST /api/enter": async (req, res) => {
+    const b = await body(req);
+    if (typeof b.name !== "string" || typeof b.body !== "string") throw bad("bad request");
+    const name = b.name.trim().replace(/\s+/g, " ");
+    if (!/^[A-Za-z0-9][A-Za-z0-9 '\-.]{1,39}$/.test(name)) throw bad("give the strategy a name of 2 to 40 letters, digits, spaces or - ' .");
+    if (Buffer.byteLength(b.body, "utf8") > 6000) throw bad("the function body is over 6,000 bytes");
+    if (!TREASURY) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });
+    if (entriesDay !== today()) { entriesDay = today(); entries = 0; }
+    if (entries >= DAILY_ENTRIES) throw Object.assign(new Error("today's on-chain entries are used up (testnet GNOT is limited); the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });
+    const key = await guest(req, res, true);
+    const slug = (name.toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/^[0-9]+/, "") || "strategy").slice(0, 20) + crypto.randomBytes(2).toString("hex");
+    const w = wrap({ name, slug, author: key.addr, body: b.body });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "strat-"));
+    for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
+    const bodyFile = path.join(dir, ".body");
+    fs.writeFileSync(bodyFile, b.body);
+    entries++;
+    const job = { id: crypto.randomBytes(8).toString("hex"), path: w.path, name, steps: [], t0: Date.now(), done: false };
+    jobs.set(job.id, job);
+    enterJob(job, key, { ...w, name, slug, dir, bodyFile });
+    return { job: job.id, path: w.path, address: key.addr };
+  },
+};
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+  try {
+    const h = handlers[req.method + " " + url.pathname];
+    if (h) return send(res, 200, await h(req, res, url));
+    if (url.pathname.startsWith("/api/")) return send(res, 404, { error: "not found" });
+    let f = path.normalize(path.join(PUBLIC, url.pathname === "/" ? "index.html" : url.pathname));
+    if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUBLIC, "index.html");
+    res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", "cache-control": f.endsWith(".html") ? "no-cache" : "public, max-age=300" });
+    fs.createReadStream(f).pipe(res);
+  } catch (e) {
+    const code = typeof e.code === "number" ? e.code : 0;
+    if (!code) console.error(new Date().toISOString(), req.method, url.pathname, String(e.message || e).slice(0, 600));
+    send(res, code || 502, { error: code ? e.message : chainError(e) });
+  }
+}).listen(PORT, () => console.log("arena on", PORT, "pkg", PKG, "rpc", RPC));

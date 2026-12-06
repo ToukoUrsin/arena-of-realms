@@ -1,0 +1,199 @@
+const MOCK = new URLSearchParams(location.search).has("mock");
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const short = (a) => a ? a.slice(0, 7) + "…" + a.slice(-4) : "";
+async function api(p, opts) {
+  if (MOCK && !opts) {
+    const m = { "/api/board": "mock/board.json", "/api/matrix": "mock/matrix.json", "/api/config": null }[p.split("?")[0]] || (p.startsWith("/api/entrant") ? "mock/entrant.json" : null);
+    if (m) return (await fetch(m)).json();
+    if (p === "/api/config") return { gnoweb: "https://onyx.testnets.gno.land", pkg: "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena", repo: "", chain: "onyx-1" };
+  }
+  const r = await fetch(p, opts);
+  const j = await r.json().catch(() => ({ error: "the server answered " + r.status }));
+  if (!r.ok) throw new Error(j.error || "request failed");
+  return j;
+}
+let CFG = {}, BOARD = null;
+const realmURL = (p) => (CFG.gnoweb || "") + "/" + p.replace(/^gno\.land\//, "");
+
+// ---------- templates ----------
+const TEMPLATES = [
+  ["Tit for Tat", "// Cooperate first, then copy the opponent's last move.\nif len(theirs) == 0 {\n\treturn pd.C\n}\nreturn theirs[len(theirs)-1]"],
+  ["Tit for Two Tats", "// Forgive one defection; retaliate only after two in a row.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == pd.D && theirs[n-2] == pd.D {\n\treturn pd.D\n}\nreturn pd.C"],
+  ["Win-Stay Lose-Shift", "// Repeat the last move if both played the same, else switch.\nn := len(mine)\nif n == 0 {\n\treturn pd.C\n}\nif mine[n-1] == theirs[n-1] {\n\treturn pd.C\n}\nreturn pd.D"],
+  ["Generous Tit for Tat", "// Like Tit for Tat, but forgive a defection one time in ten.\nn := len(theirs)\nif n == 0 || theirs[n-1] == pd.C {\n\treturn pd.C\n}\nreturn pd.Choose(r, 0.1)"],
+  ["Grudger", "// Cooperate until the opponent defects once, then defect forever.\nif pd.Count(theirs, pd.D) > 0 {\n\treturn pd.D\n}\nreturn pd.C"],
+  ["Always Defect", "// Never cooperate.\nreturn pd.D"],
+];
+const code = $("code"), gutter = $("gutter"), nameIn = $("name");
+function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 12) }, (_, i) => i + 1).join("\n"); }
+code.addEventListener("input", () => { lines(); for (const b of $("templates").children) b.setAttribute("aria-pressed", "false"); });
+code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
+code.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); document.execCommand("insertText", false, "\t"); }
+});
+function useTemplate(i) {
+  const [n, body] = TEMPLATES[i];
+  code.value = body; nameIn.value = n === "Tit for Tat" ? "" : n; lines();
+  for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === i));
+}
+TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => useTemplate(i)); $("templates").append(b); });
+useTemplate(1);
+
+// ---------- standings ----------
+function renderStandings(b, mine) {
+  const legends = [...b.legends].sort((x, y) => x.chainPlace - y.chainPlace);
+  const all = [...legends.map((l) => l.avg), ...(b.challengers || []).map((c) => c.avg)];
+  const lo = Math.floor(Math.min(...all) / 50) * 50, hi = Math.ceil(Math.max(...all) / 50) * 50 || 600;
+  const pct = (v) => (100 * (v - lo) / (hi - lo)).toFixed(2);
+  const bar = (v) => `<td class="bar"><i style="left:${pct(v)}%"></i></td>`;
+  const ticks = []; for (let t = lo; t <= hi; t += 50) ticks.push(`<span style="left:${pct(t)}%">${t}</span>`);
+  let h = `<thead><tr><th class="num">On chain</th><th>Program</th><th class="num">Axelrod 1980</th><th class="num">Average per match</th><th class="bar"><div class="axis">${ticks.join("")}</div></th><th>Realm</th></tr></thead><tbody>`;
+  for (const l of legends) {
+    const d = l.paperPlace - l.chainPlace;
+    h += `<tr><td class="num place">${l.chainPlace}</td><td><span class="name">${esc(l.name)}</span><span class="who">${esc(l.by || "")}</span></td><td class="num">${ord(l.paperPlace)}<span class="moved ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" + d : d < 0 ? "−" + -d : "="}</span></td><td class="num">${fmt(l.avg, 1)}</td>${bar(l.avg)}<td><a class="addr" href="${realmURL(l.path)}" title="${esc(l.path)}">${short(l.author)}</a></td></tr>`;
+  }
+  const ch = [...(b.challengers || [])].sort((x, y) => x.place - y.place || y.avg - x.avg);
+  if (ch.length) {
+    h += `<tr class="split"><td colspan="6">Challengers, each placed as if it had been the sixteenth entry in 1980 (${ch.length})</td></tr>`;
+    for (const c of ch.slice(0, 40)) {
+      const you = mine && c.path === mine;
+      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}</span></td><td class="num">—</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#" data-show="${esc(c.path)}">moves</a></td></tr>`;
+    }
+  }
+  $("standings").innerHTML = '<caption class="sr">Standings</caption>' + h + "</tbody>";
+  const tft = b.legends.find((l) => l.paperPlace === 1);
+  $("standings-cap").textContent = `The fifteen 1980 programs, ranked by their average score per 200-move match over ${fmt(b.classic?.played || 0)} matches played on chain (${b.classic?.reps || 5} repetitions, self-play included), next to the place Axelrod published.${tft ? ` Tit for Tat, the 1980 winner, places ${ord(tft.chainPlace)} here.` : ""}`;
+  $("live").innerHTML = `live on gno.land testnet Onyx, block ${fmt(b.height)} · ${b.legends.length} legends, ${(b.challengers || []).length} challengers`;
+}
+
+// ---------- crosstable ----------
+function renderCross(m) {
+  const n = m.names.length, cell = 34, left = 190, top = 30, R = cell * 0.46;
+  const W = left + n * cell + 8, H = top + n * cell + 6;
+  const svg = $("cross");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
+  let s = "";
+  for (let j = 0; j < n; j++) s += `<text x="${left + j * cell + cell / 2}" y="${top - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#554d42">${j + 1}</text>`;
+  for (let i = 0; i < n; i++) {
+    const y = top + i * cell + cell / 2;
+    s += `<text x="${left - 12}" y="${y + 4}" text-anchor="end" font-size="12" fill="#1d1b17"><tspan font-weight="600" fill="#554d42">${i + 1}</tspan>  ${esc(m.names[i])}</text>`;
+    if (i % 2 === 0) s += `<rect x="${left}" y="${top + i * cell}" width="${n * cell}" height="${cell}" fill="#ebe3d1" opacity="0.55"/>`;
+    for (let j = 0; j < n; j++) {
+      const v = m.avg[i][j], o = m.avg[j][i];
+      const r = Math.max(1.2, R * Math.sqrt(Math.max(v, 0) / 1000));
+      const col = v >= 540 && o >= 540 ? "#1f5f8b" : v - o >= 50 ? "#c8402a" : "#554d42";
+      s += `<circle cx="${left + j * cell + cell / 2}" cy="${y}" r="${r.toFixed(2)}" fill="${col}"><title>${esc(m.names[i])} against ${esc(m.names[j])}: ${fmt(v, 1)} to ${fmt(o, 1)} per match</title></circle>`;
+    }
+  }
+  svg.innerHTML = '<title id="cross-title">Average score of each row program against each column program</title>' + s;
+}
+
+// ---------- moves ----------
+function strip(moves, theirs) {
+  const c = document.createElement("canvas"), w = 200, cellW = 3, rowH = 9, gap = 4;
+  c.width = w * cellW; c.height = rowH * 2 + gap; c.className = "strip";
+  c.setAttribute("role", "img");
+  const g = c.getContext("2d");
+  const draw = (s, y) => { for (let k = 0; k < s.length && k < w; k++) { g.fillStyle = s[k] === "C" ? "#1f5f8b" : "#c8402a"; g.fillRect(k * cellW, y, cellW - 0.6, rowH); } };
+  draw(moves, 0); draw(theirs, rowH + gap);
+  c.setAttribute("aria-label", `first 200 moves: ${(moves.match(/C/g) || []).length} cooperations against ${(theirs.match(/C/g) || []).length}`);
+  return c;
+}
+async function showEntrant(p, headline) {
+  const e = await api("/api/entrant?path=" + encodeURIComponent(p));
+  const box = $("moves"); box.innerHTML = "";
+  const opps = [...e.opponents];
+  for (const o of opps) {
+    const nm = document.createElement("div"); nm.className = "opp"; nm.innerHTML = `${esc(o.name)}<small>top: ${esc(e.name)}, bottom: ${esc(o.name)}</small>`;
+    const sc = document.createElement("div"); sc.className = "sc"; sc.innerHTML = `<b>${fmt(o.mine, 1)}</b> to ${fmt(o.theirs, 1)}`;
+    box.append(nm, strip(o.moves || "", o.theirMoves || ""), sc);
+    const rule = document.createElement("div"); rule.className = "row-rule"; box.append(rule);
+  }
+  const won = opps.filter((o) => o.mine > o.theirs).length;
+  $("moves-cap").innerHTML = `${headline ? "<span class=\"verdict\">" + esc(headline) + "</span> " : ""}<b>${esc(e.name)}</b> (${ord(e.place)} as the sixteenth entry, ${fmt(e.avg, 1)} per match) against each 1980 program: the first of five 200-move repetitions, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect; right, the average score per match over all five (${won} of ${opps.length} outscored). <a href="${realmURL(e.path)}">Its realm</a>.`;
+  $("fig-moves").hidden = false;
+  return e;
+}
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest("[data-show]");
+  if (!a) return;
+  ev.preventDefault();
+  showEntrant(a.dataset.show).then(() => $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" })).catch((e) => alert(e.message));
+});
+
+// ---------- entering ----------
+const LABELS = { check: "Type-check and dry run off chain", fund: "Fund your guest address", deploy: "Deploy your strategy as a realm", live: "Wait for Onyx to enable the new package", enter: "Your realm calls arena.Enter", play: "Play 80 matches on chain" };
+function renderJob(j) {
+  const ol = $("progress"); ol.hidden = false;
+  ol.innerHTML = j.steps.map((s) => {
+    const secs = Math.round(((s.t1 || Date.now()) - s.t0) / 1000);
+    let sub = "";
+    if (s.tx?.hash) sub = `block ${fmt(s.tx.height)} · gas ${fmt(s.tx.gasUsed)} · tx ${esc(s.tx.hash)}`;
+    if (s.key === "deploy" && s.path) sub += `<br>${esc(s.path)}`;
+    if (s.key === "fund" && s.address) sub = "address " + esc(s.address);
+    if (s.key === "check" && s.dry?.place) sub = `off-chain dry run: ${ord(s.dry.place)} as the sixteenth entry, ${fmt(s.dry.avg, 1)} per match`;
+    if (s.error) sub = esc(s.error);
+    return `<li class="${s.status}"><span class="lbl">${esc(s.label || LABELS[s.key] || s.key)}</span><span class="t">${s.status === "running" || s.status === "ok" ? secs + " s" : ""}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</li>`;
+  }).join("");
+}
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const go = $("go"), err = $("error");
+  err.hidden = true; go.disabled = true; go.textContent = "Playing…";
+  try {
+    const { job, path } = await api("/api/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
+    localStorage.setItem("arena:mine", path);
+    for (;;) {
+      const j = await api("/api/job?id=" + job);
+      renderJob(j);
+      if (j.done) {
+        if (j.error) throw new Error(j.error);
+        const e = j.result;
+        await refresh();
+        await showEntrant(path, `${e.name} would have placed ${ord(e.place)} of 16 in 1980.`);
+        $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" });
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  } catch (e) {
+    err.textContent = e.message; err.hidden = false;
+  } finally {
+    go.disabled = false; go.textContent = "Deploy and play";
+  }
+});
+
+// ---------- recheck ----------
+$("recheck").addEventListener("click", async () => {
+  const p = localStorage.getItem("arena:mine") || BOARD?.challengers?.at(-1)?.path;
+  const out = $("recheck-out");
+  out.textContent = "running Simulate(" + p + ") as a free query…";
+  try { const r = await api("/api/recheck?path=" + encodeURIComponent(p)); out.textContent = `${r.simulate} (${fmt(r.ms)} ms, no transaction)`; }
+  catch (e) { out.textContent = e.message; }
+});
+
+// ---------- boot ----------
+async function refresh() {
+  BOARD = await api("/api/board");
+  renderStandings(BOARD, localStorage.getItem("arena:mine"));
+  $("recheck").hidden = !(BOARD.challengers || []).length;
+}
+(async () => {
+  try {
+    CFG = await api("/api/config");
+    await refresh();
+    const links = [`<a href="${realmURL(CFG.pkg)}">The arena realm on gnoweb</a>`];
+    if (CFG.repo) links.push(`<a href="${CFG.repo}">source code and tests on GitHub</a>`);
+    $("links").innerHTML = links.join(", ") + ".";
+    $("foot").innerHTML = `Arena of Realms, by Touko Ursin, for the Gnome Tavern hackathon. Chain ${esc(CFG.chain || "onyx-1")}, arena <span class="addr">${esc(CFG.pkg || "")}</span>. MIT licence.`;
+    renderCross(await api("/api/matrix"));
+    const mine = localStorage.getItem("arena:mine");
+    const pick = (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : BOARD.challengers?.at(-1)?.path;
+    if (pick) await showEntrant(pick);
+  } catch (e) {
+    $("live").textContent = "could not read the chain: " + e.message;
+  }
+})();
