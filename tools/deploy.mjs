@@ -81,7 +81,7 @@ async function tx(step, key, kind, rest, { simGas = CAP, send = 0, maxGas = CAP,
   const storageEst = num(/STORAGE FEE:\s+(\d+)ugnot/, sim.out) || 0;
   const gasWanted = Math.min(maxGas, Math.ceil(est * margin) + 200000);
   const fee = Math.ceil(gasWanted * price);
-  if (["tavern", "tavern2"].includes(key) && spent + fee + storageEst + send > BUDGET) throw new Error(`${step}: would exceed the budget (${(spent + fee + storageEst + send) / 1e6} GNOT > ${BUDGET / 1e6})`);
+  if (["tavern", "tavern2"].includes(key)) { const s = realSpent(); if (s + fee + storageEst + send > BUDGET) throw new Error(`${step}: would exceed the budget (${(s + fee + storageEst + send) / 1e6} GNOT > ${BUDGET / 1e6})`); }
   const t0 = Date.now();
   const r = gk(["maketx", kind, ...rest, "-gas-wanted", String(gasWanted), "-gas-fee", fee + "ugnot", "-simulate", "skip", ...tail], PW + "\n");
   const rec = { step, key, kind, ok: r.ok && /OK!/.test(r.out), hash: (/TX HASH:\s+(\S+)/.exec(r.out) || [])[1] || null, height: num(/HEIGHT:\s+(\d+)/, r.out),
@@ -91,7 +91,7 @@ async function tx(step, key, kind, rest, { simGas = CAP, send = 0, maxGas = CAP,
   log(rec);
   if (!rec.ok) throw new Error(`${step}: tx failed:\n${r.out.slice(-1500)}`);
   if (["tavern", "tavern2"].includes(key)) spent += rec.fee + Math.max(0, rec.storageFee) + send;
-  console.error(`${step}: height ${rec.height}, gas ${rec.gasUsed}, storage ${rec.storageDelta} B, spent so far ${(spent / 1e6).toFixed(3)} GNOT`);
+  console.error(`${step}: height ${rec.height}, gas ${rec.gasUsed}, storage ${rec.storageDelta} B, spent since baseline ${(realSpent() / 1e6).toFixed(3)} GNOT`);
   done.set(step, rec);
   return { ...rec, fresh: true };
 }
@@ -109,8 +109,15 @@ async function deployPkg(step, key, pkg, dir) {
   if (r) { const s = await waitLive(pkg); if (r.fresh) log({ step: step + ":live", ok: true, pkgpath: pkg, liveAfterSec: s }); }
 }
 
-const before = Object.fromEntries(["tavern", "tavern2"].map((k) => [k, balance(keyAddr(k))]));
-console.error("balances before:", before, "spent in log:", spent / 1e6);
+// Budget: storage deposits of parked (inert) packages are charged when they are
+// enabled, not in the addpkg result, so the budget is checked against the live
+// balances of tavern + tavern2 relative to the first run's baseline.
+const FUNDERS = ["tavern", "tavern2"].map((k) => [k, keyAddr(k)]);
+const before = Object.fromEntries(FUNDERS.map(([k, a]) => [k, balance(a)]));
+if (!done.has("baseline")) { const b = { step: "baseline", ok: true, balances: before }; log(b); done.set("baseline", b); }
+const BASE = Object.values(done.get("baseline").balances).reduce((s, x) => s + x, 0);
+const realSpent = () => BASE - FUNDERS.reduce((s, [, a]) => s + balance(a), 0);
+console.error("balances now:", before, "spent since baseline:", realSpent() / 1e6, "GNOT");
 
 await deployPkg("addpkg:pd", "tavern", PD, path.join(ROOT, "gno/p", ADMIN, "pd"));
 await deployPkg("addpkg:arena", "tavern", ARENA, path.join(ROOT, "gno/r", ADMIN, "arena"));
@@ -119,7 +126,7 @@ for (const l of legends.legends) {
     await tx("fund:" + l.slug, "tavern2", "send", ["-send", LEGEND_FUND + "ugnot", "-to", l.addr], { simGas: 2_000_000, send: LEGEND_FUND });
 }
 await Promise.all(legends.legends.map((l) => deployPkg("addpkg:" + l.slug, l.key, l.path, path.join(ROOT, "gno/r", l.addr, l.slug))));
-for (const l of legends.legends) await tx("enter:" + l.slug, l.key, ...call(l.path, "Enter"), { simGas: 100_000_000 });
+for (const l of legends.legends) await tx("enter:" + l.slug, l.key, ...call(l.path, "Enter"), { simGas: 30_000_000 });
 await tx("setlegends", "tavern", ...call(ARENA, "SetLegends", legends.legends.map((l) => l.path).join(",")), { simGas: 500_000_000 });
 await tx("start", "tavern", ...call(ARENA, "Start", 200, 5, legends.classicSeed), { simGas: 500_000_000 });
 function remaining() {
@@ -138,8 +145,8 @@ const wdir = fs.mkdtempSync(path.join(os.tmpdir(), "arena-alld-"));
 for (const [f, t] of Object.entries(w.files)) fs.writeFileSync(path.join(wdir, f), t);
 if (balance(testAddr) < TEST_FUND / 2 && !done.has("fund:test")) await tx("fund:test", "tavern2", "send", ["-send", TEST_FUND + "ugnot", "-to", testAddr], { simGas: 2_000_000, send: TEST_FUND });
 await deployPkg("addpkg:test-alld", "arena-test-alld", w.path, wdir);
-await tx("enter:test-alld", "arena-test-alld", ...call(w.path, "Enter"), { simGas: 100_000_000 });
-const ch = await tx("challenge:test-alld", "arena-test-alld", ...call(ARENA, "Challenge", w.path), { simGas: 900_000_000, maxGas: 1_000_000_000, margin: 1.02 });
+await tx("enter:test-alld", "arena-test-alld", ...call(w.path, "Enter"), { simGas: 30_000_000 });
+const ch = await tx("challenge:test-alld", "arena-test-alld", ...call(ARENA, "Challenge", w.path), { simGas: 880_000_000, maxGas: 1_000_000_000, margin: 1.02 });
 
 const after = Object.fromEntries(["tavern", "tavern2"].map((k) => [k, balance(keyAddr(k))]));
-console.log(JSON.stringify({ before, after, spentByLog: spent / 1e6, testPath: w.path, challenge: ch && { hash: ch.hash, height: ch.height, gasUsed: ch.gasUsed } }, null, 1));
+console.log(JSON.stringify({ before, after, spentSinceBaseline: realSpent() / 1e6, testPath: w.path, challenge: ch && { hash: ch.hash, height: ch.height, gasUsed: ch.gasUsed } }, null, 1));

@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+// dryrun: type-checks a one-function strategy and plays it against the 15
+// legends off chain, exactly as Challenge would on the arena, in a temporary
+// directory. Prints the place it would take, its averages and the gas of the
+// Challenge call, or the compile error / panic mapped to the body's lines.
+//
+//   tools/dryrun --name "Copycat" --slug copycat --author g1... --body 'return D' [--json]
+//   tools/dryrun --name "Copycat" --slug copycat --author g1... --body-file body.txt --json
+//
+// The 600-match classic is not replayed: the temporary copy of the arena gets
+// one extra function that loads its result (tools/classic1980.json, equal to
+// the deployed arena's MatrixJSON). Everything else is the deployed code.
+// Runs gno lint and gno test inside bwrap (no network, read-only filesystem
+// except the temp dir) when bwrap is available. Env: GNO (gno binary),
+// GNOROOT (gno source tree with gnovm/stdlibs).
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { wrap, WrapError, ADMIN, ARENA_PATH, PD_PATH } from "./wrap.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const GNODIR = path.join(ROOT, "gno");
+const GNO = process.env.GNO || path.join(os.homedir(), ".gno/bin/gno");
+const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 55_000);
+const GAS_CAP = 3_000_000_000;
+const CHAIN_OVERHEAD = 1.03; // the chain charged about 2-3% more than the filetest difference
+const t0 = Date.now();
+
+const argv = process.argv.slice(2);
+const opt = {};
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (a === "--json" || a === "--keep") opt[a.slice(2)] = true;
+  else if (a.startsWith("--")) opt[a.slice(2)] = argv[++i];
+}
+const JSON_OUT = !!opt.json;
+
+function finish(res) {
+  if (finish.done) return;
+  finish.done = true;
+  res.ms = Date.now() - t0;
+  if (JSON_OUT) process.stdout.write(JSON.stringify(res) + "\n");
+  else if (res.ok) {
+    console.log(res.summary);
+    console.log("gas for Challenge: about " + res.gas.chainEstimate.toLocaleString("en") + (res.gas.fits ? " (fits the 3B cap)" : " (OVER the 3B transaction cap: Challenge would fail on chain)"));
+    for (const o of res.opponents) console.log("  " + (o.self ? "itself" : o.name).padEnd(24) + " " + o.mine.toFixed(1).padStart(6) + " : " + o.theirs.toFixed(1));
+  } else console.log("dry run failed (" + res.stage + "): " + res.error);
+  if (!opt.keep && tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  process.exit(res.ok ? 0 : 1);
+}
+
+let tmp = null;
+let w;
+process.on("exit", () => { if (!opt.keep && tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+process.on("uncaughtException", (e) => finish({ ok: false, stage: "internal", error: String(e && e.stack || e).slice(0, 1500) }));
+try {
+  const body = opt["body-file"] ? fs.readFileSync(opt["body-file"], "utf8") : opt.body;
+  if (body == null) throw new WrapError("body", "give --body or --body-file");
+  w = wrap({ name: opt.name, slug: opt.slug, author: opt.author, body });
+} catch (e) {
+  if (e instanceof WrapError || e instanceof TypeError) finish({ ok: false, stage: "input", field: e.field, error: e.message });
+  throw e;
+}
+const legends = JSON.parse(fs.readFileSync(path.join(GNODIR, "legends.json"), "utf8"));
+const classic = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/classic1980.json"), "utf8"));
+const taken = new Set([PD_PATH, ARENA_PATH, "gno.land/r/tavern/setup", ...legends.legends.map((l) => l.path)]);
+if (taken.has(w.path)) finish({ ok: false, stage: "input", field: "slug", error: "that path belongs to the arena itself: " + w.path });
+
+// ---- the temporary workspace
+tmp = fs.mkdtempSync(path.join(os.tmpdir(), "arena-dryrun-"));
+const ws = path.join(tmp, "ws");
+function copyPkg(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const f of fs.readdirSync(src)) if ((f.endsWith(".gno") && !f.endsWith("_test.gno")) || f === "gnomod.toml") fs.copyFileSync(path.join(src, f), path.join(dst, f));
+}
+fs.mkdirSync(ws, { recursive: true });
+fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(ws, "gnowork.toml"));
+copyPkg(path.join(GNODIR, "p", ADMIN, "pd"), path.join(ws, "p", ADMIN, "pd"));
+copyPkg(path.join(GNODIR, "r", ADMIN, "arena"), path.join(ws, "r", ADMIN, "arena"));
+for (const l of legends.legends) copyPkg(path.join(GNODIR, "r", l.addr, l.slug), path.join(ws, "r", l.addr, l.slug));
+copyPkg(path.join(GNODIR, "tests/setup"), path.join(ws, "tests/setup"));
+fs.writeFileSync(path.join(ws, "r", ADMIN, "arena", "zz_dryrun.gno"), `package arena
+
+import (
+	"strconv"
+	"strings"
+)
+
+// DryRunLoadClassic exists only in tools/dryrun's temporary copy of the arena.
+// It loads the finished classic tournament (points of legend i against legend
+// j over the repetitions, rows separated by ";") instead of replaying it.
+func DryRunLoadClassic(cur realm, seed uint64, pay string) {
+	assertAdmin(cur)
+	ls := legendEntrants()
+	c := &classic{turns: Turns, reps: Reps, seed: seed, pay: make([][]int64, NumLegends)}
+	rows := strings.Split(pay, ";")
+	for i := range c.pay {
+		c.pay[i] = make([]int64, NumLegends)
+		f := strings.Split(rows[i], ",")
+		for j := range c.pay[i] {
+			v, err := strconv.ParseInt(f[j], 10, 64)
+			if err != nil {
+				panic(err)
+			}
+			c.pay[i][j] = v
+		}
+	}
+	for i, e := range ls {
+		e.Score, e.Matches = sum(c.pay[i]), NumLegends*Reps
+	}
+	c.next = NumLegends * (NumLegends + 1) / 2 * Reps
+	cl = c
+	finishClassic(c, ls)
+}
+`);
+const sdir = path.join(ws, "r", opt.author, w.slug);
+fs.mkdirSync(sdir, { recursive: true });
+for (const [f, t] of Object.entries(w.files)) fs.writeFileSync(path.join(sdir, f), t);
+
+const PAY = classic.pay.map((r) => r.join(",")).join(";");
+function filetest(name, tail) {
+  const d = path.join(ws, "dry", name);
+  fs.mkdirSync(path.join(d, "filetests"), { recursive: true });
+  fs.writeFileSync(path.join(d, "gnomod.toml"), `module = "gno.land/r/tavern/dry${name}"
+gno = "0.9"
+`);
+  fs.writeFileSync(path.join(d, "doc.gno"), `// Package dry${name} is one tools/dryrun filetest.
+package dry${name}
+`);
+  fs.writeFileSync(path.join(d, "filetests", name + "_filetest.gno"), `// PKGPATH: gno.land/r/tavern/main
+package main
+
+import (
+	"testing"
+
+	"${ARENA_PATH}"
+	"gno.land/r/tavern/setup"
+	strat "${w.path}"
+)
+
+func main(cur realm) {
+	setup.EnterAll(cross(cur))
+	strat.Enter(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(address(arena.AdminAddr)))
+	arena.SetLegends(cross(cur), setup.Legends)
+	arena.DryRunLoadClassic(cross(cur), ${classic.seed}, "${PAY}")
+${tail}}
+` + (tail ? "\n// Output:\n// x\n" : "") + "\n// Gas:\n// 0\n");
+}
+const P = JSON.stringify(w.path);
+filetest("base", "");
+filetest("challenge", `	println(arena.Challenge(cross(cur), ${P}))
+`);
+filetest("entrant", `	arena.Challenge(cross(cur), ${P})
+	println(arena.EntrantJSON(${P}))
+`);
+
+// ---- running gno, sandboxed
+const GNOROOT = process.env.GNOROOT || "";
+if (!GNOROOT || !fs.existsSync(path.join(GNOROOT, "gnovm/stdlibs"))) finish({ ok: false, stage: "setup", error: "set GNOROOT to a gno v1.8 source tree (it needs gnovm/stdlibs and gnovm/tests/stdlibs)" });
+const SANDBOX = fs.existsSync("/usr/bin/bwrap") && process.env.DRYRUN_NO_SANDBOX !== "1";
+function run(args, timeoutMs) {
+  return new Promise((resolve) => {
+    const env = { PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
+    if (GNOROOT) env.GNOROOT = GNOROOT;
+    let cmd = GNO, full = args;
+    if (SANDBOX) {
+      cmd = "/usr/bin/bwrap";
+      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", ws, GNO, ...args];
+    }
+    const p = spawn(cmd, full, { cwd: ws, env, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", timedOut = false;
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (out += d));
+    const timer = setTimeout(() => { timedOut = true; p.kill("SIGKILL"); }, Math.max(1000, timeoutMs));
+    p.on("close", (code) => { clearTimeout(timer); resolve({ code, out, timedOut }); });
+  });
+}
+const left = () => DEADLINE_MS - (Date.now() - t0);
+const slugRe = w.slug + "\\.gno:(\\d+)(?::(\\d+))?";
+// file:line in the generated realm -> line of the user's function body
+function mapLines(s) {
+  return s.replace(new RegExp("[^\\s:]*" + slugRe, "g"), (m, l, c) => { const n = Number(l) - w.bodyLine + 1; return n >= 1 ? "line " + n + (c ? ":" + c : "") : "the generated wrapper"; });
+}
+function firstLine(s) { const m = new RegExp(slugRe).exec(s); if (!m) return null; const n = Number(m[1]) - w.bodyLine + 1; return n >= 1 ? n : null; }
+const relS = "./" + path.relative(ws, sdir);
+
+const lint = await run(["lint", relS], Math.min(25_000, left()));
+if (lint.code !== 0) {
+  const msgs = lint.out.split("\n").filter((l) => l.includes(w.slug + ".gno")).slice(0, 8);
+  finish({ ok: false, stage: lint.timedOut ? "timeout" : "compile", path: w.path, line: firstLine(lint.out),
+    error: lint.timedOut ? "gno lint took too long" : mapLines((msgs.length ? msgs : lint.out.trim().split("\n").slice(-6)).join("\n")).slice(0, 2000) });
+}
+const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
+const read = (n) => fs.readFileSync(path.join(ws, "dry", n, "filetests", n + "_filetest.gno"), "utf8");
+const gasOf = (src) => { const m = /\/\/ Gas:\n\/\/ (\d+)/.exec(src); return m ? Number(m[1]) : null; };
+if (test.code !== 0 || test.timedOut) {
+  const out = test.out;
+  const panicMsg = (/panic: ([^\n]*)/.exec(out) || [])[1];
+  const errMsg = (/(?:Error|error):? ([^\n]*)/.exec(out) || [])[1];
+  finish({ ok: false, stage: test.timedOut ? "timeout" : "run", path: w.path, line: firstLine(out),
+    error: test.timedOut ? "the dry run took longer than " + Math.round(DEADLINE_MS / 1000) + " s: the strategy is probably far over the 3B gas cap"
+      : mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg || out.trim().split("\n").slice(-8).join("\n")).slice(0, 2000) });
+}
+const base = read("base"), ch = read("challenge");
+const errDir = /\/\/ Error:\n((?:\/\/[^\n]*\n?)+)/.exec(ch);
+if (errDir) { // update-golden records a panic as the Error directive instead of failing
+  const msg = errDir[1].split("\n").map((l) => l.replace(/^\/\/ ?/, "")).filter(Boolean).join(" ");
+  finish({ ok: false, stage: "run", path: w.path, line: firstLine(test.out), error: "strategy crashed: " + mapLines(msg).slice(0, 1500), gasBeforeCrash: gasOf(ch) - gasOf(base) });
+}
+const output = (src) => ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, "")).join("\n");
+const summary = output(ch);
+const ent = JSON.parse(output(read("entrant")));
+const gasChallenge = gasOf(ch) - gasOf(base);
+const chainEstimate = Math.round(gasChallenge * CHAIN_OVERHEAD);
+finish({
+  ok: true, path: w.path, name: ent.name, place: ent.place, avg: ent.avg, summary, fingerprint: ent.fingerprint, seed: ent.seed,
+  opponents: ent.opponents.map((o) => ({ name: o.name, paperPlace: o.paperPlace ?? null, self: o.path === w.path || undefined, mine: o.mine, theirs: o.theirs })),
+  gas: { challenge: gasChallenge, chainEstimate, cap: GAS_CAP, fits: chainEstimate < GAS_CAP * 0.97 },
+  sandbox: SANDBOX,
+});

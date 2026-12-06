@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { wrap } from "./lib/wrap.mjs";
+import { wrap } from "../tools/wrap.mjs";
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
