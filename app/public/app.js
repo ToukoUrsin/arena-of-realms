@@ -178,6 +178,7 @@ $("form").addEventListener("submit", async (ev) => {
     }
   } catch (e) {
     err.textContent = e.message; err.hidden = false;
+    err.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
     go.disabled = false; $("mail").disabled = false; go.textContent = "Deploy and play";
   }
