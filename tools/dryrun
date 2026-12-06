@@ -18,7 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { wrap, WrapError, ADMIN, ARENA_PATH, PD_PATH } from "./wrap.mjs";
+import { wrap, normalizeBody, WrapError, ADMIN, ARENA_PATH, PD_PATH } from "./wrap.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GNODIR = path.join(ROOT, "gno");
@@ -57,7 +57,7 @@ let BODY_LINES = 0;
 process.on("exit", () => { if (!opt.keep && tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
 process.on("uncaughtException", (e) => finish({ ok: false, stage: "internal", error: String(e && e.stack || e).slice(0, 1500) }));
 try {
-  const body = opt["body-file"] ? fs.readFileSync(opt["body-file"], "utf8") : opt.body;
+  const body = normalizeBody(opt["body-file"] ? fs.readFileSync(opt["body-file"], "utf8") : opt.body);
   if (body == null) throw new WrapError("body", "give --body or --body-file");
   w = wrap({ name: opt.name, slug: opt.slug, author: opt.author, body });
   BODY_LINES = body.split("\n").length;
@@ -220,6 +220,12 @@ if (lint.code !== 0) {
     error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : mapLines(lint.out.trim().split("\n").slice(-6).join("\n")).slice(0, 2000) });
 }
 const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
+// hints for the two crashes people hit most
+function hint(msg) {
+  if (/index out of (bounds|range)/.test(msg)) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
+  if (/stack overflow|stack exceeds|call depth|signal: killed|out of memory/i.test(msg)) return "the strategy ran out of stack or memory: usually a function that calls itself without end.";
+  return msg;
+}
 const read = (n) => fs.readFileSync(path.join(ws, "dry", n, "filetests", n + "_filetest.gno"), "utf8");
 const gasOf = (src) => { const m = /\/\/ Gas:\n\/\/ (\d+)/.exec(src); return m ? Number(m[1]) : null; };
 if (test.code !== 0 || test.timedOut) {
@@ -227,14 +233,14 @@ if (test.code !== 0 || test.timedOut) {
   const panicMsg = (/panic: ([^\n]*)/.exec(out) || [])[1];
   const errMsg = (/(?:Error|error):? ([^\n]*)/.exec(out) || [])[1];
   finish({ ok: false, stage: test.timedOut ? "timeout" : "run", path: w.path, line: firstLine(out),
-    error: test.timedOut ? "the dry run took longer than " + Math.round(DEADLINE_MS / 1000) + " s: the strategy is probably far over the 3B gas cap"
-      : mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg || out.trim().split("\n").slice(-8).join("\n")).slice(0, 2000) });
+    error: test.timedOut ? "the dry run did not finish within " + Math.round(DEADLINE_MS / 1000) + " s: either the server is busy (try again in a minute) or the strategy needs far more than the 3B gas a transaction allows, as an endless loop or recursion does"
+      : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg ? errMsg : /stack|killed|memory/i.test(out) ? out : "the dry run stopped without a result; a function that calls itself without end is the usual cause")).slice(0, 2000) });
 }
 const base = read("base"), ch = read("challenge");
 const errDir = /\/\/ Error:\n((?:\/\/[^\n]*\n?)+)/.exec(ch);
 if (errDir) { // update-golden records a panic as the Error directive instead of failing
   const msg = errDir[1].split("\n").map((l) => l.replace(/^\/\/ ?/, "")).filter(Boolean).join(" ");
-  finish({ ok: false, stage: "run", path: w.path, line: firstLine(test.out), error: "strategy crashed: " + mapLines(msg).slice(0, 1500), gasBeforeCrash: gasOf(ch) - gasOf(base) });
+  finish({ ok: false, stage: "run", path: w.path, line: firstLine(test.out), error: hint("strategy crashed: " + mapLines(msg)).slice(0, 1500), gasBeforeCrash: gasOf(ch) - gasOf(base) });
 }
 const output = (src) => ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, "")).join("\n");
 const summary = output(ch);

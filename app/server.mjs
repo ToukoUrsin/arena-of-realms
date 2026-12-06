@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { wrap, slugify, WrapError } from "../tools/wrap.mjs";
+import { wrap, slugify, normalizeBody, WrapError } from "../tools/wrap.mjs";
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
@@ -59,14 +59,18 @@ async function cached(key, ms, fn) {
 }
 const bust = () => cache.clear();
 
-// Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . , ( ) & and dashes.
+// Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . , ( ) & / and dashes.
 // Same rule for the dry run and the on-chain entry; the message names the first bad character.
 function cleanName(raw) {
   const name = String(raw || "").trim().replace(/\s+/g, " ");
   const chars = [...name];
   if (chars.length < 2 || chars.length > 40) throw bad("give the strategy a name of 2 to 40 characters");
-  const badc = chars.find((c) => !/[\p{L}\p{M}\p{N} '\-.,()&\u2013\u2014]/u.test(c));
-  if (badc) throw bad(`"${badc}" can't be used in a name; use letters, digits, spaces or - ' . , ( ) &`);
+  const badc = chars.find((c) => !/[\p{L}\p{M}\p{N} '\-.,()&/\u2013\u2014]/u.test(c));
+  if (badc) {
+    const cp = "U+" + badc.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+    const shown = /[\p{C}\p{Z}]/u.test(badc) ? `an invisible character (${cp})` : `"${badc}"`;
+    throw bad(`${shown} can't be used in a name; use letters, digits, spaces or - ' . , ( ) & /`);
+  }
   if (!/^[\p{L}\p{N}]/u.test(name)) throw bad("start the name with a letter or a digit");
   return name;
 }
@@ -243,10 +247,11 @@ function send(res, code, body, type = "application/json") {
 }
 async function body(req) {
   let s = "";
-  for await (const ch of req) { s += ch; if (s.length > 12000) throw Object.assign(new Error("too large"), { code: 413 }); }
+  for await (const ch of req) { s += ch; if (s.length > 400_000) throw Object.assign(new Error("the request is over 400 KB; a strategy's function body may be at most 6,000 bytes"), { code: 413 }); }
   return JSON.parse(s || "{}");
 }
 const bad = (m) => Object.assign(new Error(m), { code: 400 });
+const tooBig = (body) => { const n = Buffer.byteLength(body, "utf8"); if (n > 6000) throw bad(`the function body is ${n.toLocaleString("en")} bytes; the limit is 6,000`); };
 const PATH_RE = /^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9_]{0,30}$/;
 const RESERVE = +process.env.TREASURY_RESERVE || 6_000_000; // keep this much for demos; refuse new entries below it
 async function height() {
@@ -284,8 +289,9 @@ const handlers = {
   "POST /api/check": async (req) => {
     const b = await body(req);
     if (typeof b.body !== "string") throw bad("bad request");
-    const name = cleanName((typeof b.name === "string" && b.name.trim()) || "My strategy");
-    if (Buffer.byteLength(b.body, "utf8") > 6000) throw bad("the function body is over 6,000 bytes");
+    const name = cleanName(typeof b.name === "string" && b.name !== "" ? b.name : "My strategy");
+    b.body = normalizeBody(b.body);
+    tooBig(b.body);
     if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
     if (dryWaiting >= 6) throw Object.assign(new Error(`${dryWaiting} dry runs are queued on this small server; try again in a minute`), { code: 429 });
     const slug = slugify(name).slice(0, 24) + "dry";
@@ -304,7 +310,8 @@ const handlers = {
     const b = await body(req);
     if (typeof b.name !== "string" || typeof b.body !== "string") throw bad("bad request");
     const name = cleanName(b.name);
-    if (Buffer.byteLength(b.body, "utf8") > 6000) throw bad("the function body is over 6,000 bytes");
+    b.body = normalizeBody(b.body);
+    tooBig(b.body);
     if (!TREASURY) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });
     if (entriesDay !== today()) { entriesDay = today(); entries = 0; }
     if (entries >= DAILY_ENTRIES) throw Object.assign(new Error("today's on-chain entries are used up (testnet GNOT is limited); the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });

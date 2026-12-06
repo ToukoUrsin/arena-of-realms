@@ -28,6 +28,18 @@ export class WrapError extends Error {
   constructor(field, message) { super(message); this.field = field; }
 }
 
+// normalizeBody accepts a pasted whole function: it drops a leading
+// "func name(...) ... {" line and the last "}" that closes it.
+export function normalizeBody(body) {
+  if (typeof body !== "string") return body;
+  const s = body.replace(/\r\n?/g, "\n");
+  const m = /^\s*func\b[^\n]*\{[ \t]*\n/.exec(s);
+  if (!m) return body;
+  const rest = s.slice(m[0].length).replace(/\s+$/, "");
+  if (!rest.endsWith("}")) return body;
+  return rest.slice(0, -1).replace(/\s+$/, "");
+}
+
 // slugify proposes a package name from a strategy name.
 export function slugify(name) {
   let s = String(name).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
