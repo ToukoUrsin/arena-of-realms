@@ -183,6 +183,7 @@ async function enterJob(job, key, w) {
       if (!r.ok) { step(job, "check", { status: "failed", error: r.error }); job.done = true; job.error = r.error; return; }
       step(job, "check", { status: "ok", dry: r });
     }
+    entries++;
     step(job, "fund", { label: "Fund your guest address with testnet GNOT" });
     await fund(key);
     step(job, "fund", { status: "ok", address: key.addr });
@@ -238,6 +239,7 @@ async function height() {
   const r = await fetch(RPC.replace(/\/$/, "") + "/status"); const j = await r.json();
   return +j.result.sync_info.latest_block_height;
 }
+let checking = 0;
 const handlers = {
   "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "" }),
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
@@ -251,6 +253,25 @@ const handlers = {
   },
   "GET /api/me": async (req, res) => { const k = await guest(req, res, false); return k ? { address: k.addr, balance: await balance(k.addr) } : { address: null }; },
   "GET /api/job": async (req, res, url) => { const j = jobs.get(url.searchParams.get("id") || ""); if (!j) throw Object.assign(new Error("no such job"), { code: 404 }); return j; },
+  "POST /api/check": async (req) => {
+    const b = await body(req);
+    if (typeof b.body !== "string") throw bad("bad request");
+    const name = (typeof b.name === "string" && b.name.trim()) || "My strategy";
+    if (Buffer.byteLength(b.body, "utf8") > 6000) throw bad("the function body is over 6,000 bytes");
+    if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
+    if (checking >= 2) throw Object.assign(new Error("two dry runs are already running; try again in a few seconds"), { code: 429 });
+    const slug = slugify(name).slice(0, 24) + "dry";
+    try { wrap({ name, slug, author: "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", body: b.body }); } catch (e) { if (e instanceof WrapError) throw bad(e.message); throw e; }
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dry-"));
+    const bodyFile = path.join(dir, ".body");
+    fs.writeFileSync(bodyFile, b.body);
+    checking++;
+    try {
+      const out = await new Promise((res) => execFile(DRYRUN, ["--name", name, "--slug", slug, "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", "--body-file", bodyFile, "--json"], { timeout: 120_000, maxBuffer: 4 << 20 }, (err, so, se) => res({ out: String(so), errOut: String(se) })));
+      let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
+      return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms };
+    } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
+  },
   "POST /api/enter": async (req, res) => {
     const b = await body(req);
     if (typeof b.name !== "string" || typeof b.body !== "string") throw bad("bad request");
@@ -270,7 +291,6 @@ const handlers = {
     for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
     const bodyFile = path.join(dir, ".body");
     fs.writeFileSync(bodyFile, b.body);
-    entries++;
     const job = { id: crypto.randomBytes(8).toString("hex"), path: w.path, name, steps: [], t0: Date.now(), done: false };
     jobs.set(job.id, job);
     enterJob(job, key, { ...w, name, slug, dir, bodyFile });
