@@ -43,7 +43,7 @@ h1 { font: 800 clamp(2.6rem, 6.4vw, 4.6rem)/0.95 var(--sans); letter-spacing: -0
 .byline .sep { display: inline-block; width: 18px; height: 1px; background: var(--ink-2); vertical-align: middle; margin: 0 8px; }
 
 .prose { max-width: none; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: start; margin: 0 0 44px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; margin: 0 0 44px; }
 .pull { margin: 0; padding: 6px 0 0; }
 .pull p { font: 400 clamp(1.5rem, 2.9vw, 2.25rem)/1.28 var(--serif); letter-spacing: -0.01em; margin: 0 0 18px; text-wrap: pretty; hanging-punctuation: first; }
 .pull cite { font: 600 0.82rem/1.4 var(--sans); font-style: normal; color: var(--ink-2); }
@@ -51,7 +51,7 @@ h1 { font: 800 clamp(2.6rem, 6.4vw, 4.6rem)/0.95 var(--sans); letter-spacing: -0
 .coupon { border: 2px dashed var(--ink); background: #fbf8f1; padding: 18px 20px 16px; }
 .coupon h2 { font-size: 1.15rem; margin: 0 0 4px; }
 .coupon-sub { font: 400 0.92rem/1.45 var(--serif); color: var(--ink-2); margin: 0 0 12px; }
-.coupon .code { font: 400 0.9rem/1.55 var(--mono); background: var(--plate); padding: 10px 14px; margin: 0 0 14px; tab-size: 4; overflow-x: auto; }
+.coupon .code { font: 400 0.84rem/1.55 var(--mono); background: var(--plate); padding: 10px 14px; margin: 0 0 14px; tab-size: 4; overflow-x: auto; }
 .coupon button { font: 800 1rem var(--sans); color: var(--paper); background: var(--defect); border: 0; padding: 11px 22px; cursor: pointer; }
 .coupon button:hover { background: var(--ink); }
 .coupon button:disabled { background: var(--ink-2); cursor: progress; }

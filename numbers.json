@@ -1,0 +1,66 @@
+{
+ "chain": "onyx-1",
+ "arena": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena",
+ "legends": 15,
+ "legendAddresses": 15,
+ "classic": {
+  "turns": 200,
+  "reps": 5,
+  "matches": 600,
+  "startHeight": 1673840,
+  "doneHeight": 1673850,
+  "stepTxs": 5,
+  "stepGasMax": 1717134109,
+  "stepGasMin": 1704959231
+ },
+ "txGasCap": 3000000000,
+ "tftChainPlace": 3,
+ "tftChainAvg": 507.7,
+ "tftPaperScore": 504.5,
+ "chainWinner": "Stein and Rapoport",
+ "chainWinnerAvg": 520.6,
+ "chainWinnerPaperPlace": 6,
+ "sample": {
+  "seeds": 30,
+  "tf2tMean": 525.2,
+  "tftMean": 515.8,
+  "diff": 9.4,
+  "ci95": [
+   8.3,
+   10.6
+  ],
+  "tf2tFirst": 15,
+  "tf2tTop2": 29,
+  "tf2tWorst": 3,
+  "tftFirst": 0,
+  "tftBest": 2
+ },
+ "repro": {
+  "seeds": 30,
+  "spearman": 0.996,
+  "samePlaces": 13,
+  "meanAbsDiff": 0.813,
+  "maxAbsDiff": 3.074,
+  "axelrodPython": "4.14.0"
+ },
+ "challengeMatches": 80,
+ "challengeMoves": 16000,
+ "challengeGas": {
+  "alld": 823803768,
+  "tft": 860282009,
+  "coinflip": 1551084669,
+  "randomEachMove": 2138552031
+ },
+ "enableSeconds": {
+  "min": 32.3,
+  "max": 38.731,
+  "count": 3
+ },
+ "challengers": 2,
+ "e2e": null,
+ "quote": {
+  "text": "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.",
+  "source": "Robert Axelrod, The Evolution of Cooperation (1984), chapter 2"
+ },
+ "yearsLate": 46
+}

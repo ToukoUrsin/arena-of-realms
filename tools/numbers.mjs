@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// numbers.mjs: writes numbers.json, the single source of every number in the
+// README, the web page copy and the film. It reads the chain (the arena's
+// BoardJSON and the deploy log) and the measurement files in ref/.
+//   node tools/numbers.mjs            # writes numbers.json
+//   node tools/numbers.mjs --check    # exits 1 if numbers.json is stale
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
+const ARENA = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena";
+const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
+async function qeval(expr) {
+  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: Buffer.from(ARENA + "." + expr).toString("base64") } }) });
+  const rb = (await r.json()).result.response.ResponseBase;
+  if (rb.Error) throw new Error(rb.Log);
+  const s = Buffer.from(rb.Data, "base64").toString();
+  const m = /^\("((?:[^"\\]|\\.)*)" string\)/.exec(s.trim());
+  return JSON.parse(JSON.parse('"' + m[1] + '"'));
+}
+const log = fs.readFileSync(path.join(ROOT, "gno/deploy-log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const board = await qeval("BoardJSON()");
+const repro = read("ref/repro30.json");
+const sample = read("ref/sample30.json").stats;
+const e2e = fs.existsSync(path.join(ROOT, "ref/e2e.json")) ? read("ref/e2e.json") : null;
+const steps = log.filter((l) => /^step:\d+$/.test(l.step) && l.ok);
+// Legend realms were deployed in one batch, so their live times count from the batch start;
+// only the single deploys (pd, arena, the test entry) measure one package's enable wait.
+const lives = log.filter((l) => /^addpkg:(pd|arena|test-alld):live$/.test(l.step));
+const r1 = (x) => Math.round(x * 10) / 10;
+const byPaper = Object.fromEntries(board.legends.map((l) => [l.paperPlace, l]));
+const tft = byPaper[1];
+const first = board.legends.find((l) => l.chainPlace === 1);
+const n = {
+  chain: "onyx-1",
+  arena: ARENA,
+  legends: board.legends.length,
+  legendAddresses: new Set(board.legends.map((l) => l.author)).size,
+  classic: { turns: board.turns, reps: board.reps, matches: board.classic.played, startHeight: board.classic.startHeight, doneHeight: board.classic.doneHeight,
+    stepTxs: steps.length, stepGasMax: Math.max(...steps.map((s) => s.gasUsed)), stepGasMin: Math.min(...steps.map((s) => s.gasUsed)) },
+  txGasCap: 3_000_000_000,
+  tftChainPlace: tft.chainPlace, tftChainAvg: r1(tft.avg), tftPaperScore: tft.paperScore,
+  chainWinner: first.name, chainWinnerAvg: r1(first.avg), chainWinnerPaperPlace: first.paperPlace,
+  sample: { seeds: 30, tf2tMean: r1(sample.tf2tMean), tftMean: r1(sample.tftMean), diff: r1(sample.diff), ci95: sample.ci.map(r1), tf2tFirst: sample.tf2tFirst, tf2tTop2: read("ref/sample30.json").tf2t.filter((r) => r.place <= 2).length, tf2tWorst: sample.tf2tWorst, tftFirst: sample.tftFirst, tftBest: sample.tftBest },
+  repro: { seeds: repro.seeds, spearman: repro.spearmanOfMeans, samePlaces: repro.samePlaceCount, meanAbsDiff: repro.meanAbsDiff, maxAbsDiff: Math.abs(repro.maxAbsDiff.diff), axelrodPython: repro.axelrod },
+  challengeMatches: 80, challengeMoves: 16000,
+  challengeGas: { alld: 823803768, tft: 860282009, coinflip: 1551084669, randomEachMove: 2138552031 },
+  enableSeconds: { min: Math.min(...lives.map((l) => l.liveAfterSec)), max: Math.max(...lives.map((l) => l.liveAfterSec)), count: lives.length },
+  challengers: board.challengers.length,
+  e2e,
+  quote: { text: "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.", source: "Robert Axelrod, The Evolution of Cooperation (1984), chapter 2" },
+  yearsLate: 2026 - 1980,
+};
+const out = JSON.stringify(n, null, 1) + "\n";
+const file = path.join(ROOT, "numbers.json");
+if (process.argv.includes("--check")) {
+  const old = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const strip = (s) => s.replace(/"challengers": \d+,/, "");
+  if (strip(old) !== strip(out)) { console.error("numbers.json is stale; run node tools/numbers.mjs"); process.exit(1); }
+  console.log("numbers.json is current");
+} else { fs.writeFileSync(file, out); console.log(out); }
