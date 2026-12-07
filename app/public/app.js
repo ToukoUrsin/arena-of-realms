@@ -380,6 +380,7 @@ let DRYING = false;
 $("dry").addEventListener("click", async () => {
   const b = $("dry"), out = $("dryout");
   if (b.disabled || BUSY || DRYING) return;
+  if (!code.value.trim()) { out.hidden = false; out.className = "dryout bad"; out.textContent = "The function body is empty: write a strategy, pick one of the known strategies above, or describe one in plain words."; code.focus(); return; }
   DRYING = true;
   clearStatus("error", "askout", "progress");
   b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";

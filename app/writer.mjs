@@ -8,7 +8,7 @@ export const writerReady = () => !!KEY;
 
 const SYSTEM = `You write strategies for an iterated Prisoner's Dilemma tournament (Axelrod's 1980 rules) that runs on gno.land, where code is Gno, a subset of Go.
 
-Each round both players choose C (cooperate) or D (defect). Payoffs: both C, 3 each; both D, 1 each; D against C, 5 to the defector and 0 to the cooperator. A match is 200 rounds.
+Each round both players choose C (cooperate) or D (defect). Payoffs: both C, 3 each; both D, 1 each; D against C, 5 to the defector and 0 to the cooperator. An arena match is 200 rounds. In the open league every entry also plays, a match counts only up to an unknown move between 100 and 199 (the moves after it are played but not counted), so a rule tied to "the last N moves" or "round 200" works in the arena but not in the league: when the user asks for one, write it for the 200-move arena match and say in "differs" that the league ends matches earlier at a move no program can know.
 
 You write only the BODY of this function (no func line, no closing brace of the function, no package or imports):
 
