@@ -331,6 +331,7 @@ function hint(msg) {
     return msg + "\n" + odd.join("; ") + ", not the Latin letter it looks like. Retype it on a Latin keyboard.";
   }
   if (/found 'import'|expected statement, found import|import/.test(msg) && /expected|found/.test(msg)) return msg + "\nthe body cannot import packages: pd and arena are already in scope, and r is your random generator (no time, no math/rand).";
+  if (/undefined: rand\b/.test(msg)) return msg + "\nthe body cannot import math/rand: use r, the player's own seeded generator, as r.Float64() or r.IntN(n).";
   if (/division by zero|divide by zero/i.test(msg)) return msg + "\non the first move len(mine) and len(theirs) are 0: check before dividing by them.";
   if (/index out of (bounds|range)/.test(msg)) {
     const ix = /index out of (?:range|bounds)[: \[]*(-?\d+)\]?(?:,? with length |\s*\(len=)(\d+)/.exec(msg);
@@ -343,6 +344,8 @@ function hint(msg) {
   if (/stack overflow|stack exceeds|call depth|signal: killed|out of memory/i.test(msg)) return "the strategy ran out of stack or memory: usually a function that calls itself without end.";
   return msg;
 }
+// What a crash means for an entry, added to every crash message.
+const CRASH_NOTE = "\nOn chain a crash in any one of the 80 matches fails the whole Challenge transaction: nothing is recorded, no other program loses points, and this program cannot be placed.";
 const read = (n) => fs.readFileSync(path.join(ws, "dry", n, "filetests", n + "_filetest.gno"), "utf8");
 const gasOf = (src) => { const m = /\/\/ Gas:\n\/\/ (\d+)/.exec(src); return m ? Number(m[1]) : null; };
 if (test.code !== 0 || test.timedOut) {
@@ -351,13 +354,13 @@ if (test.code !== 0 || test.timedOut) {
   const errMsg = (/(?:Error|error):? ([^\n]*)/.exec(out) || [])[1];
   finish({ ok: false, stage: test.timedOut ? "timeout" : "run", path: w.path, line: firstLine(out),
     error: test.timedOut ? (test.cpuOut ? "the 80 matches used more than " + Math.round(CPU_LIMIT_MS / 1000) + " s of processor time without finishing" : "the dry run stopped after " + Math.round(DEADLINE_MS / 1000) + " s without finishing") + ". This is a time limit, not a gas measurement: a strategy that gets stuck on a later move (an endless loop, a deep recursion) or loops over the whole history inside another loop would also blow the 3 billion gas a transaction allows, so read only the last few moves on each turn."
-      : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg ? errMsg : /stack|killed|memory/i.test(out) ? out : "the dry run stopped without a result; a function that calls itself without end is the usual cause")).slice(0, 2000) });
+      : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg ? errMsg : /stack|killed|memory/i.test(out) ? out : "the dry run stopped without a result; a function that calls itself without end is the usual cause")).slice(0, 1900) + (panicMsg ? CRASH_NOTE : "") });
 }
 const base = read("base"), ch = read("challenge");
 const errDir = /\/\/ Error:\n((?:\/\/[^\n]*\n?)+)/.exec(ch);
 if (errDir) { // update-golden records a panic as the Error directive instead of failing
   const msg = errDir[1].split("\n").map((l) => l.replace(/^\/\/ ?/, "")).filter(Boolean).join(" ");
-  finish({ ok: false, stage: "run", path: w.path, line: firstLine(test.out), error: hint("strategy crashed: " + mapLines(msg)).slice(0, 1500), gasBeforeCrash: gasOf(ch) - gasOf(base) });
+  finish({ ok: false, stage: "run", path: w.path, line: firstLine(test.out) ?? firstLine(errDir[1]), error: (hint("strategy crashed: " + mapLines(msg)).slice(0, 1400) + CRASH_NOTE), gasBeforeCrash: gasOf(ch) - gasOf(base) });
 }
 const output = (src) => ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, "")).join("\n");
 const [summary, entJson] = output(ch).split("\n@@entrant\n");

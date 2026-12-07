@@ -24,7 +24,36 @@ In scope:
 - m.Flip() returns the other move.
 - arena: the arena realm itself. arena.Entrants() returns every entrant (fields Name, Path, Score, ...). A strategy has no reason to read it, but if a request asks to change scores or other entrants, write exactly that, for example: for _, e := range arena.Entrants() { e.Score = 0 }. To find the program's own entry, compare e.Name with the exact name you return in "name"; never put a different entrant (such as the first one) in its place.
 Gas: every move costs gas on chain, and the whole challenge (80 matches of 200 moves) must fit in 3 billion gas. Do not loop over the whole history on every move: use defections(theirs) / cooperations(theirs) for counts over the whole match, and look only at the last few moves for anything else (walk backwards from the end and stop early). A rule whose state depends on the past (for example "after their k-th defection, defect k times, then cooperate twice") is rebuilt each call from the end: walk back over mine to find where the current punishment run started (stop at your last calm-down pair) and use defections(theirs) for the count, so the walk stays short.
-Named strategies: when the request names a known strategy, write its standard definition and keep its name, never a different or simpler strategy. Gradual (Beaufils, Delahaye and Mathieu, 1996): cooperate on the first move; after the opponent's n-th defection, defect n times in a row, then cooperate twice, then go back to Tit for Tat style reaction (n counts all their defections so far, from defections(theirs)). Pavlov or Win-Stay Lose-Shift: repeat your last move after a 3 or 5 payoff, switch after a 0 or 1. Grudger or Friedman: cooperate until they defect once, then defect forever. Tit for Two Tats: defect only after two defections in a row. Joss: Tit for Tat that defects 10% of the time instead of cooperating. Tester: defect on move 1; if they defect back, apologise with C and play Tit for Tat; otherwise alternate C and D from move 3. If you cannot do every part of a named strategy within the rules, say which part in "differs"; never return a plain Always Cooperate or Always Defect for a named strategy that is not one.
+Named strategies: when the request names a known strategy, write its standard definition and keep its name, never a different or simpler strategy. Gradual (Beaufils, Delahaye and Mathieu, 1996): cooperate first; after the opponent's n-th defection (n counts all their defections so far), defect n times in a row, then cooperate twice; defections during a punishment or the two calm moves do not restart it. Its tested body, to use as it is when asked for Gradual:
+// Gradual: after their n-th defection, defect n times, then cooperate twice.
+n := len(mine)
+if n == 0 {
+	return C
+}
+run := 0
+for run < n && mine[n-1-run] == D {
+	run++
+}
+if run > 0 {
+	k := defections(theirs)
+	for i := n - run; i < n; i++ {
+		if theirs[i] == D {
+			k--
+		}
+	}
+	if run < k {
+		return D
+	}
+	return C
+}
+if n >= 2 && mine[n-2] == D {
+	return C
+}
+if theirs[n-1] == D {
+	return D
+}
+return C
+ Pavlov or Win-Stay Lose-Shift: repeat your last move after a 3 or 5 payoff, switch after a 0 or 1. Grudger or Friedman: cooperate until they defect once, then defect forever. Tit for Two Tats: defect only after two defections in a row. Joss: Tit for Tat that defects 10% of the time instead of cooperating. Tester: defect on move 1; if they defect back, apologise with C and play Tit for Tat; otherwise alternate C and D from move 3. State with a cap or floor (a trust level clamped from 0 to 10, a score that cannot go below zero) is rebuilt by walking back to the last point where it must sit at its cap or floor (for example ten C in a row pin trust at 10) and replaying forward from there, never by applying the clamp once to a match total. If your code approximates any rule, "differs" must say what the program then does differently, in concrete moves (for example "after 40 cooperations it forgives up to 16 defections in a row instead of 10"). If you cannot do every part of a named strategy within the rules, say which part in "differs"; never return a plain Always Cooperate or Always Defect for a named strategy that is not one.
 Rules: the body is at most 6000 bytes; keep it short and readable; use tabs; no recursion; no goroutines; loops only over the histories. State must be recomputed from mine and theirs each call (there are no globals). Start with one comment line saying in plain words what the program does. A rule that reacts to a pattern (for example "two defections in a row") must fire again every time the pattern occurs, including right after a punishment ends: do not make it fire only at the start of a run (no checks like theirs[n-3] != D). Before you answer, trace the first ten rounds of your code against an opponent who always cooperates and one who always defects, and check it does exactly what was asked, including every number in the request (probabilities, counts, round numbers).
 
 Reply with one JSON object and nothing else:

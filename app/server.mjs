@@ -275,7 +275,7 @@ async function enterJob(job, key, w) {
       const out = await runDry(["--name", w.name, "--slug", w.slug, "--author", key.addr, "--body-file", w.bodyFile, "--json"]);
       step(job, "check", { label: "Type-check and dry run against the 15 legends (off chain)" });
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
-      if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain; read fewer past moves on each turn` };
+      if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: ${GAS_ADVICE}` };
       if (!r.ok) { step(job, "check", { status: "failed", error: r.error }); job.done = true; job.error = r.error; return; }
       step(job, "check", { status: "ok", dry: r });
     }
@@ -434,6 +434,8 @@ async function body(req) {
 const bad = (m) => Object.assign(new Error(m), { code: 400 });
 const tooBig = (body) => { const n = Buffer.byteLength(body, "utf8"); if (n > 6000) throw bad(`the function body is ${n.toLocaleString("en")} bytes; the limit is 6,000`); };
 const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/g1[02-9ac-hj-np-z]{38}\/[a-z][a-z0-9]{1,29})$/;
+// What to do about a strategy over the gas cap; the same words wherever the cap refuses one.
+const GAS_ADVICE = "it does too much work on every move. For counts over the whole match use defections(theirs) or cooperations(theirs), which cost the same on move 200 as on move 1; for anything else look only at the last few moves; and avoid deep recursion";
 const PATH_RE = /^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9_]{0,30}$/;
 const RESERVE = +process.env.TREASURY_RESERVE || 6_000_000; // keep this much for demos; refuse new entries below it
 async function height() {
@@ -491,7 +493,7 @@ async function writeJob(job, idea) {
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
       step(job, ck, { label: "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
       let r = await dryCheck(w.name, body);
-      if (r.ok && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: it reads too much of the history on every move; look only at the last few moves` };
+      if (r.ok && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: ${GAS_ADVICE}` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: r });
         job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
@@ -591,7 +593,7 @@ const handlers = {
     try {
       const out = await runDry(["--name", name, "--slug", slug, "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", "--body-file", bodyFile, "--json"]);
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
-      if (r.ok && r.gas && !r.gas.fits) r = { ...r, ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: read only the last few moves on each turn` };
+      if (r.ok && r.gas && !r.gas.fits) r = { ...r, ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: ${GAS_ADVICE}` };
       return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
   },
@@ -618,7 +620,7 @@ const handlers = {
     try {
       const out = await runDry(["--name", name, "--slug", slug, "--author", b.author, "--body-file", bodyFile, "--json"]);
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
-      if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain; read fewer past moves on each turn` };
+      if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: ${GAS_ADVICE}` };
       if (!r.ok) return { ok: false, error: r.error, stage: r.stage, line: r.line };
       return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })).sort((a, b) => (a.name < b.name ? -1 : 1)), dry: { place: r.place, avg: r.avg, gas: r.gas }, arena: PKG, chain: CHAIN, rpc: RPC };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
