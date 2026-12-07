@@ -60,7 +60,7 @@ export async function writeStrategy(idea, history = []) {
   const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: "Strategy: " + idea }];
   for (const h of history) {
     messages.push({ role: "assistant", content: JSON.stringify({ name: h.name, body: h.body, how: h.how }) });
-    messages.push({ role: "user", content: "The arena's dry run rejected that body:\n" + h.error + "\nReply with the corrected JSON object, same form." });
+    messages.push({ role: "user", content: "The arena's dry run rejected that body:\n" + h.error + "\nReply with the corrected JSON object, same form. If the fix changes what the program does compared with the request (for example it now reads only the last few moves to fit the gas cap), say so plainly in \"how\"." });
   }
   const { o, model } = await chat(messages);
   if (typeof o.refuse === "string") return { refuse: o.refuse.slice(0, 300), model };

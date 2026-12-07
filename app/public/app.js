@@ -211,7 +211,7 @@ $("ask").addEventListener("submit", async (ev) => {
       out.className = "dryout bad";
       out.textContent = /Gno VM refused/.test(res.failed) ? `${res.model} wrote “${res.name}” as asked, and the chain's virtual machine refused it: ${res.failed}\nNo check in the arena did this; the code is in the editor below.` : `${res.model} wrote “${res.name}”${tries}, but the arena stopped it: ${res.failed}\nThe code is in the editor below; you can fix it by hand.`;
     } else {
-      out.innerHTML = `<b>${esc(res.model)}</b> wrote <b>${esc(res.name)}</b> from your words${tries}. In one seeded run off chain it would place <b>${ord(res.dry.place)} of 16</b> with ${fmt(res.dry.avg, 1)} per match. The code is in the editor below: read it, change it if you like, then deploy and play.`;
+      out.innerHTML = `<b>${esc(res.model)}</b> wrote <b>${esc(res.name)}</b> from your words${tries}.${res.earlier?.length ? ` The dry run said of the earlier code: “${esc(res.earlier.at(-1))}”. What the model changed: “${esc(res.how)}”` : ""} In one seeded run off chain it would place <b>${ord(res.dry.place)} of 16</b> with ${fmt(res.dry.avg, 1)} per match. The code is in the editor below: read it, change it if you like, then deploy and play.`;
     }
   } catch (e) { out.hidden = false; out.className = "dryout bad"; out.textContent = e.message; }
   finally { b.disabled = false; b.textContent = "Write it"; }

@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { wrap, slugify, normalizeBody, WrapError } from "../tools/wrap.mjs";
+import { wrap, slugify, normalizeBody, paramMismatch, WrapError } from "../tools/wrap.mjs";
 import { writeStrategy, writerReady } from "./writer.mjs";
 
 const PORT = +process.env.PORT || 8080;
@@ -303,7 +303,7 @@ async function writeJob(job, idea) {
       if (r.ok && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: it reads too much of the history on every move; look only at the last few moves` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: r });
-        job.result = { name: w.name, body, how: w.how, model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt };
+        job.result = { name: w.name, body, how: w.how, model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
         job.done = true;
         return;
       }
@@ -350,6 +350,7 @@ const handlers = {
     const b = await body(req);
     if (typeof b.body !== "string") throw bad("bad request");
     const name = cleanName(typeof b.name === "string" && b.name !== "" ? b.name : "My strategy");
+    { const pm = paramMismatch(b.body); if (pm) throw bad(pm); }
     b.body = normalizeBody(b.body);
     tooBig(b.body);
     if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
@@ -389,6 +390,7 @@ const handlers = {
     const b = await body(req);
     if (typeof b.name !== "string" || typeof b.body !== "string") throw bad("bad request");
     const name = cleanName(b.name);
+    { const pm = paramMismatch(b.body); if (pm) throw bad(pm); }
     b.body = normalizeBody(b.body);
     tooBig(b.body);
     if (!TREASURY) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });

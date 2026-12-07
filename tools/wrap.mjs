@@ -30,6 +30,17 @@ export class WrapError extends Error {
 
 // normalizeBody accepts a pasted whole function: it drops a leading
 // "func name(...) ... {" line and the last "}" that closes it.
+// A pasted whole function whose parameters are not mine, theirs, r: name them, so the
+// user is not told "undefined: op" about code that looks right.
+export function paramMismatch(body) {
+  if (typeof body !== "string") return null;
+  const m = /^\s*func\b[^(\n]*\(([^)\n]*)\)/.exec(body);
+  if (!m) return null;
+  const names = m[1].split(",").map((p) => p.trim().split(/\s+/)[0]).filter(Boolean);
+  const want = ["mine", "theirs", "r"];
+  if (names.length === 3 && names.every((n, i) => n === want[i] || n === "_")) return null;
+  return `your function's parameters are ${names.join(", ") || "empty"}; the arena calls move(mine, theirs []pd.Move, r *pd.Rand): rename them in your code, or paste only the body`;
+}
 export function normalizeBody(body) {
   if (typeof body !== "string") return body;
   const s = body.replace(/\r\n?/g, "\n");
