@@ -47,7 +47,8 @@ TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.ty
 const saved = (() => { try { return localStorage.getItem("arena:code"); } catch { return null; } })();
 if (saved && saved.trim()) { code.value = saved; nameIn.value = localStorage.getItem("arena:name") || ""; lines(); const k = TEMPLATES.findIndex(([, b]) => b === saved); if (k >= 0) for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
 else useTemplate(0);
-let BUSY = false;
+let BUSY = false, SHOWN = null;
+function note(msg) { const el = $("moves-note"); if (!el) return; el.textContent = msg; el.hidden = false; }
 const SAMPLE = TEMPLATES[1][1].replace(/^\/\/.*\n/, "");
 $("coupon-code").textContent = SAMPLE;
 $("mail").addEventListener("click", () => {
@@ -79,12 +80,13 @@ function renderStandings(b, mine) {
     const d = l.paperPlace - l.chainPlace;
     h += `<tr><td class="num place">${l.chainPlace}</td><td><span class="name">${esc(l.name)}</span><span class="who">${esc(BY[l.paperPlace] || "")}</span></td><td class="num">${ord(l.paperPlace)}<span class="moved ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" + d : d < 0 ? "−" + -d : "="}</span></td><td class="num">${fmt(l.avg, 1)}</td>${bar(l.avg)}<td class="realm"><a class="addr" href="${realmURL(l.path)}" title="${esc(l.path)}">${short(l.author)}</a></td></tr>`;
   }
-  const ch = [...(b.challengers || [])].sort((x, y) => x.place - y.place || y.avg - x.avg);
+  const ch = [...(b.challengers || [])].sort((x, y) => (x.place ?? 99) - (y.place ?? 99) || y.avg - x.avg);
   if (ch.length) {
     h += `<tr class="split"><td colspan="6">Challengers, each placed as if it had been the sixteenth entry in 1980 (${ch.length})</td></tr>`;
     for (const c of ch.slice(0, 40)) {
       const you = mine && c.path === mine;
-      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}</span></td><td class="num">—</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
+      const fail = CFG.failed?.[c.path];
+      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place ?? (fail ? "—" : "…")}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}${fail ? ` · <a href="${fail.explorer}">its Challenge was refused by the Gno VM</a>` : ""}</span></td><td class="num">—</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
     }
   }
   $("standings").innerHTML = '<caption class="sr">Standings</caption>' + h + "</tbody>";
@@ -133,7 +135,8 @@ async function showEntrant(p, headline) {
     if (e.place || k >= 4) break;
     await new Promise((r) => setTimeout(r, 1500));
   }
-  if (!e.place) throw new Error("the chain has not placed this entry yet; reload in a few seconds");
+  if (!e.place) { const f = CFG.failed?.[p]; throw new Error(f ? `${e.name || "This entry"} has no place: its Challenge was refused by the Gno VM at block ${fmt(f.height)} (${f.error}).` : "the chain has not placed this entry yet; reload in a few seconds"); }
+  SHOWN = e.path;
   if (headline === true) headline = `${e.name} would have placed ${ord(e.place)} of 16 in 1980.`;
   const box = $("moves"); box.innerHTML = "";
   const opps = e.opponents.filter((o) => !o.self);
@@ -153,7 +156,7 @@ document.addEventListener("click", (ev) => {
   const a = ev.target.closest("[data-show]");
   if (!a) return;
   ev.preventDefault();
-  showEntrant(a.dataset.show, true).then(() => $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" })).catch((e) => alert(e.message));
+  showEntrant(a.dataset.show, true).then(() => $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" })).catch((e) => note(e.message));
 });
 
 // ---------- entering ----------
@@ -211,17 +214,17 @@ $("form").addEventListener("submit", async (ev) => {
 // Sign with Adena: the same steps from the visitor's own wallet. The server only wraps
 // and dry-runs the code under the wallet's address; the wallet signs every transaction.
 const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and dry run off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", play: "arena.Enter and 80 matches on chain (sign in Adena)" };
-$("adena").addEventListener("click", async () => {
+$("adena-btn").addEventListener("click", async () => {
   if (BUSY) return;
   const err = $("error");
   clearStatus("error", "dryout", "askout");
   const w = window.adena;
-  if (!w) {
+  if (!w || typeof w.AddEstablish !== "function") {
     err.innerHTML = 'No Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then try again. Or use Deploy and play, which needs no wallet.';
     err.hidden = false; return;
   }
   BUSY = true;
-  const btn = $("adena"), others = ["go", "mail", "dry"];
+  const btn = $("adena-btn"), others = ["go", "mail", "dry"];
   btn.disabled = true; for (const o of others) $(o).disabled = true; btn.textContent = "Waiting for Adena…";
   const job = { steps: [] };
   const step = (key, patch) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job); };
@@ -339,7 +342,8 @@ function renderSeeds(s) {
 // ---------- recheck ----------
 $("recheck").addEventListener("click", async () => {
   const mine = localStorage.getItem("arena:mine");
-  const p = (mine && BOARD?.challengers?.some((c) => c.path === mine)) ? mine : latest()?.path;
+  const placed = (q) => q && BOARD?.challengers?.some((c) => c.path === q && c.place);
+  const p = placed(SHOWN) ? SHOWN : placed(mine) ? mine : latest()?.path;
   const out = $("recheck-out");
   out.textContent = "running Simulate(" + p + ") as a free query…";
   try { const r = await api("/api/recheck?path=" + encodeURIComponent(p)); out.textContent = `${r.simulate} (${fmt(r.ms)} ms, no transaction)`; }
@@ -353,6 +357,7 @@ async function refresh() {
   renderStandings(BOARD, localStorage.getItem("arena:mine"));
   renderCoupon(BOARD);
   $("recheck").hidden = !(BOARD.challengers || []).length;
+  api("/api/quota").then((q) => { const el = $("quota"); el.hidden = false; el.textContent = q.open ? `${q.left} of ${q.daily} free no-wallet entries left today (UTC); dry runs and Sign with Adena have no daily limit.` : "Free no-wallet entries are paused right now; dry runs and Sign with Adena still work."; }).catch(() => {});
 }
 (async () => {
   try {
@@ -367,7 +372,7 @@ async function refresh() {
     const mine = localStorage.getItem("arena:mine");
     const linked = /^#entry=(.+)$/.exec(location.hash);
     const pick = linked ? decodeURIComponent(linked[1]) : (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : latest()?.path;
-    if (pick) await showEntrant(pick, true).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch((e) => { if (linked) alert(e.message); });
+    if (pick) await showEntrant(pick, true).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch((e) => { if (linked) note(e.message); });
   } catch (e) {
     $("live").textContent = "could not read the chain: " + e.message;
   }

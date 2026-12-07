@@ -184,7 +184,9 @@ async function fund(key) {
 
 // ---------- jobs ----------
 const jobs = new Map();
-let entriesDay = "", entries = 0;
+let entriesDay = "", entries = 0, quotaBal = null;
+// entries whose Challenge failed on chain for good (numbers.json), so the page can say so
+const FAILED = (() => { try { const c = JSON.parse(fs.readFileSync(new URL("../numbers.json", import.meta.url), "utf8")).cheatOnChain; return c ? { [c.path]: { height: c.failedHeight, error: c.error.split(" (")[0], explorer: c.explorer } } : {}; } catch { return {}; } })();
 function step(job, key, patch) {
   let s = job.steps.find((x) => x.key === key);
   if (!s) { s = { key, status: "running", t0: Date.now() }; job.steps.push(s); }
@@ -328,7 +330,14 @@ async function writeJob(job, idea) {
   }
 }
 const handlers = {
-  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "" }),
+  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED }),
+  // how many free no-wallet entries are left today, so nobody writes code only to be refused
+  "GET /api/quota": async () => {
+    if (entriesDay !== today()) { entriesDay = today(); entries = 0; }
+    let open = !!TREASURY && entries < DAILY_ENTRIES;
+    if (open) { if (!quotaBal || Date.now() - quotaBal.t > 60_000) { treasury = treasury || (await ensureKey(TREASURY)); quotaBal = { t: Date.now(), v: await balance(treasury.addr) }; } open = quotaBal.v >= RESERVE; }
+    return { open, left: open ? DAILY_ENTRIES - entries : 0, daily: DAILY_ENTRIES };
+  },
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
   "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
   // 30 seeded dry runs of the sample program and of Tit for Tat (ref/sample30.mjs); static, from the repo.

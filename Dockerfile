@@ -12,6 +12,7 @@ COPY gno ./gno
 COPY tools ./tools
 COPY app ./app
 COPY ref/sample30.json ./ref/sample30.json
+COPY numbers.json ./numbers.json
 ENV NODE_ENV=production PORT=8080 GNO=/usr/local/bin/gno GNOROOT=/opt/gnoroot DRYRUN=/srv/tools/dryrun
 EXPOSE 8080
 CMD ["node", "app/server.mjs"]

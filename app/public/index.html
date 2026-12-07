@@ -68,14 +68,16 @@
       <input id="name" maxlength="40" required placeholder="Tit for Two Tats" autocomplete="off">
       <button type="submit" id="go">Deploy and play</button>
       <button type="button" id="dry" class="ghost">Dry run only (free)</button>
-      <button type="button" id="adena" class="ghost">Sign with Adena</button>
+      <button type="button" id="adena-btn" class="ghost">Sign with Adena</button>
     </form>
     <p class="dryout" id="dryout" role="status" hidden></p>
     <p class="fine" id="fine">Deploys a realm under a testnet address made for this browser (no wallet, no money), then plays all fifteen legends and itself: 80 matches, 16,000 moves, in one transaction. <b>Sign with Adena</b> does the same from your own wallet on the Onyx testnet: you approve the deploy, then the entry and the 80 matches (about 1.6 testnet GNOT for a short strategy, up to about 4 for one near the gas cap; free from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>).</p>
     <ol class="progress" id="progress" hidden></ol>
+    <p class="fine quota" id="quota" hidden></p>
     <p class="error" id="error" role="alert" hidden></p>
   </section>
 
+  <p class="fine" id="moves-note" role="status" hidden></p>
   <figure class="fig" id="fig-moves" hidden>
     <div class="moves" id="moves"></div>
     <figcaption><b>Figure 2.</b> <span id="moves-cap"></span></figcaption>
@@ -105,6 +107,6 @@
 
   <footer class="foot" id="foot"></footer>
 </main>
-<script src="app.js?v=12" type="module"></script>
+<script src="app.js?v=13" type="module"></script>
 </body>
 </html>
