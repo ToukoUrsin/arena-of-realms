@@ -18,7 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { wrap, normalizeBody, WrapError, ADMIN, ARENA_PATH, PD_PATH } from "./wrap.mjs";
+import { wrap, normalizeBody, WrapError, ADMIN, ARENA_PATH, PD_PATH, SECOND_PATH, LEGENDS_PATH } from "./wrap.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GNODIR = path.join(ROOT, "gno");
@@ -67,7 +67,7 @@ try {
 }
 const legends = JSON.parse(fs.readFileSync(path.join(GNODIR, "legends.json"), "utf8"));
 const classic = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/classic1980.json"), "utf8"));
-const taken = new Set([PD_PATH, ARENA_PATH, "gno.land/r/tavern/setup", ...legends.legends.map((l) => l.path)]);
+const taken = new Set([PD_PATH, ARENA_PATH, SECOND_PATH, LEGENDS_PATH, "gno.land/r/tavern/setup", ...legends.legends.map((l) => l.path)]);
 if (taken.has(w.path)) finish({ ok: false, stage: "input", field: "slug", error: "that path belongs to the arena itself: " + w.path });
 
 // ---- the temporary workspace
@@ -81,6 +81,8 @@ fs.mkdirSync(ws, { recursive: true });
 fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(ws, "gnowork.toml"));
 copyPkg(path.join(GNODIR, "p", ADMIN, "pd"), path.join(ws, "p", ADMIN, "pd"));
 copyPkg(path.join(GNODIR, "r", ADMIN, "arena"), path.join(ws, "r", ADMIN, "arena"));
+copyPkg(path.join(GNODIR, "p", ADMIN, "legends"), path.join(ws, "p", ADMIN, "legends"));
+copyPkg(path.join(GNODIR, "r", ADMIN, "second"), path.join(ws, "r", ADMIN, "second"));
 for (const l of legends.legends) copyPkg(path.join(GNODIR, "r", l.addr, l.slug), path.join(ws, "r", l.addr, l.slug));
 copyPkg(path.join(GNODIR, "tests/setup"), path.join(ws, "tests/setup"));
 fs.writeFileSync(path.join(ws, "r", ADMIN, "arena", "zz_dryrun.gno"), `package arena

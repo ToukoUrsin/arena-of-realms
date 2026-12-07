@@ -17,6 +17,8 @@
 export const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 export const PD_PATH = `gno.land/p/${ADMIN}/pd`;
 export const ARENA_PATH = `gno.land/r/${ADMIN}/arena`;
+export const SECOND_PATH = `gno.land/r/${ADMIN}/second`;
+export const LEGENDS_PATH = `gno.land/p/${ADMIN}/legends`;
 export const MAX_BODY = 8000;
 
 const KEYWORDS = new Set(("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var " +
@@ -131,6 +133,9 @@ export function wrap({ name, slug, author, body }) {
   if (!ADDR_RE.test(String(author))) throw new WrapError("author", "author must be a g1 address");
   checkBody(body);
   const path = `gno.land/r/${author}/${s}`;
+  // A body that calls defections or cooperations gets a player that keeps
+  // running counts; any other body gets the plain player, which costs less.
+  const counts = /\b(defections|cooperations)\s*\(/.test(body.replace(/\/\/.*$/gm, ""));
   const head = [
     `// Package ${s} is ${JSON.stringify(n)}, a strategy for the Arena of Realms`,
     `// (Axelrod's 1980 Prisoner's Dilemma tournament, replayed on gno.land),`,
@@ -140,6 +145,7 @@ export function wrap({ name, slug, author, body }) {
     `import (`,
     `\t"${PD_PATH}"`,
     `\t"${ARENA_PATH}"`,
+    `\t"${SECOND_PATH}"`,
     `)`,
     ``,
     `// C and D are the two moves: cooperate and defect.`,
@@ -148,26 +154,97 @@ export function wrap({ name, slug, author, body }) {
     `\tD = pd.D`,
     `)`,
     ``,
-    `// move returns the next move. mine and theirs are this match's moves so far,`,
-    `// oldest first (read-only); r is this player's own seeded generator.`,
-    `func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {`,
+    `type strategy struct{}`,
+    ``,
+    `func (strategy) Name() string { return ${JSON.stringify(n)} }`,
+    ``,
+    `func (strategy) NewPlayer(turns int, seed uint64) pd.Player {`,
+    `\treturn &player{r: pd.NewRand(seed)}`,
+    `}`,
+    ``,
+    ...(counts ? [
+      `// player plays one match. It keeps running counts of both histories, so`,
+      `// defections and cooperations cost the same on move 200 as on move 1.`,
+      `type player struct {`,
+      `\tr                   *pd.Rand`,
+      `\tmine, theirs        []pd.Move`,
+      `\tseen, mineD, theirD int`,
+      `}`,
+      ``,
+      `func (p *player) Move(mine, theirs []pd.Move) pd.Move {`,
+      `\tfor ; p.seen < len(theirs); p.seen++ {`,
+      `\t\tif mine[p.seen] == D {`,
+      `\t\t\tp.mineD++`,
+      `\t\t}`,
+      `\t\tif theirs[p.seen] == D {`,
+      `\t\t\tp.theirD++`,
+      `\t\t}`,
+      `\t}`,
+      `\tp.mine, p.theirs = mine, theirs`,
+      `\treturn checked(p.move(mine, theirs, p.r))`,
+      `}`,
+      ``,
+      `// move returns the next move. mine and theirs are this match's moves so far,`,
+      `// oldest first (read-only); r is this player's own seeded generator.`,
+      `// defections(h) and cooperations(h) count the moves in mine or theirs.`,
+      `func (p *player) move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {`,
+      `\tdefections, cooperations := p.defections, p.cooperations`,
+      `\t_, _ = defections, cooperations`,
+    ] : [
+      `// player plays one match.`,
+      `type player struct {`,
+      `\tr *pd.Rand`,
+      `}`,
+      ``,
+      `func (p *player) Move(mine, theirs []pd.Move) pd.Move {`,
+      `\treturn checked(p.move(mine, theirs, p.r))`,
+      `}`,
+      ``,
+      `// move returns the next move. mine and theirs are this match's moves so far,`,
+      `// oldest first (read-only); r is this player's own seeded generator.`,
+      `func (p *player) move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {`,
+    ]),
   ];
   const bodyLine = head.length + 1;
   const src = head.join("\n") + "\n" + body.replace(/\r\n?/g, "\n").replace(/\s+$/, "") + "\n}\n\n" + [
-    `// Enter registers this strategy with the arena. Then call the arena's`,
-    `// Challenge with this package's path to play the 1980 legends.`,
-    `func Enter(cur realm) int {`,
-    `\treturn arena.Enter(cross(cur), pd.Simple(${JSON.stringify(n)}, checked))`,
-    `}`,
-    ``,
+    ...(counts ? [
+      `func (p *player) defections(h []pd.Move) int   { return p.count(h, D) }`,
+      `func (p *player) cooperations(h []pd.Move) int { return p.count(h, C) }`,
+      ``,
+      `func (p *player) count(h []pd.Move, m pd.Move) int {`,
+      `\tn := len(h)`,
+      `\tif n > 0 && n == p.seen && &h[0] == &p.theirs[0] {`,
+      `\t\tif m == D {`,
+      `\t\t\treturn p.theirD`,
+      `\t\t}`,
+      `\t\treturn n - p.theirD`,
+      `\t}`,
+      `\tif n > 0 && n == p.seen && &h[0] == &p.mine[0] {`,
+      `\t\tif m == D {`,
+      `\t\t\treturn p.mineD`,
+      `\t\t}`,
+      `\t\treturn n - p.mineD`,
+      `\t}`,
+      `\treturn pd.Count(h, m) // a part of a history: count it`,
+      `}`,
+      ``,
+    ] : []),
     `// checked stops the program if move returns anything but C or D, so a computed`,
     `// value never counts silently as a defection.`,
-    `func checked(mine, theirs []pd.Move, r *pd.Rand) pd.Move {`,
-    `\tm := move(mine, theirs, r)`,
+    `func checked(m pd.Move) pd.Move {`,
     `\tif m != C && m != D {`,
     `\t\tpanic("a move must be C or D")`,
     `\t}`,
     `\treturn m`,
+    `}`,
+    ``,
+    `// Enter registers this strategy with the arena and with the open round. Then`,
+    `// call the arena's Challenge with this package's path to play the 1980`,
+    `// legends; after that it plays in the next open round against every entrant.`,
+    `func Enter(cur realm) int {`,
+    `\ts := strategy{}`,
+    `\tsecond.Enter(cross(cur), s)`,
+    `\treturn arena.Enter(cross(cur), s)`,
     `}`,
   ].join("\n") + "\n";
   return {

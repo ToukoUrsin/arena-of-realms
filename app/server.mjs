@@ -45,6 +45,9 @@ const unq = (s) => { const m = /^\("((?:[^"\\]|\\.)*)" string\)/.exec(s.trim());
 const qjson = async (expr) => JSON.parse(unq(await abci("vm/qeval", PKG + "." + expr)));
 // qeval reads the realm's state without a transaction (used for the "what one more rating would do" preview)
 const qeval = (expr) => abci("vm/qeval", PKG + "." + expr);
+// the open round: every entrant against every other entrant and the 15 programs of 1980
+const SECOND = process.env.SECOND || PKG.replace(/\/arena$/, "/second");
+const qjson2 = async (expr) => JSON.parse(unq(await abci("vm/qeval", SECOND + "." + expr)));
 async function balance(addr) {
   const s = await abci("bank/balances/" + addr);
   const m = /(\d+)ugnot/.exec(s);
@@ -243,6 +246,56 @@ async function enterJob(job, key, w) {
   }
 }
 
+// ---------- the open round ----------
+// Every ROUND_EVERY_H hours, if challenged entrants are waiting, the server starts a round of the
+// second realm and plays it with Step from the treasury. Anyone may do the same with gnokey.
+const ROUND_EVERY_H = +process.env.ROUND_EVERY_H || 12;
+const STEP_RESERVE = 4_000_000; // keep this much on top of RESERVE for new entries
+const roundState = { busy: false, k: 60, last: null, error: null, steps: [] };
+async function blockTime(h) {
+  const r = await fetch(RPC.replace(/:443$/, "") + "/block?height=" + h).then((x) => x.json());
+  return Date.parse(r.result.block.header.time);
+}
+async function playRound() {
+  treasury = treasury || (await ensureKey(TREASURY));
+  for (;;) {
+    const r = await qjson2("RoundJSON(0)");
+    if (!r || r.done) return r;
+    if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) throw new Error("treasury too low to play the round");
+    try {
+      const tx = await locked(treasury.name, () => call(treasury, "Step", [String(roundState.k)], { pkg: SECOND, max: CHALLENGE_GAS }));
+      roundState.steps.push({ round: r.round, k: roundState.k, height: tx.height, gas: tx.gasUsed, hash: tx.hash });
+      if (roundState.steps.length > 50) roundState.steps.shift();
+      bust();
+    } catch (e) {
+      if (/out of gas/i.test(String(e.message || e)) && roundState.k > 1) { roundState.k = Math.floor(roundState.k / 2); continue; }
+      throw e;
+    }
+  }
+}
+async function roundTick() {
+  if (!TREASURY || roundState.busy || process.env.ROUNDS === "off" || Date.now() - (roundState.tick || 0) < 60_000) return;
+  roundState.tick = Date.now();
+  roundState.busy = true;
+  try {
+    let r = await qjson2("RoundJSON(0)");
+    if (r && !r.done) r = await playRound();
+    const waiting = +unq(await abci("vm/qeval", SECOND + ".Waiting()")).replace(/[^0-9]/g, "") || 0;
+    if (!waiting) return;
+    if (r && Date.now() - (await blockTime(r.startHeight)) < ROUND_EVERY_H * 3600_000) return;
+    treasury = treasury || (await ensureKey(TREASURY));
+    if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) return;
+    await locked(treasury.name, () => call(treasury, "Start", [], { pkg: SECOND, max: GAS_MAX }));
+    bust();
+    roundState.last = await playRound();
+    roundState.error = null;
+  } catch (e) {
+    roundState.error = String(e.message || e).slice(0, 300);
+    console.error(new Date().toISOString(), "round", roundState.error);
+  } finally { roundState.busy = false; }
+}
+if (TREASURY && process.env.ROUNDS !== "off") { setTimeout(roundTick, 30_000); setInterval(roundTick, 10 * 60_000); }
+
 // ---------- http ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon", ".woff2": "font/woff2" };
 function send(res, code, body, type = "application/json") {
@@ -256,6 +309,7 @@ async function body(req) {
 }
 const bad = (m) => Object.assign(new Error(m), { code: 400 });
 const tooBig = (body) => { const n = Buffer.byteLength(body, "utf8"); if (n > 6000) throw bad(`the function body is ${n.toLocaleString("en")} bytes; the limit is 6,000`); };
+const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/g1[02-9ac-hj-np-z]{38}\/[a-z][a-z0-9]{1,29})$/;
 const PATH_RE = /^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9_]{0,30}$/;
 const RESERVE = +process.env.TREASURY_RESERVE || 6_000_000; // keep this much for demos; refuse new entries below it
 async function height() {
@@ -340,6 +394,18 @@ const handlers = {
   },
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
   "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
+  "GET /api/round": async () => { roundTick(); return cached("round", 5000, async () => {
+    const [round, field, waiting] = await Promise.all([qjson2("RoundJSON(0)"), qjson2("FieldJSON()"), abci("vm/qeval", SECOND + ".Waiting()").then((s) => +unq(s).replace(/[^0-9]/g, "") || 0)]);
+    let next = null;
+    if (round && round.done) next = (await blockTime(round.startHeight).catch(() => 0)) + ROUND_EVERY_H * 3600_000;
+    return { pkg: SECOND, round, field, waiting, everyHours: ROUND_EVERY_H, next, playing: roundState.busy };
+  }); },
+  // one match between any two programs of the open field: a free read-only query
+  "GET /api/match": async (req, res, url) => {
+    const a = url.searchParams.get("a") || "", b = url.searchParams.get("b") || "", n = +(url.searchParams.get("round") || 0);
+    if (!ID_RE.test(a) || !ID_RE.test(b) || !Number.isInteger(n) || n < 0 || n > 100000) throw bad("bad program id or round");
+    return cached("m" + a + "|" + b + "|" + n, 600_000, () => qjson2("Match(" + JSON.stringify(a) + "," + JSON.stringify(b) + "," + n + ")"));
+  },
   // 30 seeded dry runs of the sample program and of Tit for Tat (ref/sample30.mjs); static, from the repo.
   "GET /api/seeds": async () => cached("seeds", 3_600_000, async () => {
     const j = JSON.parse(await fs.promises.readFile(path.join(path.dirname(new URL(import.meta.url).pathname), "../ref/sample30.json"), "utf8"));

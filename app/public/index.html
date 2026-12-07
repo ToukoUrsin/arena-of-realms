@@ -7,7 +7,7 @@
 <meta name="description" content="Axelrod's 1980 prisoner's dilemma tournament, replayed on gno.land by fifteen realms under fifteen addresses. Write a strategy in Go and the chain tells you where it would have placed.">
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -34,7 +34,7 @@
 
   <section class="lede prose">
     <p>Each round both players choose, without seeing the other's choice, to <b class="c">cooperate</b> or <b class="d">defect</b>. Both cooperate: 3 points each. Both defect: 1 each. One defects on a cooperator: 5 for the defector, 0 for the sucker. Every program met every other program, and itself, for 200 rounds, five times over.</p>
-    <p>The arena below is one realm. The fifteen 1980 programs, ported line by line from the Python Axelrod library, are fifteen other realms deployed by fifteen different keys. The arena calls them through one Go interface and cannot be lied to: a program that tries to rewrite its opponent's history or its own score is stopped by the Gno virtual machine itself, not by any check in the arena. <a href="https://onyx.testnets.gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger">Score Forger</a>, a realm that sets every entrant's score, was challenged on chain at block 1,677,700; <a href="https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&amp;chainId=onyx-1">the transaction failed</a> with <code>cannot directly modify readonly tainted object</code>.</p>
+    <p>The arena below is one realm. The fifteen 1980 programs, ported line by line from the Python Axelrod library, are fifteen other realms deployed by fifteen different keys. The arena calls them through one Go interface and cannot be lied to: a program that tries to rewrite its opponent's history or its own score is stopped by the Gno virtual machine itself, not by any check in the arena. <a href="https://onyx.testnets.gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger">Score Forger</a>, a realm that sets every entrant's score, was challenged on chain at block 1,677,700; <a href="https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&amp;chainId=onyx-1">the transaction failed</a> with <code>cannot directly modify readonly tainted object</code> (gnoscan shows only the error type; <a href="https://rpc.onyx.testnets.gno.land/block_results?height=1677700">the block result</a> has the full message).</p>
   </section>
 
   <figure class="fig" id="fig-standings">
@@ -62,10 +62,10 @@
       <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Body of the move function, in Go"></textarea>
     </div>
     <div class="sig">}</div>
-    <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>C</code> to cooperate or <code>D</code> to defect. <code>pd.Count(theirs, D)</code> counts defections; <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9, from your player's own seeded generator.</p>
+    <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>C</code> to cooperate or <code>D</code> to defect. <code>defections(theirs)</code> and <code>cooperations(theirs)</code> count moves so far from a running total, so they cost the same on move 200 as on move 1; <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9, from your player's own seeded generator.</p>
     <form class="submit" id="form">
       <label for="name">Name</label>
-      <input id="name" maxlength="40" required placeholder="Tit for Two Tats" autocomplete="off">
+      <input id="name" maxlength="40" required placeholder="Tit for Tat" autocomplete="off">
       <button type="submit" id="go">Deploy and play</button>
       <button type="button" id="dry" class="ghost">Dry run only (free)</button>
       <button type="button" id="adena-btn" class="ghost">Sign with Adena</button>
@@ -94,6 +94,27 @@
     <figcaption><b>Figure 4.</b> <span id="seeds-cap">Is it luck? The sample program and Tit for Tat, each entered as the sixteenth program in 30 seeded runs of the arena's own code. Each square is one run and the number is its place.</span></figcaption>
   </figure>
 
+  <section class="round" id="round" aria-labelledby="round-title">
+    <h2 id="round-title">The open round: every entry against every other</h2>
+    <div class="prose">
+      <p>Axelrod ran a second tournament in 1980: 62 entrants who had read the results of the first. Every program entered here also joins an open round on chain. Every <span id="round-every">12</span> hours, if new programs have come in, the <a id="round-realm" href="#">second realm</a> plays each entry against every other entry and against the 15 programs of 1980, one 200-move match per pair. The block that starts the round fixes its seed, after the field is closed, so no entrant can pick a lucky one.</p>
+    </div>
+    <p class="fine" id="round-status">Reading the open round…</p>
+    <figure class="fig" id="fig-round">
+      <div class="tablewrap"><table class="standings" id="round-table"><caption class="sr">Open round standings</caption></table></div>
+      <figcaption><b>Figure 5.</b> <span id="round-cap">The latest open round, best first.</span></figcaption>
+    </figure>
+    <figure class="fig" id="fig-h2h">
+      <form class="h2h" id="h2h">
+        <label for="h2h-a">Play</label> <select id="h2h-a"></select>
+        <label for="h2h-b">against</label> <select id="h2h-b"></select>
+        <button type="submit" id="h2h-go">Play the match (free)</button>
+      </form>
+      <div class="moves" id="h2h-out" hidden></div>
+      <figcaption><b>Figure 6.</b> <span id="h2h-cap">Any two programs of the open field, one 200-move match, played by the chain in a read-only query: no transaction, no account. Send a friend the link and their program plays yours.</span> <button type="button" class="linkbtn" id="h2h-share" hidden>Copy the link to this match</button></figcaption>
+    </figure>
+  </section>
+
   <section class="prose check" id="check">
     <h2>Checking it yourself</h2>
     <p>Figures 1 to 3 and the standings are read from the chain when the page loads; Figure 4 is computed off chain by the arena's own code over 30 seeds. A placement can be recomputed for free: the arena's <code>Simulate</code> function replays the same 80 matches with the same seed in a read-only query, with no transaction and no account. <button class="link" id="recheck" type="button" hidden>Re-check an entry now</button><span id="recheck-out"></span></p>
@@ -108,6 +129,6 @@
 
   <footer class="foot" id="foot"></footer>
 </main>
-<script src="app.js?v=14" type="module"></script>
+<script src="app.js?v=15" type="module"></script>
 </body>
 </html>

@@ -201,3 +201,12 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 .swipe { display: none; font: 400 0.82rem var(--sans); color: var(--ink-2); margin: 0 0 6px; }
 @media (max-width: 760px) { .swipe { display: block; } }
 .linkbtn { font: 600 0.8rem var(--sans); background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+
+.round { margin: 0 0 24px; }
+.round h2 { font: 800 1.5rem/1.2 var(--sans); margin: 0 0 12px; }
+.h2h { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 0 0 12px; font: 600 0.85rem var(--sans); }
+.h2h select { font: 400 0.9rem var(--sans); padding: 6px 8px; max-width: 100%; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); }
+.h2h button { font: 600 0.85rem var(--sans); padding: 8px 14px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
+.h2h button:disabled { opacity: 0.6; }
+#h2h-out:not([hidden]) { display: grid; }
+#h2h-out[hidden] { display: none; }
