@@ -67,6 +67,9 @@ export function checkBody(body) {
   if (typeof body !== "string" || body.trim() === "") throw new WrapError("body", "the function body is empty");
   if (Buffer.byteLength(body, "utf8") > MAX_BODY) throw new WrapError("body", `the function body is over ${MAX_BODY} bytes`);
   if (/[\u0000\u202a-\u202e\u2066-\u2069]/.test(body)) throw new WrapError("body", "the body contains a NUL or a bidirectional control character");
+  // pd.Move is a number underneath, so "return 7" compiles; a move must be C or D.
+  const numRet = body.split("\n").findIndex((l) => /\breturn\s+(?:[-+(]*\d|pd\.Move\s*\()/.test(l.replace(/\/\/.*$/, "")));
+  if (numRet >= 0) throw new WrapError("body", `line ${numRet + 1}: return C or D; a move is cooperate (C) or defect (D), not a number`);
   const stack = [];
   const open = { "{": "}", "(": ")", "[": "]" };
   let line = 1;

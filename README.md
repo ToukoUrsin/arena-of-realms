@@ -96,6 +96,7 @@ Every number in this README, on the web page and in the video comes from `number
 - A strategy whose challenge needs more than 3 billion gas cannot be played. The dry run measures it and refuses before deploying.
 - Random choices use a seeded generator that is not the 1980 one, so single runs differ from the paper; averages agree with the reference.
 - The AI writer can misread a description: its code can compile, fit the gas cap and still not do what you meant. The page shows its code and its one-line summary; read both before you deploy.
+- A challenge's seed comes from the entrant's realm path, which the entrant chooses. Anyone can dry-run many names off chain and deploy the luckiest one: the seed drives the random choices of the entrant and of the legends that play at random. Figure 4's 30-seed runs show how much one seed can move a place.
 - One key can deploy many realms, and nothing stops several keys from colluding. The board shows every entrant's author address; it does not detect collusion.
 
 ## Layout

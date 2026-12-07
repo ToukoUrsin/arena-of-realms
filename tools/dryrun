@@ -23,7 +23,7 @@ import { wrap, normalizeBody, WrapError, ADMIN, ARENA_PATH, PD_PATH } from "./wr
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GNODIR = path.join(ROOT, "gno");
 const GNO = process.env.GNO || path.join(os.homedir(), ".gno/bin/gno");
-const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 55_000);
+const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 30_000);
 const GAS_CAP = 3_000_000_000;
 const CHAIN_OVERHEAD = 1.03; // the chain charged about 2-3% more than the filetest difference
 const t0 = Date.now();

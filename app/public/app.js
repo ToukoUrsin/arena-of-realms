@@ -29,22 +29,30 @@ const TEMPLATES = [
 ];
 const code = $("code"), gutter = $("gutter"), nameIn = $("name");
 function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 12) }, (_, i) => i + 1).join("\n"); }
-code.addEventListener("input", () => { lines(); for (const b of $("templates").children) b.setAttribute("aria-pressed", "false"); });
+function clearStatus(...ids) { for (const id of ids) { const el = $(id); if (el) el.hidden = true; } }
+function saveCode() { try { localStorage.setItem("arena:code", code.value); localStorage.setItem("arena:name", nameIn.value); } catch {} }
+code.addEventListener("input", () => { lines(); saveCode(); clearStatus("dryout", "error", "askout"); for (const b of $("templates").children) b.setAttribute("aria-pressed", "false"); });
+nameIn.addEventListener("input", saveCode);
 code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
 code.addEventListener("keydown", (e) => {
   if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); document.execCommand("insertText", false, "\t"); }
 });
 function useTemplate(i) {
   const [n, body] = TEMPLATES[i];
-  code.value = body; nameIn.value = n === "Tit for Tat" ? "" : n; lines();
+  code.value = body; nameIn.value = n === "Tit for Tat" ? "" : n; lines(); saveCode();
+  clearStatus("dryout", "error", "askout");
   for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === i));
 }
 TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => useTemplate(i)); $("templates").append(b); });
-useTemplate(0);
+const saved = (() => { try { return localStorage.getItem("arena:code"); } catch { return null; } })();
+if (saved && saved.trim()) { code.value = saved; nameIn.value = localStorage.getItem("arena:name") || ""; lines(); const k = TEMPLATES.findIndex(([, b]) => b === saved); if (k >= 0) for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
+else useTemplate(0);
+let BUSY = false;
 const SAMPLE = TEMPLATES[1][1].replace(/^\/\/.*\n/, "");
 $("coupon-code").textContent = SAMPLE;
 $("mail").addEventListener("click", () => {
-  code.value = SAMPLE; nameIn.value = "Tit for Two Tats (the sample program)"; lines();
+  if (BUSY) return;
+  code.value = SAMPLE; nameIn.value = "Tit for Two Tats (the sample program)"; lines(); saveCode();
   for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === 1));
   $("enter").scrollIntoView({ behavior: "smooth", block: "start" });
   $("form").requestSubmit();
@@ -54,7 +62,7 @@ function renderCoupon(b) {
   const el = $("coupon-status");
   if (!sent.length) { el.textContent = "Nobody has mailed it in on this chain yet."; return; }
   const last = sent[0], best = Math.min(...sent.map((c) => c.place));
-  el.innerHTML = `Mailed in ${sent.length === 1 ? "once" : sent.length + " times"} on chain so far. The latest, block ${fmt(last.challengeHeight || last.height)}, placed <b>${ord(last.place)} of 16</b>${sent.length > 1 ? `; best ${ord(best)}` : ""}. <a href="#" data-show="${esc(last.path)}">See its moves</a>.`;
+  el.innerHTML = `Mailed in ${sent.length === 1 ? "once" : sent.length + " times"} on chain so far. The latest, block ${fmt(last.challengeHeight || last.height)}, placed <b>${ord(last.place)} of 16</b>${sent.length > 1 ? `; best ${ord(best)}` : ""}. <a href="#entry=${encodeURIComponent(last.path)}" data-show="${esc(last.path)}">See its moves</a>.`;
 }
 
 // ---------- standings ----------
@@ -66,17 +74,17 @@ function renderStandings(b, mine) {
   const pct = (v) => (100 * (v - lo) / (hi - lo)).toFixed(2);
   const bar = (v) => `<td class="bar"><i style="left:${pct(v)}%"></i></td>`;
   const ticks = []; for (let t = lo; t <= hi; t += 50) ticks.push(`<span style="left:${pct(t)}%">${t}</span>`);
-  let h = `<thead><tr><th class="num">On chain</th><th>Program</th><th class="num">Axelrod 1980</th><th class="num">Average per match</th><th class="bar"><div class="axis">${ticks.join("")}</div></th><th>Realm</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th class="num">On chain</th><th>Program</th><th class="num">Axelrod 1980</th><th class="num">Average per match</th><th class="bar"><div class="axis">${ticks.join("")}</div></th><th class="realm">Realm</th></tr></thead><tbody>`;
   for (const l of legends) {
     const d = l.paperPlace - l.chainPlace;
-    h += `<tr><td class="num place">${l.chainPlace}</td><td><span class="name">${esc(l.name)}</span><span class="who">${esc(BY[l.paperPlace] || "")}</span></td><td class="num">${ord(l.paperPlace)}<span class="moved ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" + d : d < 0 ? "−" + -d : "="}</span></td><td class="num">${fmt(l.avg, 1)}</td>${bar(l.avg)}<td><a class="addr" href="${realmURL(l.path)}" title="${esc(l.path)}">${short(l.author)}</a></td></tr>`;
+    h += `<tr><td class="num place">${l.chainPlace}</td><td><span class="name">${esc(l.name)}</span><span class="who">${esc(BY[l.paperPlace] || "")}</span></td><td class="num">${ord(l.paperPlace)}<span class="moved ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" + d : d < 0 ? "−" + -d : "="}</span></td><td class="num">${fmt(l.avg, 1)}</td>${bar(l.avg)}<td class="realm"><a class="addr" href="${realmURL(l.path)}" title="${esc(l.path)}">${short(l.author)}</a></td></tr>`;
   }
   const ch = [...(b.challengers || [])].sort((x, y) => x.place - y.place || y.avg - x.avg);
   if (ch.length) {
     h += `<tr class="split"><td colspan="6">Challengers, each placed as if it had been the sixteenth entry in 1980 (${ch.length})</td></tr>`;
     for (const c of ch.slice(0, 40)) {
       const you = mine && c.path === mine;
-      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}</span></td><td class="num">—</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#" data-show="${esc(c.path)}">moves</a></td></tr>`;
+      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}</span></td><td class="num">—</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
     }
   }
   $("standings").innerHTML = '<caption class="sr">Standings</caption>' + h + "</tbody>";
@@ -119,7 +127,13 @@ function strip(moves, theirs) {
   return c;
 }
 async function showEntrant(p, headline) {
-  const e = await api("/api/entrant?path=" + encodeURIComponent(p));
+  let e;
+  for (let k = 0; ; k++) {
+    e = await api("/api/entrant?path=" + encodeURIComponent(p) + (k ? "&t=" + Date.now() : ""));
+    if (e.place || k >= 4) break;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  if (!e.place) throw new Error("the chain has not placed this entry yet; reload in a few seconds");
   if (headline === true) headline = `${e.name} would have placed ${ord(e.place)} of 16 in 1980.`;
   const box = $("moves"); box.innerHTML = "";
   const opps = e.opponents.filter((o) => !o.self);
@@ -130,7 +144,8 @@ async function showEntrant(p, headline) {
     const rule = document.createElement("div"); rule.className = "row-rule"; box.append(rule);
   }
   const won = opps.filter((o) => o.mine > o.theirs).length;
-  $("moves-cap").innerHTML = `${headline ? "<span class=\"verdict\">" + esc(headline) + "</span> " : ""}<b>${esc(e.name)}</b> (${ord(e.place)} as the sixteenth entry, ${fmt(e.avg, 1)} per match) against each 1980 program: the first of five 200-move repetitions, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect; right, the average score per match over all five (${won} of ${opps.length} outscored). <a href="${realmURL(e.path)}">Its realm</a>.`;
+  $("moves-cap").innerHTML = `${headline ? "<span class=\"verdict\">" + esc(headline) + "</span> " : ""}<b>${esc(e.name)}</b> (${ord(e.place)} as the sixteenth entry, ${fmt(e.avg, 1)} per match) against each 1980 program: the first of five 200-move repetitions, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect; right, the average score per match over all five (${won} of ${opps.length} outscored). <a href="${realmURL(e.path)}">Its realm</a> · <a href="#entry=${encodeURIComponent(e.path)}">link to this result</a>.`;
+  history.replaceState(null, "", "#entry=" + encodeURIComponent(e.path));
   $("fig-moves").hidden = false;
   return e;
 }
@@ -159,8 +174,11 @@ function renderJob(j, ol = $("progress")) {
 }
 $("form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  if (BUSY) return;
+  BUSY = true;
   const go = $("go"), err = $("error");
-  err.hidden = true; go.disabled = true; go.textContent = "Playing…";
+  clearStatus("error", "dryout", "askout");
+  go.disabled = true; $("mail").disabled = true; $("dry").disabled = true; go.textContent = "Playing…";
   try {
     const { job, path } = await api("/api/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     localStorage.setItem("arena:mine", path);
@@ -169,9 +187,8 @@ $("form").addEventListener("submit", async (ev) => {
       renderJob(j);
       if (j.done) {
         if (j.error) throw new Error(j.error);
-        const e = j.result;
         await refresh();
-        await showEntrant(path, `${e.name} would have placed ${ord(e.place)} of 16 in 1980.`);
+        await showEntrant(path, true);
         $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" });
         break;
       }
@@ -181,14 +198,16 @@ $("form").addEventListener("submit", async (ev) => {
     err.textContent = e.message; err.hidden = false;
     err.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
-    go.disabled = false; $("mail").disabled = false; go.textContent = "Deploy and play";
+    BUSY = false;
+    go.disabled = false; $("mail").disabled = false; $("dry").disabled = false; go.textContent = "Deploy and play";
   }
 });
 
 $("ask").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const b = $("write"), out = $("askout"), ol = $("wprogress"), idea = $("idea").value.trim();
-  out.hidden = true; out.className = "dryout";
+  if (b.disabled) return;
+  out.hidden = true; out.className = "dryout"; clearStatus("dryout", "error");
   if (idea.length < 3) { out.hidden = false; out.className = "dryout bad"; out.textContent = "Describe the strategy in a few words first."; $("idea").focus(); return; }
   b.disabled = true; b.textContent = "Writing…"; ol.innerHTML = "";
   try {
@@ -202,7 +221,7 @@ $("ask").addEventListener("submit", async (ev) => {
     }
     if (j.error) throw new Error(j.error);
     const res = j.result;
-    code.value = res.body; nameIn.value = res.name; lines();
+    code.value = res.body; nameIn.value = res.name; lines(); saveCode();
     for (const t of $("templates").children) t.setAttribute("aria-pressed", "false");
     code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
     out.hidden = false;
@@ -219,6 +238,8 @@ $("ask").addEventListener("submit", async (ev) => {
 
 $("dry").addEventListener("click", async () => {
   const b = $("dry"), out = $("dryout");
+  if (b.disabled || BUSY) return;
+  clearStatus("error", "askout");
   b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";
   out.textContent = "Type-checking and playing the 15 legends off chain, with the arena's own code…";
   try {
@@ -240,7 +261,8 @@ function renderSeeds(s) {
 
 // ---------- recheck ----------
 $("recheck").addEventListener("click", async () => {
-  const p = localStorage.getItem("arena:mine") || BOARD?.challengers?.at(-1)?.path;
+  const mine = localStorage.getItem("arena:mine");
+  const p = (mine && BOARD?.challengers?.some((c) => c.path === mine)) ? mine : latest()?.path;
   const out = $("recheck-out");
   out.textContent = "running Simulate(" + p + ") as a free query…";
   try { const r = await api("/api/recheck?path=" + encodeURIComponent(p)); out.textContent = `${r.simulate} (${fmt(r.ms)} ms, no transaction)`; }
@@ -248,6 +270,7 @@ $("recheck").addEventListener("click", async () => {
 });
 
 // ---------- boot ----------
+const latest = () => [...(BOARD?.challengers || [])].sort((x, y) => (y.challengeHeight || y.height) - (x.challengeHeight || x.height))[0];
 async function refresh() {
   BOARD = await api("/api/board");
   renderStandings(BOARD, localStorage.getItem("arena:mine"));
@@ -265,8 +288,9 @@ async function refresh() {
     renderCross(await api("/api/matrix"));
     api("/api/seeds").then(renderSeeds).catch(() => { $("fig-seeds").hidden = true; });
     const mine = localStorage.getItem("arena:mine");
-    const pick = (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : BOARD.challengers?.at(-1)?.path;
-    if (pick) await showEntrant(pick, true);
+    const linked = /^#entry=(.+)$/.exec(location.hash);
+    const pick = linked ? decodeURIComponent(linked[1]) : (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : latest()?.path;
+    if (pick) await showEntrant(pick, true).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch((e) => { if (linked) alert(e.message); });
   } catch (e) {
     $("live").textContent = "could not read the chain: " + e.message;
   }
