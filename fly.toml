@@ -10,6 +10,9 @@ primary_region = "arn"
   GNOWEB = "https://onyx.testnets.gno.land"
   PKG = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena"
   KEYHOME = "/tmp/gnokeys"
+  DAILY_ENTRIES = "4"
+  IP_ENTRIES_PER_DAY = "2"
+  TREASURY_RESERVE = "7500000"
   REPO_URL = "https://github.com/ToukoUrsin/arena-of-realms"
 
 [http_service]

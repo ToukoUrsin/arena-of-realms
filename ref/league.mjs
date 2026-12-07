@@ -16,5 +16,13 @@ const [, bytes, deposit] = /storage: (\d+), deposit: (\d+)/.exec(st.text).map(Nu
 const lg = JSON.parse(unq((await abci("vm/qeval", PKG + ".LeagueJSON()")).text));
 const out = { realm: PKG, readAtHeight: height, storageBytes: bytes, depositUgnot: deposit, programs: lg.programs, matches: lg.matches,
   entries: lg.field.filter((f) => f.author).length, field: lg.field.map(({ id, name, place, score, moves, height }) => ({ id, name, place, score, moves, height })) };
+// every program that joined after the import: the Play transactions of its block that wrote to the league
+const joins = [];
+for (const p of lg.field.filter((f) => f.height > 1682921)) {
+  const j = await (await fetch(RPC + "/block_results?height=" + p.height)).json();
+  const txs = (j.result?.results?.deliver_tx || []).map((t) => ({ gas: +t.GasUsed, ev: (t.ResponseBase?.Events || []).find((e) => e.pkg_path === PKG && e.bytes_delta) })).filter((t) => t.ev);
+  joins.push({ id: p.id, name: p.name, height: p.height, playTxs: txs.length, gas: txs.reduce((s, t) => s + t.gas, 0), bytes: txs.reduce((s, t) => s + +t.ev.bytes_delta, 0), matches: lg.field.filter((f) => f.height <= p.height).length });
+}
+out.joins = joins;
 writeFileSync(new URL("./league.json", import.meta.url), JSON.stringify(out, null, 1) + "\n");
 console.log(out.programs, "programs", out.matches, "matches", bytes, "bytes", deposit, "ugnot");

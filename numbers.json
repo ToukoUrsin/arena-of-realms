@@ -67,7 +67,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 28,
+ "challengers": 29,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -128,12 +128,21 @@
   "importHeight": 1682921,
   "importGas": 524819095,
   "importedMatches": 325,
-  "storageBytes": 77419,
-  "depositGnot": 7.74,
-  "readAtHeight": 1683001,
-  "programs": 25,
-  "matches": 325,
-  "entries": 10
+  "storageBytes": 79505,
+  "depositGnot": 7.95,
+  "readAtHeight": 1683072,
+  "programs": 26,
+  "matches": 351,
+  "entries": 11,
+  "firstJoin": {
+   "id": "gno.land/r/g1v8zyvgcfxfnlv3fscav02shgyscldmaa4j4sfx/twostrikesd8cf",
+   "name": "Two Strikes",
+   "height": 1683042,
+   "playTxs": 1,
+   "gas": 1116579660,
+   "bytes": 2086,
+   "matches": 26
+  }
  },
  "adena": {
   "note": "Sign with Adena runs from a real Adena 1.23.1 on Onyx (footage/wallet.mp4 in the film kit)",

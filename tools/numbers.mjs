@@ -72,7 +72,7 @@ const n = {
       sampleBestPlace: Math.min(...tf2t.map((m) => m.cutPlace)), sampleEntries: tf2t.length }; })(),
   league: (() => { const l = read("ref/league.json"), log = fs.readFileSync(path.join(ROOT, "gno/deploy-log.jsonl"), "utf8").trim().split("\n").map((x) => JSON.parse(x));
     const imp = log.find((t) => t.step === "call:openleague.Import" && t.ok), add = log.find((t) => t.step === "addpkg:openleague" && t.ok);
-    return { realm: l.realm, addHeight: add.height, importHeight: imp.height, importGas: imp.gasUsed, importedMatches: 325, storageBytes: l.storageBytes, depositGnot: Math.round(l.depositUgnot / 1e4) / 100, readAtHeight: l.readAtHeight, programs: l.programs, matches: l.matches, entries: l.entries }; })(),
+    return { realm: l.realm, addHeight: add.height, importHeight: imp.height, importGas: imp.gasUsed, importedMatches: 325, storageBytes: l.storageBytes, depositGnot: Math.round(l.depositUgnot / 1e4) / 100, readAtHeight: l.readAtHeight, programs: l.programs, matches: l.matches, entries: l.entries, firstJoin: l.joins[0] || null }; })(),
   adena: read("ref/adena.json"),
   e2e,
   cheatOnChain: fs.existsSync(path.join(ROOT, "ref/cheat-onchain.json")) ? read("ref/cheat-onchain.json") : null,

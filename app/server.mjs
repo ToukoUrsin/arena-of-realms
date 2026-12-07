@@ -361,13 +361,14 @@ async function playRound() {
 // Plays the open league until nobody is waiting to join (or the deadline passes): each Play call plays up to
 // leagueState.k matches, halved after an out-of-gas. Serialized: one caller at a time.
 const leagueState = { k: 40, busy: null, steps: [], error: null };
+const LEAGUE_FLOOR = 2_500_000; // one Play of every match for a field of 30 or so; below RESERVE, so an accepted entry can still join
 function playLeague(deadlineMs = 15 * 60_000) {
   if (leagueState.busy) return leagueState.busy;
   leagueState.busy = (async () => {
     const t0 = Date.now();
     treasury = treasury || (await ensureKey(TREASURY));
     while (Date.now() - t0 < deadlineMs && (await pendingL()) > 0) {
-      if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) throw new Error("treasury too low to play the league");
+      if ((await balance(treasury.addr)) < LEAGUE_FLOOR) throw new Error("treasury too low to play the league");
       try {
         const tx = await locked(treasury.name, () => call(treasury, "Play", [String(leagueState.k)], { pkg: LEAGUE, max: CHALLENGE_GAS, deposit: 3_000_000 }));
         leagueState.steps.push({ k: leagueState.k, height: tx.height, gas: tx.gasUsed, hash: tx.hash });
