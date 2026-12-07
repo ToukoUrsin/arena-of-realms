@@ -249,6 +249,12 @@ const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/cha
 if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 // hints for the two crashes people hit most
 function hint(msg) {
+  const ic = /illegal character U\+([0-9A-Fa-f]{4,6})/.exec(msg);
+  if (ic) {
+    const ch = String.fromCodePoint(parseInt(ic[1], 16));
+    const known = { "200B": "zero-width space", FEFF: "byte-order mark", "00A0": "non-breaking space", "200C": "zero-width non-joiner", "200D": "zero-width joiner", "2060": "word joiner" }[ic[1].toUpperCase()];
+    if (/[\p{C}\p{Z}]/u.test(ch)) return msg + "\nU+" + ic[1].toUpperCase() + " is an invisible character" + (known ? " (" + known + ")" : "") + ", often pasted from a web page or chat; delete it or retype the line.";
+  }
   const u = /undefined: (\S+)/.exec(msg);
   if (u && /[^\x00-\x7f]/.test(u[1])) {
     const odd = [...u[1]].filter((ch) => ch.charCodeAt(0) > 127).map((ch) => {

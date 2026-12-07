@@ -364,6 +364,7 @@ const handlers = {
     try {
       const out = await runDry(["--name", name, "--slug", slug, "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", "--body-file", bodyFile, "--json"]);
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
+      if (r.ok && r.gas && !r.gas.fits) r = { ...r, ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: read only the last few moves on each turn` };
       return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
   },
