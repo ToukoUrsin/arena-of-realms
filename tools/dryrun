@@ -28,6 +28,7 @@ const GNO = process.env.GNO || path.join(os.homedir(), ".gno/bin/gno");
 // a sound strategy because someone else's was slow.
 const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 100_000);
 const CPU_LIMIT_MS = Number(process.env.DRYRUN_CPU_MS || 40_000);
+const LEAGUE_CPU_MS = Number(process.env.DRYRUN_LEAGUE_CPU_MS || 25_000);
 // The first move of one match, run beside the full dry run: a strategy whose first move
 // alone needs FIRST_MOVE_CPU_MS of processor time (an endless loop, a runaway recursion)
 // would need billions of gas per move, so it is refused at once instead of at the limit.
@@ -179,10 +180,10 @@ filetest("challenge", `	println(arena.Challenge(cross(cur), ${P}))
 // 85 match sides (75 matches against legends, 5 against itself), each starting with the
 // same L moves, so 85 times the probe's gas per side is a floor for the Challenge's gas.
 // The 1-move probe runs beside the full dry run from the start. When the full run has not
-// finished after PROBE_AFTER_MS, probes of 25 and then 100 moves follow and stop it early
+// finished after PROBE_AFTER_MS, probes of 25, 100 and then 200 moves (one whole match) follow and stop it early
 // once that floor is over the cap (or a probe itself runs past PROBE_CPU_MS of processor
 // time), so a strategy that reads the whole history on every move is refused with a number.
-const PROBE_LENS = [1, 25, 100], SIDES = 85;
+const PROBE_LENS = [1, 25, 100, 200], SIDES = 85;
 const PROBE_AFTER_MS = Number(process.env.DRYRUN_PROBE_AFTER_MS || 6_000);
 const PROBE_CPU_MS = Number(process.env.DRYRUN_PROBE_CPU_MS || 12_000);
 filetest("probe0", `	println(arena.Duel(cross(cur), ${P}, ${P}, 0))
@@ -330,11 +331,10 @@ if (lint.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG 
 if (lint.code !== 0) {
   const ce = lint.timedOut ? null : compileError(lint.out);
   if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: hint(ce.error).slice(0, 2000) });
-  finish({ ok: false, stage: lint.timedOut ? "timeout" : "compile", path: w.path, line: firstLine(lint.out),
+  finish({ ok: false, stage: lint.timedOut ? "busy" : "compile", path: w.path, line: firstLine(lint.out),
     error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
 }
 const testRun = run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge"], left() - 500, CPU_LIMIT_MS);
-const leagueRun = LEAGUE ? run(["test", "-update-golden-tests", "./dry/league"], left() - 500, CPU_LIMIT_MS) : null;
 // The first move, beside the full run: refused at once when it alone runs past FIRST_MOVE_CPU_MS.
 let firstCpu = null;
 const firstMove = run(["test", "-update-golden-tests", "./dry/probe0", "./dry/probe1"], left() - 1000, FIRST_MOVE_CPU_MS).then((p) => {
@@ -421,9 +421,11 @@ const ent = JSON.parse(entJson);
 const gasChallenge = gasOf(ch) - gasOf(base) - ENTRANT_JSON_GAS;
 const chainEstimate = Math.round(gasChallenge * CHAIN_OVERHEAD);
 let league = null;
-if (leagueRun) {
+// The league matches run only once the arena run has passed: on a one-CPU server running them
+// beside it would only slow down the refusal of a program that loops or crashes.
+if (LEAGUE && left() > 3000) {
   try {
-    const lr = await leagueRun;
+    const lr = await run(["test", "-update-golden-tests", "./dry/league"], left() - 500, LEAGUE_CPU_MS);
     const src = fs.readFileSync(path.join(ws, "dry", "league", "filetests", "league_filetest.gno"), "utf8");
     if (lr.code === 0 && !/\/\/ Error:/.test(src)) {
       const rows = output(src).split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));

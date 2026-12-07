@@ -511,6 +511,15 @@ async function writeJob(job, idea) {
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
       step(job, ck, { label: "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
       let r = await dryCheck(w.name, body);
+      // other visitors' dry runs held the one CPU past the type-check limit: wait and try once more
+      if (r.stage === "busy") { step(job, ck, { label: "The server is busy; checking again in 15 s" }); await new Promise((res) => setTimeout(res, 15_000)); r = await dryCheck(w.name, body); }
+      if (r.stage === "busy") { // not the program's fault: give the visitor's write back
+        writes = Math.max(0, writes - 1); if (job.ip) writeIp.set(job.ip, Math.max(0, (writeIp.get(job.ip) || 1) - 1));
+        step(job, ck, { status: "failed", error: r.error + " (this write was not counted against today's limit)" });
+        job.result = { name: w.name, body, how: w.how, model: w.model, failed: r.error + " This write was not counted against today's limit; the code above is the model's, unchecked.", attempts: attempt };
+        job.done = true;
+        return;
+      }
       if (r.ok && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: ${GAS_ADVICE}` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: r });
@@ -664,6 +673,7 @@ const handlers = {
     writes++; writeIp.set(ip, (writeIp.get(ip) || 0) + 1);
     for (const [id, j] of jobs) if (j.done && Date.now() - j.t0 > 3_600_000) jobs.delete(id);
     const job = { id: crypto.randomBytes(8).toString("hex"), kind: "write", idea, steps: [], attempts: [], t0: Date.now(), done: false };
+    Object.defineProperty(job, "ip", { value: ip, enumerable: false }); // kept off the /api/job reply
     jobs.set(job.id, job);
     writeJob(job, idea);
     return { job: job.id };

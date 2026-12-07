@@ -386,7 +386,7 @@ $("dry").addEventListener("click", async () => {
   const others = ["go", "mail", "adena-btn"].map($).filter(Boolean), was = others.map((x) => x.disabled);
   others.forEach((x) => { x.disabled = true; });
   out.textContent = "Type-checking and playing the 15 legends and the open league off chain, with the arena's own code…";
-  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends and the open league off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about half a minute)`; }, 1000);
+  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends and the open league off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about a minute)`; }, 1000);
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     if (r.ok || r.stage === "gas") {
