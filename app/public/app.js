@@ -40,7 +40,7 @@ code.addEventListener("keydown", (e) => {
 function useTemplate(i) {
   const [n, body] = TEMPLATES[i];
   code.value = body; nameIn.value = n === "Tit for Tat" ? "" : n; nameIn.placeholder = n; lines(); saveCode();
-  clearStatus("dryout", "error", "askout");
+  clearStatus("dryout", "error", "askout", "progress");
   for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === i));
 }
 TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => useTemplate(i)); $("templates").append(b); });
@@ -220,7 +220,7 @@ $("form").addEventListener("submit", async (ev) => {
   if (BUSY) return;
   BUSY = true;
   const go = $("go"), err = $("error");
-  clearStatus("error", "dryout", "askout");
+  clearStatus("error", "dryout", "askout", "progress");
   go.disabled = true; $("mail").disabled = true; $("dry").disabled = true; go.textContent = "Playing…";
   try {
     const { job, path } = await api("/api/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
