@@ -440,14 +440,25 @@ async function height() {
   const r = await fetch(RPC.replace(/\/$/, "") + "/status"); const j = await r.json();
   return +j.result.sync_info.latest_block_height;
 }
-// One dry run at a time: each one compiles and plays 80 matches, and the server has one shared CPU.
-// Concurrent runs slowed each other past the dry run's own deadline, so they queue instead.
-let dryQueue = Promise.resolve(), dryWaiting = 0, checking = 0;
+// Two dry runs at a time, the rest wait. Each dry run limits itself by processor time, not wall
+// time, so two sharing the CPU slow each other down without either being refused for it, and an
+// endless loop is stopped within seconds of processor time instead of holding a slot.
+const DRY_SLOTS = +process.env.DRY_SLOTS || 2;
+let dryActive = 0, dryWaiting = 0, checking = 0;
+const dryLine = [];
 function runDry(args) {
   dryWaiting++;
-  const p = dryQueue.then(() => { dryWaiting--; return new Promise((res) => execFile(DRYRUN, args, { timeout: 120_000, maxBuffer: 4 << 20 }, (err, so, se) => res({ err, out: String(so), errOut: String(se) }))); });
-  dryQueue = p.catch(() => {});
-  return p;
+  return new Promise((res) => {
+    const go = () => {
+      dryWaiting--; dryActive++;
+      execFile(DRYRUN, args, { timeout: 120_000, maxBuffer: 4 << 20 }, (err, so, se) => {
+        dryActive--;
+        const next = dryLine.shift(); if (next) next();
+        res({ err, out: String(so), errOut: String(se) });
+      });
+    };
+    if (dryActive < DRY_SLOTS) go(); else dryLine.push(go);
+  });
 }
 
 // ---------- AI writer: plain words -> Go body -> the same dry run as typed code ----------

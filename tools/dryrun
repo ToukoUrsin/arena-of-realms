@@ -23,8 +23,19 @@ import { wrap, normalizeBody, WrapError, ADMIN, ARENA_PATH, PD_PATH, SECOND_PATH
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GNODIR = path.join(ROOT, "gno");
 const GNO = process.env.GNO || path.join(os.homedir(), ".gno/bin/gno");
-const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 45_000);
+// Wall-clock limit for the whole dry run, and a processor-time limit for playing the
+// matches: on a busy machine two dry runs share the CPU, so wall time alone would refuse
+// a sound strategy because someone else's was slow.
+const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 100_000);
+const CPU_LIMIT_MS = Number(process.env.DRYRUN_CPU_MS || 40_000);
+// The first move of one match, run beside the full dry run: a strategy whose first move
+// alone needs FIRST_MOVE_CPU_MS of processor time (an endless loop, a runaway recursion)
+// would need billions of gas per move, so it is refused at once instead of at the limit.
+const FIRST_MOVE_CPU_MS = Number(process.env.DRYRUN_FIRST_MOVE_CPU_MS || 6_000);
 const GAS_CAP = 3_000_000_000;
+// EntrantJSON, read in the same filetest as the Challenge: 56.2 million gas, measured as the
+// difference between separate Challenge and Challenge+EntrantJSON filetests for two strategies.
+const ENTRANT_JSON_GAS = 56_200_000;
 const CHAIN_OVERHEAD = 1.03; // the chain charged about 2-3% more than the filetest difference
 const t0 = Date.now();
 
@@ -157,20 +168,23 @@ ${tail}}
 }
 const P = JSON.stringify(w.path);
 filetest("base", "");
+// One filetest plays the Challenge and prints its summary and the entrant's record; its gas
+// minus the base filetest's is the Challenge's gas plus the small EntrantJSON read.
 filetest("challenge", `	println(arena.Challenge(cross(cur), ${P}))
-`);
-filetest("entrant", `	arena.Challenge(cross(cur), ${P})
+	println("@@entrant")
 	println(arena.EntrantJSON(${P}))
 `);
 // The probe, for a strategy whose dry run is slow: the first L moves of one match of the
 // strategy against itself, next to the same setup with a 0-move match. A Challenge plays
 // 85 match sides (75 matches against legends, 5 against itself), each starting with the
 // same L moves, so 85 times the probe's gas per side is a floor for the Challenge's gas.
-// When the full dry run has not finished after PROBE_AFTER_MS, probes of 25 and then 100
-// moves run beside it and stop it early once that floor is over the cap, so a strategy
-// that reads the whole history on every move is refused with a number, not a time limit.
-const PROBE_LENS = [25, 100], SIDES = 85;
-const PROBE_AFTER_MS = Number(process.env.DRYRUN_PROBE_AFTER_MS || 10_000);
+// The 1-move probe runs beside the full dry run from the start. When the full run has not
+// finished after PROBE_AFTER_MS, probes of 25 and then 100 moves follow and stop it early
+// once that floor is over the cap (or a probe itself runs past PROBE_CPU_MS of processor
+// time), so a strategy that reads the whole history on every move is refused with a number.
+const PROBE_LENS = [1, 25, 100], SIDES = 85;
+const PROBE_AFTER_MS = Number(process.env.DRYRUN_PROBE_AFTER_MS || 6_000);
+const PROBE_CPU_MS = Number(process.env.DRYRUN_PROBE_CPU_MS || 12_000);
 filetest("probe0", `	println(arena.Duel(cross(cur), ${P}, ${P}, 0))
 `);
 for (const L of PROBE_LENS) filetest("probe" + L, `	println(arena.Duel(cross(cur), ${P}, ${P}, ${L}))
@@ -181,9 +195,10 @@ const GNOROOT = process.env.GNOROOT || "";
 if (!GNOROOT || !fs.existsSync(path.join(GNOROOT, "gnovm/stdlibs"))) finish({ ok: false, stage: "setup", error: "set GNOROOT to a gno v1.8 source tree (it needs gnovm/stdlibs and gnovm/tests/stdlibs)" });
 const SANDBOX = fs.existsSync("/usr/bin/bwrap") && process.env.DRYRUN_NO_SANDBOX !== "1";
 const MEM_LIMIT_MB = Number(process.env.DRYRUN_MEM_MB || 700);
-// Resident memory of pid and all its descendants, in MB, from /proc.
-function treeRssMb(root) {
-  const kids = new Map(), rss = new Map();
+// Resident memory (MB) and processor time used so far (ms) of pid and all its descendants, from /proc.
+const TICK_MS = 10; // USER_HZ is 100 on Linux
+function treeStats(root) {
+  const kids = new Map(), rss = new Map(), cpu = new Map();
   for (const d of fs.readdirSync("/proc")) {
     if (!/^\d+$/.test(d)) continue;
     try {
@@ -193,17 +208,18 @@ function treeRssMb(root) {
       if (!kids.has(pp)) kids.set(pp, []);
       kids.get(pp).push(Number(d));
       rss.set(Number(d), Number(f[21]) * 4096);
+      cpu.set(Number(d), (Number(f[11]) + Number(f[12])) * TICK_MS);
     } catch {}
   }
-  let sum = 0;
+  let sum = 0, ms = 0;
   const todo = [root];
-  while (todo.length) { const x = todo.pop(); sum += rss.get(x) || 0; for (const c of kids.get(x) || []) todo.push(c); }
-  return sum / 1048576;
+  while (todo.length) { const x = todo.pop(); sum += rss.get(x) || 0; ms += cpu.get(x) || 0; for (const c of kids.get(x) || []) todo.push(c); }
+  return { mb: sum / 1048576, cpuMs: ms };
 }
 const MEM_MSG = "the strategy used more than " + MEM_LIMIT_MB + " MB of memory and was stopped: usually a function that calls itself without end.";
-function run(args, timeoutMs) {
+function run(args, timeoutMs, cpuMs = Infinity) {
   return new Promise((resolve) => {
-    const env = { PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
+    const env = { GOMAXPROCS: process.env.DRYRUN_GOMAXPROCS || "1", PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
     if (GNOROOT) env.GNOROOT = GNOROOT;
     let cmd = GNO, full = args;
     if (SANDBOX) {
@@ -219,9 +235,14 @@ function run(args, timeoutMs) {
     const timer = setTimeout(() => { timedOut = true; p.kill("SIGKILL"); }, Math.max(1000, timeoutMs));
     // An endless recursion grows the VM's memory until the kernel kills something, maybe the server.
     // Watch the whole process tree and stop it at MEM_LIMIT_MB first.
-    let memOut = false;
-    const watch = setInterval(() => { if (treeRssMb(p.pid) > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); } }, 200);
-    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut }); });
+    let memOut = false, cpuOut = false, used = 0;
+    const watch = setInterval(() => {
+      const s = treeStats(p.pid);
+      used = Math.max(used, s.cpuMs);
+      if (s.mb > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); }
+      else if (s.cpuMs > cpuMs) { cpuOut = true; timedOut = true; p.kill("SIGKILL"); }
+    }, 200);
+    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: used }); });
   });
 }
 const left = () => DEADLINE_MS - (Date.now() - t0);
@@ -264,21 +285,31 @@ if (lint.code !== 0) {
   finish({ ok: false, stage: lint.timedOut ? "timeout" : "compile", path: w.path, line: firstLine(lint.out),
     error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
 }
-const testRun = run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
+const testRun = run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge"], left() - 500, CPU_LIMIT_MS);
+// The first move, beside the full run: refused at once when it alone runs past FIRST_MOVE_CPU_MS.
+let firstCpu = null;
+const firstMove = run(["test", "-update-golden-tests", "./dry/probe0", "./dry/probe1"], left() - 1000, FIRST_MOVE_CPU_MS).then((p) => {
+  firstCpu = p.cpuMs;
+  if (finish.done || !p.cpuOut) return;
+  finish({ ok: false, stage: "overgas", path: w.path, gas: { cap: GAS_CAP, fits: false, probeMoves: 1 },
+    error: "the very first move of one match ran for more than " + Math.round(FIRST_MOVE_CPU_MS / 1000) + " s of processor time without returning. A move that long needs billions of gas, and a Challenge plays 17,000 moves under a 3 billion gas cap: there is an endless loop, or a recursion that never ends, in the code that runs on move 1 (when mine and theirs are empty)." });
+});
 async function probe() {
   const g = (n) => { try { const m = /\/\/ Gas:\n\/\/ (\d+)/.exec(fs.readFileSync(path.join(ws, "dry", n, "filetests", n + "_filetest.gno"), "utf8")); return m ? Number(m[1]) : null; } catch { return null; } };
-  for (const L of PROBE_LENS) {
+  for (const L of PROBE_LENS.slice(1)) {
     if (finish.done || left() < 3000) return;
-    const p = await run(["test", "-update-golden-tests", "./dry/probe0", "./dry/probe" + L], left() - 1000);
+    const p = await run(["test", "-update-golden-tests", "./dry/probe0", "./dry/probe" + L], left() - 1000, PROBE_CPU_MS);
+    if (!finish.done && p.cpuOut) return finish({ ok: false, stage: "overgas", path: w.path, gas: { cap: GAS_CAP, fits: false, probeMoves: L },
+      error: "the first " + L + " moves of one match ran for more than " + Math.round(PROBE_CPU_MS / 1000) + " s of processor time without finishing. Moves that slow need billions of gas, and a Challenge plays 17,000 of them under a 3 billion gas cap: there is an endless loop or a runaway recursion on one of the first " + L + " moves, or the strategy reads far too much of the history on every move." });
     if (finish.done || p.code !== 0 || p.timedOut || p.memOut) return;
     const g0 = g("probe0"), g1 = g("probe" + L);
     if (g0 == null || g1 == null || g1 <= g0) return;
     const side = (g1 - g0) / 2, floor = Math.round(side * SIDES * CHAIN_OVERHEAD);
     if (floor > GAS_CAP) return finish({ ok: false, stage: "overgas", path: w.path, gas: { floor, cap: GAS_CAP, fits: false, probeMoves: L, probeSide: Math.round(side) },
-      error: "the first " + L + " moves of one match used " + (side >= 1e9 ? (side / 1e9).toFixed(1) + " billion" : (side / 1e6).toFixed(0) + " million") + " gas for each side, so the 80 matches of a Challenge would need at least " + (floor / 1e9).toFixed(1) + " billion, over the 3 billion a transaction may use. The strategy reads too much of the history on every move: look only at the last few moves, or keep a running count with defections(theirs)." });
+      error: "the first " + L + " moves of one match used " + (side >= 1e9 ? (side / 1e9).toFixed(1) + " billion" : (side / 1e6).toFixed(0) + " million") + " gas for each side, so the 80 matches of a Challenge would need at least " + (floor / 1e9).toFixed(1) + " billion, over the 3 billion a transaction may use. The strategy does too much work on every move, usually by reading the whole history each time (look only at the last few moves, or keep a running count with defections(theirs)) or by a recursion that goes deep." });
   }
 }
-const probeTimer = setTimeout(probe, PROBE_AFTER_MS);
+const probeTimer = setTimeout(() => firstMove.then(probe), PROBE_AFTER_MS);
 const test = await testRun;
 clearTimeout(probeTimer);
 if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
@@ -319,7 +350,7 @@ if (test.code !== 0 || test.timedOut) {
   const panicMsg = (/panic: ([^\n]*)/.exec(out) || [])[1];
   const errMsg = (/(?:Error|error):? ([^\n]*)/.exec(out) || [])[1];
   finish({ ok: false, stage: test.timedOut ? "timeout" : "run", path: w.path, line: firstLine(out),
-    error: test.timedOut ? "the dry run stopped after " + Math.round(DEADLINE_MS / 1000) + " s without finishing. This is a time limit, not a gas measurement: a strategy that never finishes (an endless loop, a deep recursion) or loops over the whole history inside another loop would also blow the 3 billion gas a transaction allows, so read only the last few moves on each turn. If your strategy is short and simple, the dry-run machine may just be busy: run it again"
+    error: test.timedOut ? (test.cpuOut ? "the 80 matches used more than " + Math.round(CPU_LIMIT_MS / 1000) + " s of processor time without finishing" : "the dry run stopped after " + Math.round(DEADLINE_MS / 1000) + " s without finishing") + ". This is a time limit, not a gas measurement: a strategy that gets stuck on a later move (an endless loop, a deep recursion) or loops over the whole history inside another loop would also blow the 3 billion gas a transaction allows, so read only the last few moves on each turn."
       : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg ? errMsg : /stack|killed|memory/i.test(out) ? out : "the dry run stopped without a result; a function that calls itself without end is the usual cause")).slice(0, 2000) });
 }
 const base = read("base"), ch = read("challenge");
@@ -329,13 +360,13 @@ if (errDir) { // update-golden records a panic as the Error directive instead of
   finish({ ok: false, stage: "run", path: w.path, line: firstLine(test.out), error: hint("strategy crashed: " + mapLines(msg)).slice(0, 1500), gasBeforeCrash: gasOf(ch) - gasOf(base) });
 }
 const output = (src) => ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, "")).join("\n");
-const summary = output(ch);
-const ent = JSON.parse(output(read("entrant")));
-const gasChallenge = gasOf(ch) - gasOf(base);
+const [summary, entJson] = output(ch).split("\n@@entrant\n");
+const ent = JSON.parse(entJson);
+const gasChallenge = gasOf(ch) - gasOf(base) - ENTRANT_JSON_GAS;
 const chainEstimate = Math.round(gasChallenge * CHAIN_OVERHEAD);
 finish({
   ok: true, path: w.path, name: ent.name, place: ent.place, avg: ent.avg, summary, fingerprint: ent.fingerprint, seed: ent.seed,
   opponents: ent.opponents.map((o) => ({ name: o.name, paperPlace: o.paperPlace ?? null, self: o.path === w.path || undefined, mine: o.mine, theirs: o.theirs })),
   gas: { challenge: gasChallenge, chainEstimate, cap: GAS_CAP, fits: chainEstimate < GAS_CAP * 0.97 },
-  sandbox: SANDBOX,
+  sandbox: SANDBOX, cpuMs: { run: test.cpuMs, firstMove: firstCpu },
 });

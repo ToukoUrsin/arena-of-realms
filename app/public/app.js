@@ -31,7 +31,17 @@ const code = $("code"), gutter = $("gutter"), nameIn = $("name");
 function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 12) }, (_, i) => i + 1).join("\n"); }
 function clearStatus(...ids) { for (const id of ids) { const el = $(id); if (el) el.hidden = true; } }
 function saveCode() { try { localStorage.setItem("arena:code", code.value); localStorage.setItem("arena:name", nameIn.value); } catch {} }
-code.addEventListener("input", () => { lines(); saveCode(); clearStatus("dryout", "error", "askout", "wprogress"); nameIn.placeholder = "My strategy"; for (const b of $("templates").children) b.setAttribute("aria-pressed", "false"); });
+// The name that came with code the page put in the editor (a template, the sample, the AI writer):
+// once the code is mostly replaced by hand, that name no longer describes it, so it is cleared.
+let AUTO = null;
+function setAuto(name, body) { AUTO = { name, keep: new Set(body.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("//"))) }; code.scrollTop = 0; gutter.scrollTop = 0; }
+function dropStaleName() {
+  if (!AUTO || !nameIn.value || nameIn.value !== AUTO.name || !AUTO.keep.size) return;
+  const now = new Set(code.value.split("\n").map((l) => l.trim()));
+  let kept = 0; for (const l of AUTO.keep) if (now.has(l)) kept++;
+  if (kept / AUTO.keep.size < 0.5) { nameIn.value = ""; AUTO = null; }
+}
+code.addEventListener("input", () => { dropStaleName(); lines(); saveCode(); clearStatus("dryout", "error", "askout", "wprogress"); nameIn.placeholder = "My strategy"; for (const b of $("templates").children) b.setAttribute("aria-pressed", "false"); });
 nameIn.addEventListener("input", saveCode);
 code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
 code.addEventListener("keydown", (e) => {
@@ -39,7 +49,7 @@ code.addEventListener("keydown", (e) => {
 });
 function useTemplate(i) {
   const [n, body] = TEMPLATES[i];
-  code.value = body; nameIn.value = n === "Tit for Tat" ? "" : n; nameIn.placeholder = n; lines(); saveCode();
+  code.value = body; nameIn.value = n === "Tit for Tat" ? "" : n; nameIn.placeholder = n; setAuto(nameIn.value, body); lines(); saveCode();
   clearStatus("dryout", "error", "askout", "progress");
   for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === i));
 }
@@ -54,7 +64,7 @@ $("coupon-code").textContent = SAMPLE;
 $("mail").addEventListener("click", () => {
   if (BUSY) return;
   const prev = { code: code.value, name: nameIn.value };
-  code.value = SAMPLE; nameIn.value = "Tit for Two Tats (the sample program)"; lines(); saveCode();
+  code.value = SAMPLE; nameIn.value = "Tit for Two Tats (the sample program)"; setAuto(nameIn.value, SAMPLE); lines(); saveCode();
   if (prev.code.trim() && prev.code !== SAMPLE) { const n = $("moves-note"); n.innerHTML = 'The sample program replaced the code in the editor. <button type="button" class="linkbtn" id="restore">Put my code back</button>'; n.hidden = false; $("restore").onclick = () => { code.value = prev.code; nameIn.value = prev.name; lines(); saveCode(); n.hidden = true; }; }
   for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === 1));
   $("enter").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -203,6 +213,7 @@ async function followJob(job, path) {
       if (j.done) {
         if (j.error) throw new Error(j.error);
         await refresh();
+        loadRound().then(loadWall); // the new program's league place, its matches on the wall and in the pickers
         await showEntrant(path, true);
         $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" });
         return;
@@ -296,6 +307,7 @@ $("adena-btn").addEventListener("click", async () => {
     step("play", { status: "ok", tx: t2 });
     localStorage.setItem("arena:mine", wr.path);
     await refresh();
+    loadRound().then(loadWall);
     await showEntrant(wr.path, true);
     $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
@@ -327,7 +339,7 @@ $("ask").addEventListener("submit", async (ev) => {
     }
     if (j.error) throw new Error(j.error);
     const res = j.result;
-    code.value = res.body; nameIn.value = res.name; lines(); saveCode();
+    code.value = res.body; nameIn.value = res.name; setAuto(res.name, res.body); lines(); saveCode();
     for (const t of $("templates").children) t.setAttribute("aria-pressed", "false");
     code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
     out.hidden = false;
@@ -349,7 +361,7 @@ $("dry").addEventListener("click", async () => {
   clearStatus("error", "askout", "progress");
   b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";
   out.textContent = "Type-checking and playing the 15 legends off chain, with the arena's own code…";
-  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 5 to 10 s; the limit is 45 s)`; }, 1000);
+  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about 15 s)`; }, 1000);
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.`;
