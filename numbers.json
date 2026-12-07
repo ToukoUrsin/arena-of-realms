@@ -1,155 +1,175 @@
 {
-  "chain": "onyx-1",
-  "arena": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena",
-  "legends": 15,
-  "legendAddresses": 15,
-  "classic": {
-    "turns": 200,
-    "reps": 5,
-    "matches": 600,
-    "startHeight": 1673840,
-    "doneHeight": 1673850,
-    "stepTxs": 5,
-    "stepGasMax": 1717134109,
-    "stepGasMin": 1704959231
+ "chain": "onyx-1",
+ "arena": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena",
+ "legends": 15,
+ "legendAddresses": 15,
+ "classic": {
+  "turns": 200,
+  "reps": 5,
+  "matches": 600,
+  "startHeight": 1673840,
+  "doneHeight": 1673850,
+  "stepTxs": 5,
+  "stepGasMax": 1717134109,
+  "stepGasMin": 1704959231
+ },
+ "txGasCap": 3000000000,
+ "tftChainPlace": 3,
+ "tftChainAvg": 507.7,
+ "tftPaperScore": 504.5,
+ "chainWinner": "Stein and Rapoport",
+ "chainWinnerAvg": 520.6,
+ "chainWinnerPaperPlace": 6,
+ "sample": {
+  "seeds": 30,
+  "tf2tMean": 525.2,
+  "tftMean": 515.8,
+  "diff": 9.4,
+  "ci95": [
+   8.2,
+   10.6
+  ],
+  "tf2tFirst": 15,
+  "tf2tTop2": 29,
+  "tf2tWorst": 3,
+  "tftFirst": 0,
+  "tftBest": 2
+ },
+ "repro": {
+  "seeds": 30,
+  "spearman": 0.996,
+  "samePlaces": 13,
+  "meanAbsDiff": 0.813,
+  "maxAbsDiff": 3.074,
+  "axelrodPython": "4.14.0"
+ },
+ "challengeMatches": 80,
+ "challengeMoves": 16000,
+ "challengeGas": {
+  "onyx": {
+   "tf2t": 956481936,
+   "grudger": 1222489583,
+   "gtft": 1032798581
   },
-  "txGasCap": 3000000000,
-  "tftChainPlace": 3,
-  "tftChainAvg": 507.7,
-  "tftPaperScore": 504.5,
-  "chainWinner": "Stein and Rapoport",
-  "chainWinnerAvg": 520.6,
-  "chainWinnerPaperPlace": 6,
-  "sample": {
-    "seeds": 30,
-    "tf2tMean": 525.2,
-    "tftMean": 515.8,
-    "diff": 9.4,
-    "ci95": [
-      8.2,
-      10.6
-    ],
-    "tf2tFirst": 15,
-    "tf2tTop2": 29,
-    "tf2tWorst": 3,
-    "tftFirst": 0,
-    "tftBest": 2
-  },
-  "repro": {
-    "seeds": 30,
-    "spearman": 0.996,
-    "samePlaces": 13,
-    "meanAbsDiff": 0.813,
-    "maxAbsDiff": 3.074,
-    "axelrodPython": "4.14.0"
-  },
-  "challengeMatches": 80,
-  "challengeMoves": 16000,
-  "challengeGas": {
-    "onyx": {
-      "alld": 823803768,
-      "tf2t": 906604946
-    },
-    "estimate": {
-      "alld": 829655260,
-      "tft": 861532337,
-      "coinflip": 1582846959,
-      "tf2t": 915018517,
-      "grudger": 2685374903,
-      "gtft": 987706807,
-      "wsls": 891476742
-    }
-  },
-  "enableSeconds": {
-    "min": 32.3,
-    "max": 38.731,
-    "count": 3
-  },
-  "challengers": 12,
-  "sampleOnChain": {
-    "name": "Tit for Two Tats",
-    "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
-    "place": 1,
-    "avg": 527.6,
-    "enterHeight": 1674288,
-    "challengeHeight": 1674289
-  },
-  "testPackages": 55,
-  "e2e": {
-    "what": "One 'Mail it in' from the live web app, filmed for the demo video: the browser clicked at 'clicked'; each later time is when that step showed ok on the page.",
-    "captured_at": "2026-12-06T22:14:42.873Z",
-    "url": "https://hk-gnome-tavern.fly.dev/",
-    "path": "gno.land/r/g1gv8h4u5jlpg7wxynevm26rsf0deakgyrx9detu/titfortwotatsthesamplepr300b",
-    "challengeHeight": 1675427,
-    "place": 1,
-    "avg": 527.525,
-    "secondsFromClick": {
-      "check": 7.1,
-      "fund": 9.1,
-      "deploy": 12.3,
-      "live": 46.5,
-      "enter": 52.7,
-      "play": 56.7,
-      "verdict": 58.3
-    },
-    "total": 58.3,
-    "enableWait": 34.2,
-    "otherRuns": [
-      {
-        "challengeHeight": 1674289,
-        "place": 1
-      },
-      {
-        "challengeHeight": 1675288,
-        "place": 1
-      },
-      {
-        "challengeHeight": 1675302,
-        "place": 2
-      },
-      {
-        "challengeHeight": 1675366,
-        "place": 3
-      }
-    ]
-  },
-  "cheatOnChain": {
-    "what": "The Score Forger strategy (sets every entrant's Score through arena.Entrants()) deployed under its own key, entered, then challenged on Onyx. The Challenge transaction failed in the Gno VM.",
-    "path": "gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger",
-    "deployHeight": 1677689,
-    "enterHeight": 1677699,
-    "failedHeight": 1677700,
-    "failedTx": "o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=",
-    "failedTxHex": "a3f50c77f927fe8d97d420bbd923c2846514eaa6e99310027fc021bf930f56b1",
-    "error": "cannot directly modify readonly tainted object (use a method or crossing function): e<VPBlock(1,0)>.Score",
-    "proof": "https://rpc.onyx.testnets.gno.land/block_results?height=1677700",
-    "explorer": "https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&chainId=onyx-1"
-  },
-  "quote": {
-    "text": "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.",
-    "source": "Robert Axelrod, The Evolution of Cooperation (1984), chapter 2"
-  },
-  "year": 1980,
-  "yearsLate": 46,
-  "field": 16,
-  "adena": {
-    "note": "Sign with Adena runs from a real Adena 1.23.1 on Onyx (footage/wallet.mp4 in the film kit)",
-    "runs": [
-      {
-        "name": "Wallet Tit for Tat",
-        "path": "gno.land/r/g192e0psefmgsynpjnrqhxhgy8xsmpul68cgmvhf/wallettitfortat9249",
-        "place": 3,
-        "avg": 515.7,
-        "block": 1678647
-      },
-      {
-        "name": "Tit for Two Tats, mailed",
-        "path": "gno.land/r/g192e0psefmgsynpjnrqhxhgy8xsmpul68cgmvhf/titfortwotatsmailed583d",
-        "place": 2,
-        "avg": 524.3,
-        "block": 1678697
-      }
-    ],
-    "filmCutGapSeconds": 8.5
+  "estimate": {
+   "alld": 892834740,
+   "tft": 913842541,
+   "coinflip": 1638892401,
+   "tf2t": 965137865,
+   "grudger": 1236821871,
+   "grudgercount": 2740560237,
+   "gtft": 1038937443,
+   "wsls": 943444064
   }
+ },
+ "enableSeconds": {
+  "min": 32.3,
+  "max": 38.731,
+  "count": 3
+ },
+ "challengers": 23,
+ "sampleOnChain": {
+  "name": "Tit for Two Tats",
+  "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
+  "place": 1,
+  "avg": 527.6,
+  "enterHeight": 1674288,
+  "challengeHeight": 1674289
+ },
+ "testPackages": 59,
+ "openRound": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
+  "round": 1,
+  "programs": 18,
+  "entries": 3,
+  "matches": 171,
+  "startHeight": 1680137,
+  "doneHeight": 1680141,
+  "seed": "e4b0e183e7d6237f",
+  "startGas": 23125533,
+  "stepTxs": 3,
+  "stepGasTotal": 2361844120,
+  "feeGnot": 2.7,
+  "winner": "Stein and Rapoport",
+  "winnerPerMatch": 545.9,
+  "samplePlace": 2,
+  "everyHours": 12
+ },
+ "adena": {
+  "note": "Sign with Adena runs from a real Adena 1.23.1 on Onyx (footage/wallet.mp4 in the film kit)",
+  "runs": [
+   {
+    "name": "Wallet Tit for Tat",
+    "path": "gno.land/r/g192e0psefmgsynpjnrqhxhgy8xsmpul68cgmvhf/wallettitfortat9249",
+    "place": 3,
+    "avg": 515.7,
+    "block": 1678647
+   },
+   {
+    "name": "Tit for Two Tats, mailed",
+    "path": "gno.land/r/g192e0psefmgsynpjnrqhxhgy8xsmpul68cgmvhf/titfortwotatsmailed583d",
+    "place": 2,
+    "avg": 524.3,
+    "block": 1678697
+   }
+  ],
+  "filmCutGapSeconds": 8.5
+ },
+ "e2e": {
+  "what": "One 'Mail it in' from the live web app, filmed for the demo video: the browser clicked at 'clicked'; each later time is when that step showed ok on the page.",
+  "captured_at": "2026-12-06T22:14:42.873Z",
+  "url": "https://hk-gnome-tavern.fly.dev/",
+  "path": "gno.land/r/g1gv8h4u5jlpg7wxynevm26rsf0deakgyrx9detu/titfortwotatsthesamplepr300b",
+  "challengeHeight": 1675427,
+  "place": 1,
+  "avg": 527.525,
+  "secondsFromClick": {
+   "check": 7.1,
+   "fund": 9.1,
+   "deploy": 12.3,
+   "live": 46.5,
+   "enter": 52.7,
+   "play": 56.7,
+   "verdict": 58.3
+  },
+  "total": 58.3,
+  "enableWait": 34.2,
+  "otherRuns": [
+   {
+    "challengeHeight": 1674289,
+    "place": 1
+   },
+   {
+    "challengeHeight": 1675288,
+    "place": 1
+   },
+   {
+    "challengeHeight": 1675302,
+    "place": 2
+   },
+   {
+    "challengeHeight": 1675366,
+    "place": 3
+   }
+  ]
+ },
+ "cheatOnChain": {
+  "what": "The Score Forger strategy (sets every entrant's Score through arena.Entrants()) deployed under its own key, entered, then challenged on Onyx. The Challenge transaction failed in the Gno VM.",
+  "path": "gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger",
+  "deployHeight": 1677689,
+  "enterHeight": 1677699,
+  "failedHeight": 1677700,
+  "failedTx": "o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=",
+  "failedTxHex": "a3f50c77f927fe8d97d420bbd923c2846514eaa6e99310027fc021bf930f56b1",
+  "error": "cannot directly modify readonly tainted object (use a method or crossing function): e<VPBlock(1,0)>.Score",
+  "proof": "https://rpc.onyx.testnets.gno.land/block_results?height=1677700",
+  "explorer": "https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&chainId=onyx-1"
+ },
+ "quote": {
+  "text": "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.",
+  "source": "Robert Axelrod, The Evolution of Cooperation (1984), chapter 2"
+ },
+ "year": 1980,
+ "yearsLate": 46,
+ "field": 16
 }

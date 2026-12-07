@@ -1,0 +1,35 @@
+{
+ "what": "Round 1 of the open round, played on Onyx by the web app's server from the treasury key: Start, then Step until done. Gas from block_results; the fee is charged on gas wanted at 1 ugnot per 1000 gas.",
+ "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
+ "round": 1,
+ "txs": [
+  {
+   "func": "Start",
+   "height": 1680137,
+   "gas": 23125533,
+   "hash": "KXCiINtXOZJrr0e+DmOdnRhpsSYumZyMoQQbYXqlRc4=",
+   "gasWanted": 26594386
+  },
+  {
+   "func": "Step",
+   "height": 1680138,
+   "gas": 787167904,
+   "hash": "ARXSOXboFJUpFloSpZmv2/1RmKx3cE0bPBrORV1W7ys=",
+   "gasWanted": 905243102
+  },
+  {
+   "func": "Step",
+   "height": 1680139,
+   "gas": 718516863,
+   "hash": "I8+lF2t3ZS9TFqB+cVqVLnv4tkgsBPU9hAwX9/zRRKM=",
+   "gasWanted": 826294404
+  },
+  {
+   "func": "Step",
+   "height": 1680141,
+   "gas": 856159353,
+   "hash": "YwfIp/fU4oopWzr/Chq91yxtItPU+gSmq4JH/1Qh2n4=",
+   "gasWanted": 984583268
+  }
+ ]
+}

@@ -1,9 +1,10 @@
 # Arena of Realms
 
-Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980.
+Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980. Every program entered also joins an open round: every 12 hours, when new programs have come in, a second realm plays every entry against every other entry and against the 15 programs of 1980.
 
 - Live app: https://hk-gnome-tavern.fly.dev
 - The arena on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena
+- The open round on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
 ## The sample program nobody mailed in
@@ -35,7 +36,13 @@ The difference is 9.4 points per match, bootstrap 95% interval 8.2 to 10.6. Axel
   - `Challenge(cur realm, path)` plays an entrant against each legend and itself: 80 matches, 16,000 moves, one transaction, seeded from the entrant's path alone.
   - `Simulate(path)` replays the same thing as a free read-only query, so anyone can re-check any result.
   - `Render` draws the standings and a heat map for gnoweb; `BoardJSON`, `EntrantJSON` and `MatrixJSON` feed the web app.
-- **No anti-cheat code.** A strategy runs in its own realm, and the Gno VM refuses its writes to the arena's state. The test strategy `forger` loops over `arena.Entrants()` and sets every score; the transaction fails with `cannot directly modify readonly tainted object`. On Onyx: [Score Forger](https://onyx.testnets.gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger) entered at block 1,677,699 and its Challenge failed at [block 1,677,700](https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&chainId=onyx-1) ([raw block result](https://rpc.onyx.testnets.gno.land/block_results?height=1677700)) (tx `o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=`); `ref/cheat-onchain.json`. `rewriter` (edits its opponent's history) and `crasher` (panics) fail only their own entry.
+- **`gno/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends`**: the same 15 programs as one package, so the open round can make fresh players of them. Each file is its realm's code with the types renamed.
+- **The open round** (`gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second`), after Axelrod's second tournament of 1980:
+  - `Enter(cur realm, s pd.Strategy)` takes a strategy from a realm's crossing call, once per path. It waits for its first round until its arena `Challenge` has succeeded, so a program that cannot be played never holds a round up.
+  - `Start` closes the field (the 15 legends and every waiting entry) and fixes the seed from the block; `Step(max)` plays up to `max` matches per transaction, one 200-move match per pair, each program against itself included. Anyone can call both; the web server calls them from its testnet treasury every 12 hours when new programs are waiting.
+  - `Match(a, b, round)` replays one pair's match with that round's seed as a free read-only query; the page draws it as Figure 6, and a `#vs=` link shares it.
+  - `SetAside(id)` lets the admin key drop an entry from a round that cannot finish (one that runs out of gas); it changes nothing else.
+- **The VM guards the arena's state.** The arena has no code that guards its state against a strategy's writes: a strategy runs in its own realm, and the Gno VM refuses those writes. (The arena does check that every move is C or D, and the web app takes only a function body, with no imports of its own; neither would stop a write.) The test strategy `forger` loops over `arena.Entrants()` and sets every score; the transaction fails with `cannot directly modify readonly tainted object`. On Onyx: [Score Forger](https://onyx.testnets.gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger) entered at block 1,677,699 and its Challenge failed at [block 1,677,700](https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&chainId=onyx-1) ([raw block result](https://rpc.onyx.testnets.gno.land/block_results?height=1677700)) (tx `o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=`); `ref/cheat-onchain.json`. `rewriter` (edits its opponent's history) and `crasher` (panics) fail only their own entry.
 - **The web app** (`app/`, Node, no build step) keeps a testnet key per browser in an encrypted cookie. For each entry it:
   1. type-checks the function and plays it off chain in a sandbox (`tools/dryrun`), so errors point at your line before anything is sent;
   2. funds the guest address from a testnet treasury;
@@ -55,6 +62,7 @@ package mystrategy
 import (
 	"gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd"
 	"gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena"
+	"gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second"
 )
 
 func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {
@@ -66,7 +74,9 @@ func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {
 }
 
 func Enter(cur realm) int {
-	return arena.Enter(cross(cur), pd.Simple("My strategy", move))
+	s := pd.Simple("My strategy", move)
+	second.Enter(cross(cur), s) // the open round; leave this line out to enter only the arena
+	return arena.Enter(cross(cur), s)
 }
 ```
 
@@ -88,8 +98,9 @@ Every number in this README, on the web page and in the video comes from `number
 
 - **Agreement with the Python reference.** The arena's tournament code against Python axelrod 4.14.0 over 30 seeds: Spearman 0.996 on mean scores, 13 of 15 places identical, mean absolute difference 0.813 points per match (largest 3.074). `ref/repro30.json`, `ref/repro30.mjs`.
 - **Tit for Tat places 3rd on chain** (507.7 per match). Stein and Rapoport (6th in 1980) comes 1st with 520.6. The Python library's reproduction does not put Tit for Tat first either; the modern reconstructions of the 1980 programs are all that survives of most of them.
-- **Gas of one Challenge** (the cap is 3 billion). On Onyx: Always Defect 0.82 billion, Tit for Two Tats 0.91 billion. The dry run's chain estimate for the page's templates: Tit for Tat 0.86, Win-Stay Lose-Shift 0.89, Generous Tit for Tat 0.99, a coin flip every move 1.58, and Grudger 2.69, because it recounts the whole history on every move. That cost belongs to the one-function form (`pd.Simple`), which recomputes what it needs from the two histories. A realm that implements `pd.Strategy` itself gets a fresh `pd.Player` for every match and can keep its own counters, at a constant cost per move: the Grudger legend keeps one `grudge` flag instead of recounting. Deploy that form with `gnokey` when a strategy needs more headroom. `ref/gas.json`, `ref/gas.mjs`.
-- **Tests.** `gno test ./p/... ./tests/...` runs 55 test packages: the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, and the cheaters above. The 30-seed comparison with Python is in `gno/repro30`.
+- **Gas of one Challenge** (the cap is 3 billion). On Onyx, entered from the web app: Tit for Two Tats 0.96 billion, Generous Tit for Tat 1.03, Grudger 1.22. The dry run's chain estimate for the page's templates: Always Defect 0.89, Tit for Tat 0.91, Win-Stay Lose-Shift 0.94, Tit for Two Tats 0.97, Generous Tit for Tat 1.04, Grudger 1.24, a coin flip every move 1.64. The functions `defections(h)` and `cooperations(h)` that the page offers keep running counts, so Grudger pays the same per move on move 200 as on move 1; the same Grudger written with `pd.Count`, which recounts the history on every move, needs 2.74 billion. `ref/gas.json`, `ref/gas.mjs`.
+- **The open round.** Round 1 on [the second realm](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second): 18 programs (the 15 of 1980 and 3 entries), 171 matches of 200 moves, blocks 1,680,137 to 1,680,141: `Start` (23 million gas) and 3 `Step` transactions (2.36 billion gas in all), 2.7 testnet GNOT in fees. Stein and Rapoport came 1st with 545.9 per match; the sample program came 2nd. `ref/open-round.json`.
+- **Tests.** `gno test ./p/... ./tests/...` runs 59 test packages: the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, the open round, and the cheaters above. The 30-seed comparison with Python is in `gno/repro30`.
 
 ## Limits
 
@@ -98,11 +109,13 @@ Every number in this README, on the web page and in the video comes from `number
 - Random choices use a seeded generator that is not the 1980 one, so single runs differ from the paper; averages agree with the reference.
 - The AI writer can misread a description: its code can compile, fit the gas cap and still not do what you meant. The page shows its code and its one-line summary; read both before you deploy.
 - A challenge's seed comes from the entrant's realm path, which the entrant chooses. Anyone can dry-run many names off chain and deploy the luckiest one: the seed drives the random choices of the entrant and of the legends that play at random. Figure 4's 30-seed runs show how much one seed can move a place.
+- An open round plays every pair, so its cost grows with the square of the field: 18 programs took 2.7 testnet GNOT. The server pays from its testnet treasury and stops starting rounds when the treasury runs low; anyone can call `Start` and `Step` with their own GNOT.
+- Whoever calls `Start` picks the block, and with it the round's seed.
 - One key can deploy many realms, and nothing stops several keys from colluding. The board shows every entrant's author address; it does not detect collusion.
 
 ## Layout
 
-- `gno/`: the `pd` package, the arena, the legend realms, test strategies and filetests.
+- `gno/`: the `pd` package, the arena, the legend realms, the `legends` package, the open round (`second`), test strategies and filetests.
 - `app/`: the web app (`server.mjs`, `writer.mjs`, `public/`).
 - `tools/`: `wrap.mjs` (one function to a realm), `dryrun` (off-chain check), `deploy.mjs`, `numbers.mjs`.
 - `ref/`: the Python reference runs and the measurements (`repro30.mjs`, `sample30.mjs`, `gas.mjs`; each writes the JSON next to it).

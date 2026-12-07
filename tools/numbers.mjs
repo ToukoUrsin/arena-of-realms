@@ -12,9 +12,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
 const ARENA = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena";
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
-async function qeval(expr) {
+const SECOND = ARENA.replace(/\/arena$/, "/second");
+async function qeval(expr, pkg = ARENA) {
   const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: Buffer.from(ARENA + "." + expr).toString("base64") } }) });
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: Buffer.from(pkg + "." + expr).toString("base64") } }) });
   const rb = (await r.json()).result.response.ResponseBase;
   if (rb.Error) throw new Error(rb.Log);
   const s = Buffer.from(rb.Data, "base64").toString();
@@ -23,6 +24,9 @@ async function qeval(expr) {
 }
 const log = fs.readFileSync(path.join(ROOT, "gno/deploy-log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
 const board = await qeval("BoardJSON()");
+const round1 = await qeval("RoundJSON(1)", SECOND);
+// a test package is a directory under gno/p or gno/tests holding a _test.gno or _filetest.gno file
+const testDirs = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? testDirs(path.join(d, e.name)) : /_(file)?test\.gno$/.test(e.name) ? [d] : []);
 const repro = read("ref/repro30.json");
 const sample = read("ref/sample30.json").stats;
 const e2e = fs.existsSync(path.join(ROOT, "ref/e2e.json")) ? read("ref/e2e.json") : null;
@@ -52,7 +56,13 @@ const n = {
   challengers: board.challengers.length,
   sampleOnChain: (() => { const s = board.challengers.filter((c) => /two tats|sample program/i.test(c.name)).sort((a, b) => a.height - b.height)[0];
     return s ? { name: s.name, path: s.path, place: s.place, avg: r1(s.avg), enterHeight: s.height, challengeHeight: s.challengeHeight } : null; })(),
-  testPackages: fs.readdirSync(path.join(ROOT, "gno/tests")).filter((d) => d !== "setup").length + 1,
+  testPackages: new Set([...testDirs(path.join(ROOT, "gno/p")), ...testDirs(path.join(ROOT, "gno/tests"))]).size,
+  openRound: (() => { const o = read("ref/open-round.json"); const f = [...round1.field].sort((a, b) => a.place - b.place); const steps = o.txs.filter((t) => t.func === "Step");
+    const sample = f.find((m) => /sample program/i.test(m.name));
+    return { realm: SECOND, round: round1.round, programs: f.length, entries: f.filter((m) => m.author).length, matches: round1.total, startHeight: round1.startHeight, doneHeight: round1.doneHeight, seed: round1.seed,
+      startGas: o.txs.find((t) => t.func === "Start").gas, stepTxs: steps.length, stepGasTotal: steps.reduce((s, t) => s + t.gas, 0), feeGnot: Math.round(o.txs.reduce((s, t) => s + t.gasWanted, 0) / 1e8) / 10,
+      winner: f[0].name, winnerPerMatch: r1(f[0].score / f[0].games), samplePlace: sample ? sample.place : null, everyHours: 12 }; })(),
+  adena: read("ref/adena.json"),
   e2e,
   cheatOnChain: fs.existsSync(path.join(ROOT, "ref/cheat-onchain.json")) ? read("ref/cheat-onchain.json") : null,
   quote: { text: "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.", source: "Robert Axelrod, The Evolution of Cooperation (1984), chapter 2" },

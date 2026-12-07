@@ -1,17 +1,21 @@
 {
- "measured": "2026-12-06T21:13:54.901Z",
+ "measured": "2026-12-07T03:13:37.537Z",
  "cap": 3000000000,
  "onyx": {
-  "alld": {
-   "name": "Always Defect",
-   "gas": 823803768,
-   "height": 1673864,
-   "hash": "CIUqJrENd8zzdv3VSw6OgRGlFwW7vGR9zNnVh1QDdys="
-  },
   "tf2t": {
-   "name": "Tit for Two Tats",
-   "gas": 906604946,
-   "height": 1674289
+   "name": "Tit for Two Tats (the sample program)",
+   "gas": 956481936,
+   "height": 1680118
+  },
+  "grudger": {
+   "name": "Grudger",
+   "gas": 1222489583,
+   "height": 1680136
+  },
+  "gtft": {
+   "name": "Generous Tit for Tat",
+   "gas": 1032798581,
+   "height": 1680178
   }
  },
  "dryrun": {
@@ -19,50 +23,57 @@
    "name": "Always Defect",
    "place": 11,
    "avg": 374.05,
-   "gas": 805490544,
-   "chainEstimate": 829655260
+   "gas": 866829845,
+   "chainEstimate": 892834740
   },
   "tft": {
    "name": "Tit for Tat",
    "place": 5,
    "avg": 511.963,
-   "gas": 836439162,
-   "chainEstimate": 861532337
+   "gas": 887225768,
+   "chainEstimate": 913842541
   },
   "coinflip": {
    "name": "Coin flip",
    "place": 16,
    "avg": 336.975,
-   "gas": 1536744620,
-   "chainEstimate": 1582846959
+   "gas": 1591157671,
+   "chainEstimate": 1638892401
   },
   "tf2t": {
    "name": "Tit for Two Tats",
    "place": 2,
    "avg": 523.9,
-   "gas": 888367492,
-   "chainEstimate": 915018517
+   "gas": 937027053,
+   "chainEstimate": 965137865
   },
   "grudger": {
    "name": "Grudger",
    "place": 7,
    "avg": 496.463,
-   "gas": 2607160100,
-   "chainEstimate": 2685374903
+   "gas": 1200797933,
+   "chainEstimate": 1236821871
+  },
+  "grudgercount": {
+   "name": "Grudger with pd.Count",
+   "place": 8,
+   "avg": 495.188,
+   "gas": 2660738094,
+   "chainEstimate": 2740560237
   },
   "gtft": {
    "name": "Generous Tit for Tat",
    "place": 1,
    "avg": 531.863,
-   "gas": 958938648,
-   "chainEstimate": 987706807
+   "gas": 1008677129,
+   "chainEstimate": 1038937443
   },
   "wsls": {
    "name": "Win-Stay Lose-Shift",
    "place": 3,
    "avg": 517.263,
-   "gas": 865511400,
-   "chainEstimate": 891476742
+   "gas": 915965111,
+   "chainEstimate": 943444064
   }
  }
 }
