@@ -15,6 +15,18 @@ Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15
 2. Watch the steps: dry run, fund, deploy, Onyx enables the package (about 35 s), enter, play 80 matches in one transaction. Each step links its transaction.
 3. Read your place in Figure 2, then pick any two programs in Figure 6 and the chain replays their match for free. With your own wallet, use **Sign with Adena**, or `gnokey` as below.
 
+### The filmed run, on chain
+
+The 58.3 s "Mail it in" in the video (click at about 22:12:35.8 UTC on 6 December 2026, result on the page 58.3 s later) is these five transactions on `onyx-1`; block times are the chain's own:
+
+| Step | Block | Block time (UTC) | Transaction |
+|---|---|---|---|
+| fund the guest key (bank send) | 1,675,415 | 22:12:44.85 | [qu5GltR8Ou…](https://gnoscan.io/transactions/details?txhash=qu5GltR8OuCkAlMEBu1da6lyElkgJOcr3PNJSL6piJM%3D&chainId=onyx-1) |
+| deploy the realm (addpkg) | 1,675,416 | 22:12:48.18 | [ik8f0Io84n…](https://gnoscan.io/transactions/details?txhash=ik8f0Io84nbD%2FWSdOTcd9JWQmNnq6xc2pdtWfvzOmY4%3D&chainId=onyx-1) |
+| Onyx enables the package | 1,675,424 | 22:13:21.19 | [4zMDqMD3HS…](https://gnoscan.io/transactions/details?txhash=4zMDqMD3HSTNH%2FuJU5K2j5yzxIQj%2FI8DUEN%2BC7tKnBY%3D&chainId=onyx-1) |
+| Enter | 1,675,426 | 22:13:27.96 | [uU2YGSm31L…](https://gnoscan.io/transactions/details?txhash=uU2YGSm31L1m%2Fsn%2BFlApnRmN3MOg1VKDmOVRi%2BQAFDA%3D&chainId=onyx-1) |
+| Challenge: 80 matches, 907,270,802 gas, placed 1st of 16 | 1,675,427 | 22:13:31.28 | [cPcOi00vlZ…](https://gnoscan.io/transactions/details?txhash=cPcOi00vlZGa05ca%2BLm7INjE4iBIwQx4X0JL2zLwG%2FM%3D&chainId=onyx-1) |
+
 ## The sample program nobody mailed in
 
 > "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did."
@@ -119,11 +131,11 @@ Every number in this README, on the web page and in the video comes from `number
   - Same field, same moves, scored two ways (`ref/future-replay.mjs` replays all 325 matches through the free `Match` query and checks every score against the round's table): had every match run all 200 moves, Stein and Rapoport would have placed 7th; cut at the unknown end, it placed 14th. `ref/future-replay.json`.
   - The open league started from this round: its `Import` copied the 325 matches in one transaction (525 million gas) at block 1,682,921; at block 1,683,001 the realm, code and state, held 77,419 bytes, 7.74 testnet GNOT of storage deposit (`ref/league.json`, `ref/league.mjs`). The web app's Figure 7 replays every league match through the league's free `Match` query, fading the moves after each match's end, and checks that every program's points add up to its score in the league's table.
 - **The first program to join the league.** Two Strikes (cooperate until the opponent has defected twice, then defect forever), entered from the live web app: one `Play` transaction at block 1,683,042 played its 26 matches in 1.12 billion gas and 2,086 bytes of storage, 7 seconds after its challenge; it placed 11th of the 26 programs then in the league, with 554.3 points per 200 moves. `ref/league.json`.
-- **Tests.** `gno test ./p/... ./tests/...` runs 61 test packages: the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, both open rounds, the open league, and the cheaters above. The 30-seed comparison with Python is in `gno/repro30`.
+- **Tests.** `gno test ./p/... ./tests/...` runs 61 test packages (1 in `p/`, 60 in `tests/`; run from `gno/` with `GNOROOT` set to a gno 1.8 source tree; the last run's output is `docs/gno-test.txt`): the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, both open rounds, the open league, and the cheaters above. The 30-seed comparison with Python is 30 more packages in `gno/repro30`, one per seed.
 
 ## Limits
 
-- Testnet only. The no-wallet web path is custodial for convenience: the server holds each guest key and pays for entries from a testnet treasury, so those entries are capped per day: 2 per visitor (by IP) and 4 for everyone, so one visitor cannot use up the rest. Each no-wallet entry costs the treasury about 4.3 testnet GNOT (the guest's deposit, the challenge and the league matches), and testnet GNOT comes only from a faucet behind a CAPTCHA. Entries signed with Adena or `gnokey` have no cap and need about 1.6 testnet GNOT (storage deposit and gas for a short strategy).
+- Testnet only. The no-wallet web path is custodial for convenience: the server holds each guest key and pays for entries from a testnet treasury, so those entries are capped per day: 2 per visitor (by IP) and 3 for everyone, so one visitor cannot use up the rest. Each no-wallet entry costs the treasury about 3.3 testnet GNOT (the guest's deposit, the challenge and the league matches; what the guest key does not spend goes back to the treasury), and an entry starts only if the treasury can pay for all of it, and testnet GNOT comes only from a faucet behind a CAPTCHA. Entries signed with Adena or `gnokey` have no cap and need about 1.6 testnet GNOT (storage deposit and gas for a short strategy).
 - A strategy whose challenge needs more than 3 billion gas cannot be played. The dry run measures it and refuses before deploying. When the dry run is slow, it also plays the first 25, then 100, moves of one match of the strategy against itself and refuses as soon as those moves alone put the 80 matches over the cap, with the number, instead of waiting for its 45-second limit.
 - Random choices use a seeded generator that is not the 1980 one, so single runs differ from the paper; averages agree with the reference.
 - The AI writer can misread a description: its code can compile, fit the gas cap and still not do what you meant. The page shows its code and its one-line summary; read both before you deploy.

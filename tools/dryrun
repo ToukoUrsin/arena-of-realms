@@ -333,7 +333,10 @@ function hint(msg) {
   }
   if (/found 'import'|expected statement, found import|import/.test(msg) && /expected|found/.test(msg)) return msg + "\nthe body cannot import packages: pd and arena are already in scope, and r is your random generator (no time, no math/rand).";
   if (/undefined: rand\b/.test(msg)) return msg + "\nthe body cannot import math/rand: use r, the player's own seeded generator, as r.Float64() or r.IntN(n).";
+  if (/expected boolean expression, found assignment/.test(msg)) return msg.replace(/\s*\(missing parentheses around composite literal\?\)/, "") + "\n= assigns a value; to compare two values in an if, use ==, as in if theirs[len(theirs)-1] == D {.";
   if (/division by zero|divide by zero/i.test(msg)) return msg + "\non the first move len(mine) and len(theirs) are 0: check before dividing by them.";
+  const negs = /(?:invalid slice index|index out of (?:range|bounds)[: \[]*)\s*(-\d+)/.exec(msg);
+  if (negs) return msg + "\nindex " + negs[1] + " is before the start of the history: early in a match there are fewer moves than your window needs, so check len(theirs) >= k before reading theirs[len(theirs)-k] or slicing theirs[len(theirs)-k:].";
   if (/index out of (bounds|range)/.test(msg)) {
     const ix = /index out of (?:range|bounds)[: \[]*(-?\d+)\]?(?:,? with length |\s*\(len=)(\d+)/.exec(msg);
     if (ix && +ix[2] === 0) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";

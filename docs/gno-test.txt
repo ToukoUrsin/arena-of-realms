@@ -1,0 +1,66 @@
+?       ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends 	[no test files]
+?       ./tests/sa 	[no test files]
+?       ./tests/sb 	[no test files]
+?       ./tests/setup 	[no test files]
+ok      ./tests/zc1_history_duel 	14.42s
+ok      ./tests/zg_02_nydegger 	14.54s
+ok      ./tests/zc9_simple_rewriter 	15.48s
+ok      ./tests/zc3_panic_duel 	15.78s
+ok      ./tests/ze1_enter_twice 	15.87s
+ok      ./tests/zg_03_grofman 	15.96s
+ok      ./tests/zg_11_joss 	15.96s
+ok      ./tests/zs3_user_enter 	16.15s
+ok      ./tests/ze4_entry_fields 	16.19s
+ok      ./tests/zg_07_davis 	16.28s
+ok      ./tests/zg_04_shubik 	16.47s
+ok      ./tests/z0_baseline 	16.85s
+ok      ./tests/zc7_score_challenge 	17.10s
+ok      ./tests/zc2_score_duel 	17.25s
+ok      ./tests/ze7_not_entered 	17.36s
+ok      ./tests/zs_step40 	17.46s
+ok      ./tests/ze5_legend_cannot_challenge 	17.59s
+ok      ./tests/zch0_base 	17.68s
+ok      ./tests/zg_01_tidemanchieruzzi 	17.73s
+ok      ./tests/ze3_nonadmin_start 	17.82s
+ok      ./tests/zc5_user_enter 	17.85s
+ok      ./tests/zg_06_grudger 	17.90s
+ok      ./tests/zg_00_tft 	17.96s
+ok      ./tests/zc8_panic_challenge 	17.95s
+ok      ./tests/ze2_nonadmin_setlegends 	18.03s
+ok      ./tests/zg_10_feld 	18.08s
+ok      ./tests/ze6_legends_before_enter 	18.15s
+ok      ./tests/zg_12_tullock 	18.13s
+ok      ./tests/zc6_history_challenge 	18.18s
+ok      ./tests/zs_start 	18.12s
+ok      ./tests/zg_09_downing 	18.15s
+ok      ./tests/zc9_simple_crasher 	18.20s
+ok      ./tests/zg_13_anonymous 	18.17s
+ok      ./tests/zc9_simple_forger 	18.20s
+ok      ./tests/zg_08_graaskamp 	18.15s
+ok      ./tests/zg_05_steinrapoport 	18.18s
+ok      ./tests/zg_14_random 	18.20s
+ok      ./tests/zs4_unchallenged_waits 	18.24s
+ok      ./tests/zch_coinflip 	18.84s
+ok      ./tests/z1r1_onerep 	19.05s
+ok      ./tests/zch_alld 	19.23s
+ok      ./tests/zch_copycat 	19.50s
+ok      ./tests/zc4_cheaters_do_not_block_classic 	20.09s
+ok      ./tests/zs_step120 	21.60s
+ok      ./tests/zch_anonclone 	22.19s
+ok      ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd 	23.01s
+ok      ./tests/zs2_no_new 	23.01s
+ok      ./tests/zs1_round 	24.20s
+ok      ./tests/zs6_league 	26.61s
+ok      ./tests/zseed8 	29.80s
+ok      ./tests/zseed7 	30.09s
+ok      ./tests/zseed2 	30.11s
+ok      ./tests/zseed5 	30.23s
+ok      ./tests/zseed3 	30.69s
+ok      ./tests/zs5_future 	30.84s
+ok      ./tests/zseed6 	31.28s
+ok      ./tests/zseed4 	31.35s
+ok      ./tests/zseed1 	31.48s
+ok      ./tests/z1_tournament 	31.48s
+ok      ./tests/zfull 	39.87s
+ok      ./tests/zch_scanner 	46.39s
+61 packages ok, 2026-12-07, gno 1.8.1, GNOROOT=gno v1.8.1 source tree

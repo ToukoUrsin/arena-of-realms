@@ -61,7 +61,7 @@ function useTemplate(i) {
 }
 TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => useTemplate(i)); $("templates").append(b); });
 const saved = (() => { try { return localStorage.getItem("arena:code"); } catch { return null; } })();
-if (saved && saved.trim()) { code.value = saved; nameIn.value = localStorage.getItem("arena:name") || ""; lines(); const k = TEMPLATES.findIndex(([, b]) => b === saved); if (k >= 0) for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
+if (saved && saved.trim()) { code.value = saved; nameIn.value = localStorage.getItem("arena:name") || ""; lines(); const k = TEMPLATES.findIndex(([, b]) => b === saved); nameIn.placeholder = k >= 0 ? TEMPLATES[k][0] : "My strategy"; if (k >= 0) for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
 else useTemplate(0);
 let BUSY = false, SHOWN = null;
 function note(msg) { const el = $("moves-note"); if (!el) return; el.textContent = msg; el.hidden = false; el.scrollIntoView({ block: "center" }); }

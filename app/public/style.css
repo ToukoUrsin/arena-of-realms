@@ -180,7 +180,11 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
   .standings th, .standings td { padding-left: 6px; padding-right: 6px; }
   .standings .place { width: 2em; }
   .coupon .code { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .coupon { padding: 14px 12px; }
+  .coupon { padding: 14px 12px; display: flex; flex-direction: column; }
+  .coupon #mail { order: 2; align-self: flex-start; }
+  .coupon .coupon-status { order: 3; margin: 8px 0 12px; }
+  .coupon .code { order: 4; margin: 0; }
+  .hero .coupon { order: -1; }
   .standings th.num { white-space: normal; }
   .foot .addr { overflow-wrap: anywhere; }
   .editor { font-size: 0.78rem; }

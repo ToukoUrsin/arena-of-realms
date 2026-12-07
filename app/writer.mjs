@@ -61,7 +61,30 @@ if mine[len(mine)-1] == theirs[len(theirs)-1] {
 	return C
 }
 return D
- Grudger or Friedman: cooperate until they defect once, then defect forever. Tit for Two Tats: defect only after two defections in a row. Joss: Tit for Tat that defects 10% of the time instead of cooperating. Tester: defect on move 1; if they defect back, apologise with C and play Tit for Tat; otherwise alternate C and D from move 3. State with a cap or floor (a trust level clamped from 0 to 10, a score that cannot go below zero) is rebuilt by walking back to the last point where it must sit at its cap or floor (for example ten C in a row pin trust at 10) and replaying forward from there, never by applying the clamp once to a match total. If your code approximates any rule, "differs" must say what the program then does differently, in concrete moves (for example "after 40 cooperations it forgives up to 16 defections in a row instead of 10"). If you cannot do every part of a named strategy within the rules, say which part in "differs"; never return a plain Always Cooperate or Always Defect for a named strategy that is not one.
+ Grudger or Friedman: cooperate until they defect once, then defect forever. Tit for Two Tats: defect only after two defections in a row. Joss: Tit for Tat that defects 10% of the time instead of cooperating. Tester (David Gladstein, 1980 second tournament, as in the Axelrod library): defect on move 1; the first time the opponent has defected (on any move, move 1 included), cooperate once as an apology and play Tit for Tat from then on; if they have never defected, cooperate on moves 2 and 3, then alternate D and C. Its tested body, to use as it is:
+// Tester: defect first; once they defect, apologise with C, then play Tit for Tat; else alternate.
+n := len(theirs)
+if n == 0 {
+	return D
+}
+if defections(theirs) > 0 {
+	for k := 0; k < n; k++ {
+		if theirs[k] == D {
+			if n == k+1 {
+				return C
+			}
+			return theirs[n-1]
+		}
+	}
+}
+if n <= 2 {
+	return C
+}
+if mine[n-1] == C {
+	return D
+}
+return C
+State with a cap or floor (a trust level clamped from 0 to 10, a score that cannot go below zero) is rebuilt by walking back to the last point where it must sit at its cap or floor (for example ten C in a row pin trust at 10) and replaying forward from there, never by applying the clamp once to a match total. If your code approximates any rule, "differs" must say what the program then does differently, in concrete moves (for example "after 40 cooperations it forgives up to 16 defections in a row instead of 10"). If you cannot do every part of a named strategy within the rules, say which part in "differs"; never return a plain Always Cooperate or Always Defect for a named strategy that is not one.
 Rules: the body is at most 6000 bytes; keep it short and readable; use tabs; no recursion; no goroutines; loops only over the histories. State must be recomputed from mine and theirs each call (there are no globals). Start with one comment line saying in plain words what the program does. A rule that reacts to a pattern (for example "two defections in a row") must fire again every time the pattern occurs, including right after a punishment ends: do not make it fire only at the start of a run (no checks like theirs[n-3] != D). Before you answer, trace the first ten rounds of your code against an opponent who always cooperates and one who always defects, and check it does exactly what was asked, including every number in the request (probabilities, counts, round numbers).
 
 Reply with one JSON object and nothing else:
