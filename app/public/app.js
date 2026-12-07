@@ -384,7 +384,7 @@ async function refresh() {
     $("foot").innerHTML = `Arena of Realms, by Touko Ursin, for the Gnome Tavern hackathon. Chain ${esc(CFG.chain || "onyx-1")}, arena <span class="addr">${esc(CFG.pkg || "")}</span>. MIT licence.`;
     renderCross(await api("/api/matrix"));
     api("/api/seeds").then(renderSeeds).catch(() => { $("fig-seeds").hidden = true; });
-    loadRound();
+    loadRound().then(loadWall);
     const pending = (() => { try { return JSON.parse(localStorage.getItem("arena:job") || "null"); } catch { return null; } })();
     if (pending && Date.now() - pending.t < 30 * 60_000) {
       BUSY = true; $("go").disabled = true; $("mail").disabled = true; $("dry").disabled = true; $("go").textContent = "Playing…";
@@ -442,6 +442,74 @@ async function loadRound() {
   $("h2h-a").value = a; $("h2h-b").value = b;
   if (vs) { await playH2H(); $("fig-h2h").scrollIntoView({ block: "start" }); }
 }
+// ---------- the wall: every match of the round, all at once ----------
+let WALL = null, wallT = 0, wallRaf = 0;
+const WALL_COLS = () => (innerWidth < 700 ? 1 : 3);
+function wallGeom() {
+  const c = $("wall-c"), w = c.parentElement.clientWidth, cols = WALL_COLS(), gap = 14;
+  const colW = (w - gap * (cols - 1)) / cols, rowH = 9, rows = Math.ceil(WALL.matches.length / cols);
+  return { c, w, cols, gap, colW, rowH, rows, h: rows * rowH };
+}
+function drawWall(upto) {
+  if (!WALL) return;
+  const g = wallGeom(), dpr = devicePixelRatio || 1, c = g.c;
+  if (c.width !== Math.round(g.w * dpr) || c.height !== Math.round(g.h * dpr)) { c.width = Math.round(g.w * dpr); c.height = Math.round(g.h * dpr); c.style.height = g.h + "px"; }
+  const x = c.getContext("2d"), cs = getComputedStyle(document.documentElement);
+  const col = { C: cs.getPropertyValue("--coop").trim() || "#2b5d9a", D: cs.getPropertyValue("--defect").trim() || "#c0392b" };
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, g.w, g.h);
+  const cw = g.colW / 200;
+  WALL.matches.forEach((m, i) => {
+    const cx = (i % g.cols) * (g.colW + g.gap), cy = Math.floor(i / g.cols) * g.rowH;
+    for (const [row, mv] of [[0, m.am], [1, m.bm]]) {
+      let run = "", start = 0;
+      const n = Math.min(upto, mv.length);
+      for (let k = 0; k <= n; k++) {
+        const ch = k < n ? mv[k] : "";
+        if (ch !== run) { if (run) { x.fillStyle = col[run]; x.fillRect(cx + start * cw, cy + row * 3.5, (k - start) * cw, 3); } run = ch; start = k; }
+      }
+    }
+  });
+}
+function playWall() {
+  cancelAnimationFrame(wallRaf);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { drawWall(200); return; }
+  const t0 = performance.now(), dur = 4000;
+  const tick = (t) => { const k = Math.min(200, Math.ceil(((t - t0) / dur) * 200)); drawWall(k); if (k < 200) wallRaf = requestAnimationFrame(tick); };
+  wallRaf = requestAnimationFrame(tick);
+}
+async function loadWall() {
+  try { WALL = await api("/api/wall"); } catch { return; }
+  if (!WALL || !WALL.matches?.length) return;
+  $("fig-wall").hidden = false;
+  const moves = WALL.matches.length * 200;
+  $("wall-cap").innerHTML = `All ${fmt(WALL.matches.length)} matches of round ${WALL.round}, played at once: ${fmt(moves)} moves for each side. Each strip is one match, the first program on top, ${'<span style="color:var(--coop)">blue</span>'} to cooperate and ${'<span style="color:var(--defect)">red</span>'} to defect, best-placed programs first. Each one was replayed with the round's seed in a free read-only query (${"<code>Match</code>"})${WALL.agrees ? ", and every program's points add up to its score in Figure 5" : ""}. Point at a strip to see who played; click it to replay that match below.`;
+  drawWall(0);
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); playWall(); $("wall-replay").hidden = false; } }, { threshold: 0.35 });
+  io.observe($("wall-c"));
+}
+function wallHit(ev) {
+  if (!WALL) return null;
+  const g = wallGeom(), r = g.c.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+  const col = Math.floor(px / (g.colW + g.gap)), row = Math.floor(py / g.rowH);
+  if (col < 0 || col >= g.cols || px - col * (g.colW + g.gap) > g.colW) return null;
+  return WALL.matches[row * g.cols + col] || null;
+}
+$("wall-c").addEventListener("mousemove", (ev) => {
+  const m = wallHit(ev), tip = $("wall-tip");
+  if (!m) { tip.hidden = true; return; }
+  tip.hidden = false; tip.textContent = `${fieldName(m.a)} ${m.as} · ${fieldName(m.b)} ${m.bs}`;
+  const r = $("wall").getBoundingClientRect(); tip.style.left = Math.min(ev.clientX - r.left + 12, r.width - 260) + "px"; tip.style.top = (ev.clientY - r.top + 14) + "px";
+});
+$("wall-c").addEventListener("mouseleave", () => { $("wall-tip").hidden = true; });
+$("wall-c").addEventListener("click", (ev) => {
+  const m = wallHit(ev); if (!m) return;
+  $("h2h-a").value = m.a; $("h2h-b").value = m.b;
+  playH2H().then(() => $("fig-h2h").scrollIntoView({ behavior: "smooth", block: "start" }));
+});
+$("wall-replay").addEventListener("click", playWall);
+addEventListener("resize", () => { if (WALL) drawWall(200); });
+
 // the opponent a "play it" link picks: the winner of the latest round, or the runner-up when it is the winner
 function rival(id) {
   const ranked = ROUND && ROUND.field ? [...ROUND.field].filter((f) => f.place).sort((x, y) => x.place - y.place).map((f) => f.id) : [];

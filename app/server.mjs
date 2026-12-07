@@ -63,6 +63,32 @@ async function cached(key, ms, fn) {
 }
 const bust = () => cache.clear();
 
+// The wall: all matches of one finished round, each replayed with the round's seed by the second realm's
+// read-only Match query, then checked against the round's own table (the sums must agree).
+const walls = new Map();
+async function buildWall(n) {
+  const rd = await qjson2("RoundJSON(" + n + ")");
+  if (!rd || !rd.done) throw Object.assign(new Error("round " + n + " is not finished"), { code: 404 });
+  const ids = rd.field.filter((f) => !f.out).map((f) => f.id);
+  const pairs = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+  const out = new Array(pairs.length);
+  let k = 0;
+  const one = async (a, b) => qjson2("Match(" + JSON.stringify(a) + "," + JSON.stringify(b) + "," + n + ")");
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (k < pairs.length) {
+      const i = k++, [a, b] = pairs[i];
+      const m = await one(a, b).catch(() => one(a, b));
+      out[i] = { a, b, as: m.aScore, bs: m.bScore, am: m.aMoves, bm: m.bMoves };
+    }
+  }));
+  const sum = new Map();
+  for (const m of out) { sum.set(m.a, (sum.get(m.a) || 0) + m.as); if (m.b !== m.a) sum.set(m.b, (sum.get(m.b) || 0) + m.bs); }
+  const agrees = rd.field.filter((f) => !f.out).every((f) => sum.get(f.id) === f.score);
+  return { round: n, seed: rd.seed, startHeight: rd.startHeight, doneHeight: rd.doneHeight, agrees,
+    field: rd.field.filter((f) => !f.out).map((f) => ({ id: f.id, name: f.name, place: f.place, score: f.score })), matches: out };
+}
+
 // Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . , ( ) & / and dashes.
 // Same rule for the dry run and the on-chain entry; the message names the first bad character.
 function cleanName(raw) {
@@ -299,6 +325,14 @@ async function roundTick() {
   } finally { roundState.busy = false; roundState.playing = false; }
 }
 if (TREASURY && process.env.ROUNDS !== "off") { setTimeout(roundTick, 30_000); setInterval(roundTick, 10 * 60_000); }
+// build the latest finished round's wall ahead of the first visitor
+function warmWall() {
+  qjson2("RoundJSON(0)").then((cur) => {
+    const n = cur && cur.done ? cur.round : (cur?.round || 1) - 1;
+    if (n >= 1 && !walls.has(n)) { const p = buildWall(n); walls.set(n, p); p.catch(() => walls.delete(n)); }
+  }).catch(() => {});
+}
+setTimeout(warmWall, 5_000); setInterval(warmWall, 10 * 60_000);
 
 // ---------- http ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon", ".woff2": "font/woff2" };
@@ -404,6 +438,15 @@ const handlers = {
     if (round && round.done) next = (await blockTime(round.startHeight).catch(() => 0)) + ROUND_EVERY_H * 3600_000;
     return { pkg: SECOND, round, field, waiting, everyHours: ROUND_EVERY_H, next, playing: !!roundState.playing };
   }); },
+  // every match of a finished round, replayed by free read-only queries (built once: a finished round never changes)
+  "GET /api/wall": async (req, res, url) => {
+    let n = +(url.searchParams.get("round") || 0);
+    if (!Number.isInteger(n) || n < 0 || n > 100000) throw bad("bad round");
+    if (!n) { const cur = await cached("round0", 30_000, () => qjson2("RoundJSON(0)")); n = cur && cur.done ? cur.round : (cur?.round || 1) - 1; }
+    if (n < 1) throw Object.assign(new Error("no round has been played yet"), { code: 404 });
+    if (!walls.has(n)) { const p = buildWall(n); walls.set(n, p); p.catch(() => walls.delete(n)); }
+    return walls.get(n);
+  },
   // one match between any two programs of the open field: a free read-only query
   "GET /api/match": async (req, res, url) => {
     const a = url.searchParams.get("a") || "", b = url.searchParams.get("b") || "", n = +(url.searchParams.get("round") || 0);

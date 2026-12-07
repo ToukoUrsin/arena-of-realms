@@ -211,3 +211,8 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 .h2h button:disabled { opacity: 0.6; }
 #h2h-out:not([hidden]) { display: grid; }
 #h2h-out[hidden] { display: none; }
+
+/* Figure 7: every match of the round */
+.wall { position: relative; margin: 6px 0 4px; }
+.wall canvas { display: block; width: 100%; cursor: pointer; }
+.walltip { position: absolute; z-index: 2; pointer-events: none; white-space: nowrap; background: var(--ink); color: var(--paper); font: 500 12px/1.4 var(--mono, ui-monospace, monospace); padding: 3px 7px; border-radius: 2px; }

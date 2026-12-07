@@ -83,6 +83,7 @@
   "programs": 18,
   "entries": 3,
   "matches": 171,
+  "movesPerSide": 34200,
   "startHeight": 1680137,
   "doneHeight": 1680141,
   "seed": "e4b0e183e7d6237f",

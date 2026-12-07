@@ -59,7 +59,7 @@ const n = {
   testPackages: new Set([...testDirs(path.join(ROOT, "gno/p")), ...testDirs(path.join(ROOT, "gno/tests"))]).size,
   openRound: (() => { const o = read("ref/open-round.json"); const f = [...round1.field].sort((a, b) => a.place - b.place); const steps = o.txs.filter((t) => t.func === "Step");
     const sample = f.find((m) => /sample program/i.test(m.name));
-    return { realm: SECOND, round: round1.round, programs: f.length, entries: f.filter((m) => m.author).length, matches: round1.total, startHeight: round1.startHeight, doneHeight: round1.doneHeight, seed: round1.seed,
+    return { realm: SECOND, round: round1.round, programs: f.length, entries: f.filter((m) => m.author).length, matches: round1.total, movesPerSide: round1.total * 200, startHeight: round1.startHeight, doneHeight: round1.doneHeight, seed: round1.seed,
       startGas: o.txs.find((t) => t.func === "Start").gas, stepTxs: steps.length, stepGasTotal: steps.reduce((s, t) => s + t.gas, 0), feeGnot: Math.round(o.txs.reduce((s, t) => s + t.gasWanted, 0) / 1e8) / 10,
       winner: f[0].name, winnerPerMatch: r1(f[0].score / f[0].games), samplePlace: sample ? sample.place : null, everyHours: 12 }; })(),
   adena: read("ref/adena.json"),

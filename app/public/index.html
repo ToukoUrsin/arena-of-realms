@@ -104,6 +104,10 @@
       <div class="tablewrap"><table class="standings" id="round-table"><caption class="sr">Open round standings</caption></table></div>
       <figcaption><b>Figure 5.</b> <span id="round-cap">The latest open round, best first.</span></figcaption>
     </figure>
+    <figure class="fig" id="fig-wall" hidden>
+      <div class="wall" id="wall"><canvas id="wall-c" role="img" aria-label="Every match of the round as two rows of cells, blue to cooperate and red to defect"></canvas><span class="walltip" id="wall-tip" hidden></span></div>
+      <figcaption><b>Figure 7.</b> <span id="wall-cap">Every match of the latest round.</span> <button type="button" class="linkbtn" id="wall-replay" hidden>Play them again</button></figcaption>
+    </figure>
     <figure class="fig" id="fig-h2h">
       <form class="h2h" id="h2h">
         <label for="h2h-a">Play</label> <select id="h2h-a"></select>
@@ -129,6 +133,6 @@
 
   <footer class="foot" id="foot"></footer>
 </main>
-<script src="app.js?v=17" type="module"></script>
+<script src="app.js?v=18" type="module"></script>
 </body>
 </html>
