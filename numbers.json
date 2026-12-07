@@ -65,7 +65,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 11,
+ "challengers": 12,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -122,7 +122,8 @@
   "failedTx": "o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=",
   "failedTxHex": "a3f50c77f927fe8d97d420bbd923c2846514eaa6e99310027fc021bf930f56b1",
   "error": "cannot directly modify readonly tainted object (use a method or crossing function): e<VPBlock(1,0)>.Score",
-  "proof": "https://rpc.onyx.testnets.gno.land/block_results?height=1677700"
+  "proof": "https://rpc.onyx.testnets.gno.land/block_results?height=1677700",
+  "explorer": "https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&chainId=onyx-1"
  },
  "quote": {
   "text": "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.",
