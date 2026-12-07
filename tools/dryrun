@@ -40,6 +40,7 @@ const JSON_OUT = !!opt.json;
 function finish(res) {
   if (finish.done) return;
   finish.done = true;
+  for (const p of CHILDREN) { try { p.kill("SIGKILL"); } catch {} }
   res.ms = Date.now() - t0;
   if (JSON_OUT) process.stdout.write(JSON.stringify(res) + "\n");
   else if (res.ok) {
@@ -53,6 +54,7 @@ function finish(res) {
 
 let tmp = null;
 let w;
+const CHILDREN = new Set();
 let BODY_LINES = 0;
 process.on("exit", () => { if (!opt.keep && tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
 process.on("uncaughtException", (e) => finish({ ok: false, stage: "internal", error: String(e && e.stack || e).slice(0, 1500) }));
@@ -160,6 +162,19 @@ filetest("challenge", `	println(arena.Challenge(cross(cur), ${P}))
 filetest("entrant", `	arena.Challenge(cross(cur), ${P})
 	println(arena.EntrantJSON(${P}))
 `);
+// The probe, for a strategy whose dry run is slow: the first L moves of one match of the
+// strategy against itself, next to the same setup with a 0-move match. A Challenge plays
+// 85 match sides (75 matches against legends, 5 against itself), each starting with the
+// same L moves, so 85 times the probe's gas per side is a floor for the Challenge's gas.
+// When the full dry run has not finished after PROBE_AFTER_MS, probes of 25 and then 100
+// moves run beside it and stop it early once that floor is over the cap, so a strategy
+// that reads the whole history on every move is refused with a number, not a time limit.
+const PROBE_LENS = [25, 100], SIDES = 85;
+const PROBE_AFTER_MS = Number(process.env.DRYRUN_PROBE_AFTER_MS || 10_000);
+filetest("probe0", `	println(arena.Duel(cross(cur), ${P}, ${P}, 0))
+`);
+for (const L of PROBE_LENS) filetest("probe" + L, `	println(arena.Duel(cross(cur), ${P}, ${P}, ${L}))
+`);
 
 // ---- running gno, sandboxed
 const GNOROOT = process.env.GNOROOT || "";
@@ -196,6 +211,8 @@ function run(args, timeoutMs) {
       full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", ws, GNO, ...args];
     }
     const p = spawn(cmd, full, { cwd: ws, env, stdio: ["ignore", "pipe", "pipe"] });
+    CHILDREN.add(p);
+    p.on("close", () => CHILDREN.delete(p));
     let out = "", timedOut = false;
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
@@ -247,7 +264,23 @@ if (lint.code !== 0) {
   finish({ ok: false, stage: lint.timedOut ? "timeout" : "compile", path: w.path, line: firstLine(lint.out),
     error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
 }
-const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
+const testRun = run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
+async function probe() {
+  const g = (n) => { try { const m = /\/\/ Gas:\n\/\/ (\d+)/.exec(fs.readFileSync(path.join(ws, "dry", n, "filetests", n + "_filetest.gno"), "utf8")); return m ? Number(m[1]) : null; } catch { return null; } };
+  for (const L of PROBE_LENS) {
+    if (finish.done || left() < 3000) return;
+    const p = await run(["test", "-update-golden-tests", "./dry/probe0", "./dry/probe" + L], left() - 1000);
+    if (finish.done || p.code !== 0 || p.timedOut || p.memOut) return;
+    const g0 = g("probe0"), g1 = g("probe" + L);
+    if (g0 == null || g1 == null || g1 <= g0) return;
+    const side = (g1 - g0) / 2, floor = Math.round(side * SIDES * CHAIN_OVERHEAD);
+    if (floor > GAS_CAP) return finish({ ok: false, stage: "overgas", path: w.path, gas: { floor, cap: GAS_CAP, fits: false, probeMoves: L, probeSide: Math.round(side) },
+      error: "the first " + L + " moves of one match used " + (side >= 1e9 ? (side / 1e9).toFixed(1) + " billion" : (side / 1e6).toFixed(0) + " million") + " gas for each side, so the 80 matches of a Challenge would need at least " + (floor / 1e9).toFixed(1) + " billion, over the 3 billion a transaction may use. The strategy reads too much of the history on every move: look only at the last few moves, or keep a running count with defections(theirs)." });
+  }
+}
+const probeTimer = setTimeout(probe, PROBE_AFTER_MS);
+const test = await testRun;
+clearTimeout(probeTimer);
 if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 // hints for the two crashes people hit most
 function hint(msg) {
