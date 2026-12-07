@@ -1,6 +1,6 @@
 # Arena of Realms
 
-Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980. Every program entered also joins an open round: every 12 hours, when new programs have come in, a second realm plays every entry against every other entry and against the 15 programs of 1980.
+Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980. Every program entered since block 1,680,065, when the open round began, also joins it: every 12 hours, when new programs have come in, a second realm plays every entry against every other entry and against the 15 programs of 1980.
 
 - Live app: https://hk-gnome-tavern.fly.dev
 - The arena on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena
@@ -47,7 +47,7 @@ The difference is 9.4 points per match, bootstrap 95% interval 8.2 to 10.6. Axel
   1. type-checks the function and plays it off chain in a sandbox (`tools/dryrun`), so errors point at your line before anything is sent;
   2. funds the guest address from a testnet treasury;
   3. deploys `gno.land/r/<guest address>/<name>` with `addpkg`;
-  4. waits for Onyx to enable the new package (it holds new code back; measured 32 to 39 seconds);
+  4. waits for Onyx to enable the new package (it holds new code back; usually 30 to 45 seconds);
   5. calls the realm's `Enter`, then the arena's `Challenge`, and shows the moves.
 - **Sign with Adena** (the same page, your own wallet): the server only wraps your function and dry-runs it under your wallet's address and the exact path it will deploy to, so the dry-run place is the on-chain place. Adena then signs the `addpkg`, and one transaction with `Enter` and `Challenge`; the server sends nothing and holds no key. If Adena is on another network, the page asks it to switch to Onyx. Tested end to end on Onyx with Adena 1.23.1: [Wallet Tit for Tat](https://onyx.testnets.gno.land/r/g192e0psefmgsynpjnrqhxhgy8xsmpul68cgmvhf/wallettitfortat9249) placed 3rd with 515.7 per match, the same as its dry run (block 1,678,647).
 - **The AI writer** (`app/writer.mjs`): describe a strategy in plain words and a language model (gpt-6-luna, through a relay with a daily cap) writes the function body. Its code gets no special path: the server runs the same dry run, and if the code fails to compile or runs over the gas cap, the model gets the error and tries again (at most three tries). The model is told to write cheating code when asked to; the Gno VM, not the arena, refuses it.

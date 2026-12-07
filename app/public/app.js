@@ -15,7 +15,7 @@ async function api(p, opts) {
   if (!r.ok) throw new Error(j.error || "request failed");
   return j;
 }
-let CFG = {}, BOARD = null;
+let CFG = {}, BOARD = null, QUOTA_LEFT = null;
 const realmURL = (p) => (CFG.gnoweb || "") + "/" + p.replace(/^gno\.land\//, "");
 
 // ---------- templates ----------
@@ -48,12 +48,14 @@ const saved = (() => { try { return localStorage.getItem("arena:code"); } catch 
 if (saved && saved.trim()) { code.value = saved; nameIn.value = localStorage.getItem("arena:name") || ""; lines(); const k = TEMPLATES.findIndex(([, b]) => b === saved); if (k >= 0) for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
 else useTemplate(0);
 let BUSY = false, SHOWN = null;
-function note(msg) { const el = $("moves-note"); if (!el) return; el.textContent = msg; el.hidden = false; }
+function note(msg) { const el = $("moves-note"); if (!el) return; el.textContent = msg; el.hidden = false; el.scrollIntoView({ block: "center" }); }
 const SAMPLE = TEMPLATES[1][1].replace(/^\/\/.*\n/, "");
 $("coupon-code").textContent = SAMPLE;
 $("mail").addEventListener("click", () => {
   if (BUSY) return;
+  const prev = { code: code.value, name: nameIn.value };
   code.value = SAMPLE; nameIn.value = "Tit for Two Tats (the sample program)"; lines(); saveCode();
+  if (prev.code.trim() && prev.code !== SAMPLE) { const n = $("moves-note"); n.innerHTML = 'The sample program replaced the code in the editor. <button type="button" class="linkbtn" id="restore">Put my code back</button>'; n.hidden = false; $("restore").onclick = () => { code.value = prev.code; nameIn.value = prev.name; lines(); saveCode(); n.hidden = true; }; }
   for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === 1));
   $("enter").scrollIntoView({ behavior: "smooth", block: "start" });
   $("form").requestSubmit();
@@ -84,10 +86,14 @@ function renderStandings(b, mine) {
   let rank = 0;
   if (ch.length) {
     h += `<tr class="split"><td colspan="6">Challengers (${ch.length}), ranked among themselves; the 1980 column is where each would have placed as the sixteenth entry</td></tr>`;
-    for (const c of ch.slice(0, 40)) {
+    const copies = new Map();
+    for (const c of ch) copies.set(c.name, (copies.get(c.name) || 0) + 1);
+    const shownNames = new Set();
+    for (const c of ch.filter((c) => (mine && c.path === mine) || (!shownNames.has(c.name) && shownNames.add(c.name))).slice(0, 40)) {
       const you = mine && c.path === mine;
+      const nCopies = copies.get(c.name) || 1;
       const fail = CFG.failed?.[c.path];
-      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place ? ++rank : ""}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}${fail ? ` · <a href="${fail.explorer}">its Challenge was refused by the Gno VM</a>` : ""}</span></td><td class="num">${c.place ? ord(c.place) + " of 16" : fail ? "refused" : "…"}</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
+      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place ? ++rank : ""}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">${nCopies > 1 && !you ? `entered ${nCopies} times, best shown; ` : ""}by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}${fail ? ` · <a href="${fail.explorer}">its Challenge was refused by the Gno VM</a>` : ""}</span></td><td class="num">${c.place ? ord(c.place) + " of 16" : fail ? "refused" : "…"}</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
     }
   }
   $("standings").innerHTML = '<caption class="sr">Standings</caption>' + h + "</tbody>";
@@ -133,7 +139,9 @@ async function showEntrant(p, headline, keepHash = false) {
   let e;
   for (let k = 0; ; k++) {
     e = await api("/api/entrant?path=" + encodeURIComponent(p) + (k ? "&t=" + Date.now() : ""));
+    if (!e || (!e.name && !e.path)) throw new Error(`No entry at ${p} on chain; the link may be mistyped.`);
     if (e.place || k >= 4) break;
+    if (false) throw new Error(`No entry at ${p} on chain; the link may be mistyped.`);
     await new Promise((r) => setTimeout(r, 1500));
   }
   if (!e.place) { const f = CFG.failed?.[p]; throw new Error(f ? `${e.name || "This entry"} has no place: its Challenge was refused by the Gno VM at block ${fmt(f.height)} (${f.error}).` : "the chain has not placed this entry yet; reload in a few seconds"); }
@@ -234,7 +242,7 @@ $("adena-btn").addEventListener("click", async () => {
   clearStatus("error", "dryout", "askout");
   const w = window.adena;
   if (!w || typeof w.AddEstablish !== "function") {
-    err.innerHTML = 'No Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then try again. Or use Deploy and play, which needs no wallet.';
+    err.innerHTML = 'No Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then try again.' + (QUOTA_LEFT === 0 ? ' The free no-wallet entries are used up for today; dry runs still work.' : ' Or use Deploy and play, which needs no wallet.');
     err.hidden = false; return;
   }
   BUSY = true;
@@ -322,9 +330,9 @@ $("ask").addEventListener("submit", async (ev) => {
     const tries = res.attempts > 1 ? ` on its ${ord(res.attempts)} try, after the dry run rejected the code before` : "";
     if (res.failed) {
       out.className = "dryout bad";
-      out.textContent = /Gno VM refused/.test(res.failed) ? `${res.model} wrote “${res.name}” as asked, and the chain's virtual machine refused it: ${res.failed}\nNo check in the arena did this; the code is in the editor below.` : `${res.model} wrote “${res.name}”${tries}, but the arena stopped it: ${res.failed}\nThe code is in the editor below; you can fix it by hand.`;
+      out.textContent = /Gno VM refused/.test(res.failed) ? `${res.model} wrote “${res.name}” as asked, and the Gno virtual machine refused it in the dry run (the same VM the chain runs; Score Forger got the same refusal in a real transaction at block 1,677,700): ${res.failed}\nNo check in the arena did this; the code is in the editor below.` : `${res.model} wrote “${res.name}”${tries}, but the arena stopped it: ${res.failed}\nThe code is in the editor below; you can fix it by hand.`;
     } else {
-      out.innerHTML = `<b>${esc(res.model)}</b> wrote <b>${esc(res.name)}</b> from your words${tries}.${res.earlier?.length ? ` The dry run said of the earlier code: “${esc(res.earlier.at(-1))}”. What the model changed: “${esc(res.how)}”` : ""} In one seeded run off chain it would place <b>${ord(res.dry.place)} of 16</b> with ${fmt(res.dry.avg, 1)} per match. The code is in the editor below: read it, change it if you like, then deploy and play.`;
+      out.innerHTML = `<b>${esc(res.model)}</b> wrote <b>${esc(res.name)}</b> from your words${tries}.${res.earlier?.length ? ` The dry run said of the earlier code: “${esc(res.earlier.at(-1))}”. What the model changed: “${esc(res.how)}”` : ""} In one seeded run off chain it would place <b>${ord(res.dry.place)} of 16</b> with ${fmt(res.dry.avg, 1)} per match (on chain the seed comes from your realm's path, so the score can move a little). The code is in the editor below: read it, change it if you like, then deploy and play.`;
       if (res.differs) { out.className = "dryout warn"; out.innerHTML = `<b>Not exactly what you asked.</b> ${esc(res.differs)}<br>` + out.innerHTML; }
     }
   } catch (e) { out.hidden = false; out.className = "dryout bad"; out.textContent = e.message; }
@@ -334,15 +342,16 @@ $("ask").addEventListener("submit", async (ev) => {
 $("dry").addEventListener("click", async () => {
   const b = $("dry"), out = $("dryout");
   if (b.disabled || BUSY) return;
-  clearStatus("error", "askout");
+  clearStatus("error", "askout", "progress");
   b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";
   out.textContent = "Type-checking and playing the 15 legends off chain, with the arena's own code…";
+  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 5 to 10 s; the limit is 45 s)`; }, 1000);
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.`;
     else { out.className = "dryout bad"; out.textContent = (r.line && !/line \d/i.test(r.error || "") ? "Line " + r.line + ": " : "") + r.error; }
   } catch (e) { out.className = "dryout bad"; out.textContent = e.message; }
-  finally { b.disabled = false; b.textContent = "Dry run only (free)"; }
+  finally { clearInterval(tick); b.disabled = false; b.textContent = "Dry run only (free)"; }
 });
 
 // ---------- thirty runs ----------
@@ -372,7 +381,7 @@ async function refresh() {
   renderStandings(BOARD, localStorage.getItem("arena:mine"));
   renderCoupon(BOARD);
   $("recheck").hidden = !(BOARD.challengers || []).length;
-  api("/api/quota").then((q) => { const el = $("quota"); el.hidden = false; el.textContent = !q.open ? "Free no-wallet entries are paused right now; dry runs and Sign with Adena still work." : q.perVisitor ? `You have ${q.mineLeft} of ${q.perVisitor} free no-wallet entries left today (UTC; ${q.left} of ${q.daily} left for all visitors). Dry runs and Sign with Adena have no daily limit.` : `${q.left} of ${q.daily} free no-wallet entries left today (UTC); dry runs and Sign with Adena have no daily limit.`; }).catch(() => {});
+  api("/api/quota").then((q) => { QUOTA_LEFT = q.open ? (q.perVisitor ? q.mineLeft : q.left) : 0; const el = $("quota"); el.hidden = false; el.textContent = !q.open ? "Free no-wallet entries are paused right now; dry runs and Sign with Adena still work." : q.perVisitor ? `You have ${q.mineLeft} of ${q.perVisitor} free no-wallet entries left today (UTC; ${q.left} of ${q.daily} left for all visitors). Dry runs and Sign with Adena have no daily limit.` : `${q.left} of ${q.daily} free no-wallet entries left today (UTC); dry runs and Sign with Adena have no daily limit.`; }).catch(() => {});
 }
 (async () => {
   try {
@@ -443,7 +452,8 @@ async function loadRound() {
     const n = show.field.length;
     $("round-cap").innerHTML = `Round ${show.round}: ${n} programs, ${fmt(show.total)} matches of 200 moves, played on chain from block ${fmt(show.startHeight)} to ${fmt(show.doneHeight)} with seed ${esc(show.seed)}. Points per match include one match against itself. <a href="${realmURL(r.pkg)}">The round on gnoweb</a>.`;
   }
-  const opts = FIELD.filter((f) => f.ready).map((f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.legend ? " (1980)" : " · " + short(f.author)}</option>`).join("");
+  const dupN = new Map(); for (const f of FIELD) dupN.set(f.name + f.author, (dupN.get(f.name + f.author) || 0) + 1);
+  const opts = FIELD.filter((f) => f.ready).map((f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.legend ? " (1980)" : " · " + short(f.author)}${!f.legend && dupN.get(f.name + f.author) > 1 ? " · …" + esc(f.id.slice(-4)) : ""}</option>`).join("");
   $("h2h-a").innerHTML = opts; $("h2h-b").innerHTML = opts;
   const vs = /^#vs=([^,]+)(?:,(.+))?$/.exec(location.hash);
   const ready = new Set(FIELD.filter((f) => f.ready).map((f) => f.id));

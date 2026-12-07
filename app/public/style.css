@@ -170,7 +170,7 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 @media (max-width: 680px) {
   .page { padding: 32px 16px 64px; }
-  .standings .bar { display: none; }
+  .standings .bar, .standings .moved { display: none; }
   .standings .realm { white-space: nowrap; font-size: 0.85rem; }
   .standings .who { display: block; }
   .standings th, .standings td { padding-left: 6px; padding-right: 6px; }
