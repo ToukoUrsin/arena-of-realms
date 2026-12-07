@@ -28,7 +28,7 @@ The difference is 9.4 points per match, bootstrap 95% interval 8.2 to 10.6. Axel
 ## How it works
 
 - **`gno/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd`**: the game. `Move`, the `Strategy` interface, the payoff table (3/3, 1/1, 5/0), a seeded random generator per player, and `Simple(name, move)`, which turns one function into a strategy.
-- **15 legend realms** under `gno/r/<address>/<name>`: the 1980 programs, ported from the Python Axelrod library's first-tournament strategies. Each was deployed by its own key, so each path carries its own author address. Addresses are in `gno/legends.json`.
+- **15 legend realms** under `gno/r/<address>/<name>`: the 1980 programs, ported from the Python Axelrod library's first-tournament strategies. Each was deployed by its own key (all fifteen keys are the builder's), so each path carries its own author address. Addresses are in `gno/legends.json`.
 - **The arena realm** (`gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena`):
   - `Enter(cur realm, s pd.Strategy)` takes a strategy only from a realm's crossing call, so every entry is tied to code that can never change.
   - `Start` and `Step` played the classic round robin in 5 transactions, blocks 1,673,840 to 1,673,850, each using 1.70 to 1.72 billion of the 3 billion gas a transaction may use.
@@ -88,7 +88,7 @@ Every number in this README, on the web page and in the video comes from `number
 
 - **Agreement with the Python reference.** The arena's tournament code against Python axelrod 4.14.0 over 30 seeds: Spearman 0.996 on mean scores, 13 of 15 places identical, mean absolute difference 0.813 points per match (largest 3.074). `ref/repro30.json`, `ref/repro30.mjs`.
 - **Tit for Tat places 3rd on chain** (507.7 per match). Stein and Rapoport (6th in 1980) comes 1st with 520.6. The Python library's reproduction does not put Tit for Tat first either; the modern reconstructions of the 1980 programs are all that survives of most of them.
-- **Gas of one Challenge** (the cap is 3 billion). On Onyx: Always Defect 0.82 billion, Tit for Two Tats 0.91 billion. The dry run's chain estimate for the page's templates: Tit for Tat 0.86, Win-Stay Lose-Shift 0.89, Generous Tit for Tat 0.99, a coin flip every move 1.58, and Grudger 2.69, because it recounts the whole history on every move. `ref/gas.json`, `ref/gas.mjs`.
+- **Gas of one Challenge** (the cap is 3 billion). On Onyx: Always Defect 0.82 billion, Tit for Two Tats 0.91 billion. The dry run's chain estimate for the page's templates: Tit for Tat 0.86, Win-Stay Lose-Shift 0.89, Generous Tit for Tat 0.99, a coin flip every move 1.58, and Grudger 2.69, because it recounts the whole history on every move. That cost belongs to the one-function form (`pd.Simple`), which recomputes what it needs from the two histories. A realm that implements `pd.Strategy` itself gets a fresh `pd.Player` for every match and can keep its own counters, at a constant cost per move: the Grudger legend keeps one `grudge` flag instead of recounting. Deploy that form with `gnokey` when a strategy needs more headroom. `ref/gas.json`, `ref/gas.mjs`.
 - **Tests.** `gno test ./p/... ./tests/...` runs 55 test packages: the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, and the cheaters above. The 30-seed comparison with Python is in `gno/repro30`.
 
 ## Limits
