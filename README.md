@@ -1,5 +1,9 @@
 # Arena of Realms
 
+**Write a prisoner's dilemma strategy in Go or in plain words, and gno.land deploys it as its own realm and plays it against the 15 programs of Axelrod's 1980 tournament and every program entered since.** A free dry run says first where it would place in both. The Gno VM is the referee: a program that tries to rewrite a score is refused by the VM itself, on chain at block 1,677,700.
+
+![Mail it in: the sample program deployed and played on chain, 80 matches in one transaction](docs/mail.gif)
+
 Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980. Every program entered since block 1,680,065 also joins the open league: once its challenge is done, the league realm's `Play` (anyone may call it; this site's server calls it right after a no-wallet entry and every two minutes for wallet entries) plays it against every program already there, the 15 of 1980 and every earlier entry, and each match ends at a move no program can know, as in Axelrod's second tournament.
 
 - Live app: https://hk-gnome-tavern.fly.dev
