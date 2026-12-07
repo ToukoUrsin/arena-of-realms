@@ -292,7 +292,7 @@ const firstMove = run(["test", "-update-golden-tests", "./dry/probe0", "./dry/pr
   firstCpu = p.cpuMs;
   if (finish.done || !p.cpuOut) return;
   finish({ ok: false, stage: "overgas", path: w.path, gas: { cap: GAS_CAP, fits: false, probeMoves: 1 },
-    error: "the very first move of one match ran for more than " + Math.round(FIRST_MOVE_CPU_MS / 1000) + " s of processor time without returning. A move that long needs billions of gas, and a Challenge plays 17,000 moves under a 3 billion gas cap: there is an endless loop, or a recursion that never ends, in the code that runs on move 1 (when mine and theirs are empty)." });
+    error: "the very first move of one match ran for more than " + Math.round(FIRST_MOVE_CPU_MS / 1000) + " s of processor time without returning. A move that long needs billions of gas, and a Challenge plays 80 matches, 16,000 moves, under a 3 billion gas cap: there is an endless loop, or a recursion that never ends, in the code that runs on move 1 (when mine and theirs are empty)." });
 });
 async function probe() {
   const g = (n) => { try { const m = /\/\/ Gas:\n\/\/ (\d+)/.exec(fs.readFileSync(path.join(ws, "dry", n, "filetests", n + "_filetest.gno"), "utf8")); return m ? Number(m[1]) : null; } catch { return null; } };
@@ -300,7 +300,7 @@ async function probe() {
     if (finish.done || left() < 3000) return;
     const p = await run(["test", "-update-golden-tests", "./dry/probe0", "./dry/probe" + L], left() - 1000, PROBE_CPU_MS);
     if (!finish.done && p.cpuOut) return finish({ ok: false, stage: "overgas", path: w.path, gas: { cap: GAS_CAP, fits: false, probeMoves: L },
-      error: "the first " + L + " moves of one match ran for more than " + Math.round(PROBE_CPU_MS / 1000) + " s of processor time without finishing. Moves that slow need billions of gas, and a Challenge plays 17,000 of them under a 3 billion gas cap: there is an endless loop or a runaway recursion on one of the first " + L + " moves, or the strategy reads far too much of the history on every move." });
+      error: "the first " + L + " moves of one match ran for more than " + Math.round(PROBE_CPU_MS / 1000) + " s of processor time without finishing. Moves that slow need billions of gas, and a Challenge plays 16,000 of them under a 3 billion gas cap: there is an endless loop or a runaway recursion on one of the first " + L + " moves, or the strategy reads far too much of the history on every move." });
     if (finish.done || p.code !== 0 || p.timedOut || p.memOut) return;
     const g0 = g("probe0"), g1 = g("probe" + L);
     if (g0 == null || g1 == null || g1 <= g0) return;

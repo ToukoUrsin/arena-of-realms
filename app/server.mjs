@@ -521,7 +521,7 @@ async function writeJob(job, idea) {
   }
 }
 const handlers = {
-  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED }),
+  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED, builderUntil: +process.env.BUILDER_UNTIL || 0 }),
   // how many free no-wallet entries are left today, so nobody writes code only to be refused
   "GET /api/quota": async (req) => {
     rollDay();

@@ -89,6 +89,7 @@ table.standings { border-collapse: collapse; width: 100%; font: 400 0.95rem/1.35
 .standings .name { font-weight: 600; }
 .standings .who { font: 400 0.78rem var(--sans); color: var(--ink-2); display: block; }
 .standings .addr { font: 400 0.74rem var(--mono); }
+.standings .who .test { font: 700 0.62rem/1 var(--sans); text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid currentColor; padding: 1px 4px; margin-right: 3px; vertical-align: 1px; }
 .standings .bar { width: 34%; min-width: 160px; position: relative; padding-left: 16px; padding-right: 16px; }
 td.bar { vertical-align: middle; background: linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat content-box; }
 td.bar i { position: relative; display: block; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); transform: translateX(-50%); }
@@ -173,6 +174,7 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
   .standings .bar, .standings .moved { display: none; }
   .standings .realm { white-space: normal; overflow-wrap: anywhere; font-size: 0.8rem; min-width: 4.5em; }
   .standings .name { overflow-wrap: anywhere; }
+  .pull p { font-size: 1.15rem; margin-bottom: 10px; }
   .standings .who { display: block; }
   .standings th, .standings td { padding-left: 6px; padding-right: 6px; }
   .standings .place { width: 2em; }

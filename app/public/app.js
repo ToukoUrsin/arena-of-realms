@@ -80,6 +80,8 @@ function renderCoupon(b) {
 
 // ---------- standings ----------
 const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi", 3: "Rudy Nydegger", 4: "Bernard Grofman", 5: "Martin Shubik", 6: "William Stein and Amnon Rapoport", 7: "James W. Friedman", 8: "Morton Davis", 9: "Jim Graaskamp", 10: "Leslie Downing", 11: "Scott Feld", 12: "Johann Joss", 13: "Gordon Tullock", 14: "name withheld", 15: "the control, added by Axelrod" };
+// Entries made by the builder while building (a block height set on the server) are marked as tests.
+const isTest = (c) => !!(CFG.builderUntil && (c.challengeHeight || c.height) && (c.challengeHeight || c.height) <= CFG.builderUntil);
 function renderStandings(b, mine) {
   const legends = [...b.legends].sort((x, y) => x.chainPlace - y.chainPlace);
   const all = [...legends.map((l) => l.avg), ...(b.challengers || []).map((c) => c.avg)];
@@ -95,7 +97,7 @@ function renderStandings(b, mine) {
   const ch = [...(b.challengers || [])].sort((x, y) => (x.place ?? 99) - (y.place ?? 99) || y.avg - x.avg);
   let rank = 0;
   if (ch.length) {
-    h += `<tr class="split"><td colspan="6">Challengers (${ch.length}), ranked among themselves; the 1980 column is where each would have placed as the sixteenth entry</td></tr>`;
+    h += `<tr class="split"><td colspan="6">Challengers (${ch.length}), ranked among themselves; the 1980 column is where each would have placed as the sixteenth entry${CFG.builderUntil ? `. Entries up to block ${fmt(CFG.builderUntil)} are the builder's own tests (made by hand and by test agents while building), marked "test"` : ""}</td></tr>`;
     const copies = new Map();
     for (const c of ch) copies.set(c.name, (copies.get(c.name) || 0) + 1);
     const shownNames = new Set();
@@ -103,13 +105,13 @@ function renderStandings(b, mine) {
       const you = mine && c.path === mine;
       const nCopies = copies.get(c.name) || 1;
       const fail = CFG.failed?.[c.path];
-      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place ? ++rank : ""}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">${nCopies > 1 && !you ? `entered ${nCopies} times, best shown; ` : ""}by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}${fail ? ` · <a href="${fail.explorer}">its Challenge was refused by the Gno VM</a>` : ""}</span></td><td class="num">${c.place ? ord(c.place) + " of 16" : fail ? "refused" : "…"}</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
+      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place ? ++rank : ""}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">${isTest(c) ? '<b class="test">test</b> ' : ""}${nCopies > 1 && !you ? `entered ${nCopies} times, best shown; ` : ""}by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}${fail ? ` · <a href="${fail.explorer}">its Challenge was refused by the Gno VM</a>` : ""}</span></td><td class="num">${c.place ? ord(c.place) + " of 16" : fail ? "refused" : "…"}</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
     }
   }
   $("standings").innerHTML = '<caption class="sr">Standings</caption>' + h + "</tbody>";
   const tft = b.legends.find((l) => l.paperPlace === 1);
   $("standings-cap").textContent = `The fifteen 1980 programs, ranked by their average score per 200-move match over ${fmt(b.classic?.played || 0)} matches played on chain between blocks ${fmt(b.classic?.startHeight || 0)} and ${fmt(b.classic?.doneHeight || 0)} (${b.reps || 5} repetitions of ${b.turns || 200} moves, self-play included), next to the place Axelrod published.${tft ? ` Tit for Tat, the 1980 winner, places ${ord(tft.chainPlace)} here.` : ""}`;
-  $("live").innerHTML = `live on gno.land testnet Onyx, block ${fmt(b.height)} · ${b.legends.length} legends, ${(b.challengers || []).length} challengers`;
+  $("live").innerHTML = `live on gno.land testnet Onyx, block ${fmt(b.height)} · ${b.legends.length} legends, ${(b.challengers || []).length} challenger entries of ${new Set((b.challengers || []).map((c) => c.name)).size} programs`;
 }
 
 // ---------- crosstable ----------
@@ -257,8 +259,9 @@ $("adena-btn").addEventListener("click", async () => {
   clearStatus("error", "dryout", "askout");
   const w = window.adena;
   if (!w || typeof w.AddEstablish !== "function") {
-    err.innerHTML = 'No Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then try again.' + (QUOTA_LEFT === 0 ? ' The free no-wallet entries are used up for today; dry runs still work.' : ' Or use Deploy and play, which needs no wallet.');
-    err.hidden = false; return;
+    const near = $("dryout"); near.className = "dryout bad"; near.hidden = false;
+    near.innerHTML = 'No Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then try again.' + (QUOTA_LEFT === 0 ? ' The free no-wallet entries are used up for today; dry runs still work.' : ' Or use Deploy and play, which needs no wallet.');
+    return;
   }
   BUSY = true;
   const btn = $("adena-btn"), others = ["go", "mail", "dry"];
@@ -349,7 +352,7 @@ $("ask").addEventListener("submit", async (ev) => {
       out.textContent = /Gno VM refused/.test(res.failed) ? `${res.model} wrote “${res.name}” as asked, and the Gno virtual machine refused it in the dry run (the same VM the chain runs; Score Forger got the same refusal in a real transaction at block 1,677,700): ${res.failed}\nNo check in the arena did this; the code is in the editor below.` : `${res.model} wrote “${res.name}”${tries}, but the arena stopped it: ${res.failed}\nThe code is in the editor below; you can fix it by hand.`;
     } else {
       out.innerHTML = `<b>${esc(res.model)}</b> wrote <b>${esc(res.name)}</b> from your words${tries}.${res.earlier?.length ? ` The dry run said of the earlier code: “${esc(res.earlier.at(-1))}”. What the model changed: “${esc(res.how)}”` : ""} In one seeded run off chain it would place <b>${ord(res.dry.place)} of 16</b> with ${fmt(res.dry.avg, 1)} per match (on chain the seed comes from your realm's path, so the score can move a little). The code is in the editor below: read it, change it if you like, then deploy and play.`;
-      if (res.differs) { out.className = "dryout warn"; out.innerHTML = `<b>Not exactly what you asked.</b> ${esc(res.differs)}<br>` + out.innerHTML; }
+      if (res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim())) { out.className = "dryout warn"; out.innerHTML = `<b>Not exactly what you asked.</b> ${esc(res.differs)}<br>` + out.innerHTML; }
     }
   } catch (e) { out.hidden = false; out.className = "dryout bad"; out.textContent = e.message; }
   finally { b.disabled = false; b.textContent = "Write it"; }
@@ -364,7 +367,7 @@ $("dry").addEventListener("click", async () => {
   const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about 20 s)`; }, 1000);
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
-    if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.`;
+    if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.${r.place === 1 ? ` Beating the 1980 field is common: ${new Set((BOARD?.challengers || []).filter((c) => c.place === 1).map((c) => c.name)).size} of the ${new Set((BOARD?.challengers || []).map((c) => c.name)).size} programs entered so far placed 1st of 16. The harder test is the open league (Figure 5), where every entry also plays every other entry.` : ""}`;
     else { out.className = "dryout bad"; out.textContent = (r.line && !/line \d/i.test(r.error || "") ? "Line " + r.line + ": " : "") + r.error; }
   } catch (e) { out.className = "dryout bad"; out.textContent = e.message; }
   finally { clearInterval(tick); b.disabled = false; b.textContent = "Dry run only (free)"; }
@@ -461,7 +464,8 @@ async function loadRound() {
     let h = '<caption class="sr">Open league standings</caption><thead><tr><th class="num">Place</th><th>Program</th><th class="num">Per 200 moves</th><th class="realm">Match</th></tr></thead><tbody>';
     for (const m of L.field) {
       const you = mine && m.id === mine;
-      const who = m.author ? `by <span class="addr">${short(m.author)}</span>` : "a program of 1980";
+      const bc = m.author && BOARD?.challengers?.find((c) => c.path === m.id);
+      const who = m.author ? `${bc && isTest(bc) ? '<b class="test">test</b> ' : ""}by <span class="addr">${short(m.author)}</span>` : "a program of 1980";
       h += `<tr class="${m.author ? "challenger" : ""}${you ? " you" : ""}"><td class="num place">${m.out ? "out" : m.place}</td><td><span class="name">${esc(m.name)}${you ? " (yours)" : ""}</span><span class="who">${who}</span></td><td class="num">${m.moves ? fmt((m.score * 200) / m.moves, 1) : "—"}</td><td class="realm">${m.author ? `<a href="${realmURL(m.id)}">source</a> · ` : ""}<a href="#vs=${encodeURIComponent(m.id)}" data-vs="${esc(m.id)}">play it</a></td></tr>`;
     }
     $("round-table").innerHTML = h + "</tbody>";

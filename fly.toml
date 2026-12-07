@@ -13,6 +13,7 @@ primary_region = "arn"
   DAILY_ENTRIES = "4"
   IP_ENTRIES_PER_DAY = "2"
   TREASURY_RESERVE = "7500000"
+  BUILDER_UNTIL = "1684406"
   REPO_URL = "https://github.com/ToukoUrsin/arena-of-realms"
 
 [http_service]
