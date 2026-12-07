@@ -249,6 +249,15 @@ const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/cha
 if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 // hints for the two crashes people hit most
 function hint(msg) {
+  const u = /undefined: (\S+)/.exec(msg);
+  if (u && /[^\x00-\x7f]/.test(u[1])) {
+    const odd = [...u[1]].filter((ch) => ch.charCodeAt(0) > 127).map((ch) => {
+      const cp = ch.codePointAt(0), hex = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+      const script = cp >= 0x400 && cp <= 0x4ff ? "Cyrillic" : cp >= 0x370 && cp <= 0x3ff ? "Greek" : cp >= 0xff00 && cp <= 0xffef ? "full-width" : "non-Latin";
+      return `"${ch}" is ${hex}, a ${script} letter`;
+    });
+    return msg + "\n" + odd.join("; ") + ", not the Latin letter it looks like. Retype it on a Latin keyboard.";
+  }
   if (/index out of (bounds|range)/.test(msg)) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
   if (/readonly tainted|cannot directly modify|cannot modify external/i.test(msg)) return "the Gno VM refused a write: mine and theirs belong to the arena realm, and no other realm's code may change them.\n(" + msg + ")";
   if (/stack overflow|stack exceeds|call depth|signal: killed|out of memory/i.test(msg)) return "the strategy ran out of stack or memory: usually a function that calls itself without end.";
@@ -261,7 +270,7 @@ if (test.code !== 0 || test.timedOut) {
   const panicMsg = (/panic: ([^\n]*)/.exec(out) || [])[1];
   const errMsg = (/(?:Error|error):? ([^\n]*)/.exec(out) || [])[1];
   finish({ ok: false, stage: test.timedOut ? "timeout" : "run", path: w.path, line: firstLine(out),
-    error: test.timedOut ? "the dry run did not finish within " + Math.round(DEADLINE_MS / 1000) + " s: either the server is busy (try again in a minute) or the strategy needs far more than the 3B gas a transaction allows, as an endless loop or recursion does"
+    error: test.timedOut ? "the dry run did not finish within " + Math.round(DEADLINE_MS / 1000) + " s: the strategy does far more work per move than the 3 billion gas a transaction allows, as an endless loop or a loop over the whole history inside another loop does; read only the last few moves on each turn"
       : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg ? errMsg : /stack|killed|memory/i.test(out) ? out : "the dry run stopped without a result; a function that calls itself without end is the usual cause")).slice(0, 2000) });
 }
 const base = read("base"), ch = read("challenge");

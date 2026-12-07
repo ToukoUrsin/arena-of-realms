@@ -369,7 +369,7 @@ const handlers = {
   "POST /api/write": async (req) => {
     const b = await body(req);
     const idea = typeof b.idea === "string" ? b.idea.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";
-    if (idea.length < 3) throw bad("describe the strategy in a few words first");
+    if (idea.length < 3 || !/\p{L}{2,}/u.test(idea)) throw bad("describe the strategy in a few words first");
     if (idea.length > 500) throw bad(`the description is ${idea.length} characters; keep it under 500`);
     if (!writerReady()) throw Object.assign(new Error("this server has no AI writer configured; write the code by hand or pick a known strategy"), { code: 503 });
     if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
