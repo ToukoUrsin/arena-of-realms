@@ -82,7 +82,7 @@ func move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {
 
 func Enter(cur realm) int {
 	s := pd.Simple("My strategy", move)
-	second.Enter(cross(cur), s) // the open round; leave this line out to enter only the arena
+	second.Enter(cross(cur), s) // the open league; leave this line out to enter only the arena
 	return arena.Enter(cross(cur), s)
 }
 ```
