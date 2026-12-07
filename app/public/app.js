@@ -419,6 +419,17 @@ async function loadRound() {
   else st += "The next round starts once a new program is entered.";
   $("round-status").textContent = st;
   const show = ROUND && ROUND.done ? ROUND : null;
+  // A reason to come back: what happened to your program since your last visit.
+  try {
+    const seen = JSON.parse(localStorage.getItem("arena:seen") || "null"), me = show && mine && show.field.find((f) => f.id === mine);
+    const waits = mine && !me && FIELD.some((f) => f.id === mine);
+    let msg = "";
+    if (me && !me.out && seen && seen.id === mine && seen.round < show.round) msg = `Since your last visit the chain played round ${show.round}: ${me.name} placed ${ord(me.place)} of ${show.field.length}${seen.place ? ` (${ord(seen.place)} in round ${seen.round})` : ""}.`;
+    else if (me && !me.out && !seen) msg = `${me.name} played round ${show.round} on chain and placed ${ord(me.place)} of ${show.field.length}.`;
+    else if (waits) msg = `Your program is in the open field and plays the next round${next ? ", due after " + next : ""}. Come back then to see where it placed.`;
+    if (msg) { const el = $("since"); el.innerHTML = esc(msg) + (me ? ` <a href="#vs=${encodeURIComponent(mine)}" data-vs="${esc(mine)}">Replay its matches</a>.` : ""); el.hidden = false; }
+    if (me) localStorage.setItem("arena:seen", JSON.stringify({ id: mine, round: show.round, place: me.place }));
+  } catch {}
   if (!show) { $("fig-round").hidden = true; }
   else {
     $("fig-round").hidden = false;

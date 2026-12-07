@@ -201,6 +201,7 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 @keyframes fresh { from { background: var(--coop-soft); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { #code.fresh { animation: none; } }
 
+.since { margin: 0 0 24px; padding: 10px 14px; border-left: 4px solid var(--defect); background: var(--plate); font: 600 0.95rem/1.45 var(--sans); color: var(--ink); max-width: 70ch; }
 .swipe { display: none; font: 600 0.85rem var(--sans); color: var(--ink); margin: 0 0 6px; }
 .crosswrap, .tablewrap { background: linear-gradient(to right, var(--paper) 30%, transparent) left / 24px 100% no-repeat local, linear-gradient(to left, var(--paper) 30%, transparent) right / 24px 100% no-repeat local, radial-gradient(farthest-side at 0 50%, rgba(29, 27, 23, 0.22), transparent) left / 10px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgba(29, 27, 23, 0.22), transparent) right / 10px 100% no-repeat scroll; }
 @media (max-width: 760px) { .swipe { display: block; } }
