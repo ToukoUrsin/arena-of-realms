@@ -146,7 +146,17 @@ export function wrap({ name, slug, author, body }) {
     `// Enter registers this strategy with the arena. Then call the arena's`,
     `// Challenge with this package's path to play the 1980 legends.`,
     `func Enter(cur realm) int {`,
-    `\treturn arena.Enter(cross(cur), pd.Simple(${JSON.stringify(n)}, move))`,
+    `\treturn arena.Enter(cross(cur), pd.Simple(${JSON.stringify(n)}, checked))`,
+    `}`,
+    ``,
+    `// checked stops the program if move returns anything but C or D, so a computed`,
+    `// value never counts silently as a defection.`,
+    `func checked(mine, theirs []pd.Move, r *pd.Rand) pd.Move {`,
+    `\tm := move(mine, theirs, r)`,
+    `\tif m != C && m != D {`,
+    `\t\tpanic("a move must be C or D")`,
+    `\t}`,
+    `\treturn m`,
     `}`,
   ].join("\n") + "\n";
   return {

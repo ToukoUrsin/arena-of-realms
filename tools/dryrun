@@ -258,6 +258,7 @@ function hint(msg) {
     });
     return msg + "\n" + odd.join("; ") + ", not the Latin letter it looks like. Retype it on a Latin keyboard.";
   }
+  if (/found 'import'|expected statement, found import|import/.test(msg) && /expected|found/.test(msg)) return msg + "\nthe body cannot import packages: pd and arena are already in scope, and r is your random generator (no time, no math/rand).";
   if (/division by zero|divide by zero/i.test(msg)) return msg + "\non the first move len(mine) and len(theirs) are 0: check before dividing by them.";
   if (/index out of (bounds|range)/.test(msg)) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
   if (/readonly tainted|cannot directly modify|cannot modify external/i.test(msg)) return "the Gno VM refused a write: anything the arena realm owns (mine, theirs, arena.Entrants() and their scores) is read-only to another realm's code.\n(" + msg + ")";
