@@ -10,7 +10,13 @@ async function api(p, opts) {
     if (m) return (await fetch(m)).json();
     if (p === "/api/config") return { gnoweb: "https://onyx.testnets.gno.land", pkg: "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena", repo: "", chain: "onyx-1" };
   }
-  const r = await fetch(p, opts);
+  let r;
+  try { r = await fetch(p, opts); }
+  catch (e) {
+    // A dropped connection: retry a read once; for a button, say what happened and what to do.
+    if (!opts) { await new Promise((ok) => setTimeout(ok, 1200)); try { r = await fetch(p); } catch {} }
+    if (!r) throw new Error("The connection to the server dropped before it answered (" + (e.message || "network error") + "). Check the connection and press the button again.");
+  }
   const j = await r.json().catch(() => ({ error: "the server answered " + r.status }));
   if (!r.ok) throw new Error(j.error || "request failed");
   return j;
@@ -364,7 +370,7 @@ $("dry").addEventListener("click", async () => {
   clearStatus("error", "askout", "progress");
   b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";
   out.textContent = "Type-checking and playing the 15 legends off chain, with the arena's own code…";
-  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about 20 s)`; }, 1000);
+  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about half a minute)`; }, 1000);
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.${r.place === 1 ? ` Beating the 1980 field is common: ${new Set((BOARD?.challengers || []).filter((c) => c.place === 1).map((c) => c.name)).size} of the ${new Set((BOARD?.challengers || []).map((c) => c.name)).size} programs entered so far placed 1st of 16. The harder test is the open league (Figure 5), where every entry also plays every other entry.` : ""}`;

@@ -19,7 +19,7 @@ export const PD_PATH = `gno.land/p/${ADMIN}/pd`;
 export const ARENA_PATH = `gno.land/r/${ADMIN}/arena`;
 export const SECOND_PATH = `gno.land/r/${ADMIN}/second`;
 export const LEGENDS_PATH = `gno.land/p/${ADMIN}/legends`;
-export const MAX_BODY = 8000;
+export const MAX_BODY = 6000;
 
 const KEYWORDS = new Set(("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var " +
   "realm cross crossing pd arena main init move enter").split(" "));

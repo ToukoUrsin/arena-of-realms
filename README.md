@@ -7,6 +7,14 @@ Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15
 - The open league on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/openleague (programs join it through https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second; its first 325 matches are round 1 of https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/future)
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
+![The live page: the 1980 field as played on chain, and the sample program as a coupon to mail in](docs/page.png)
+
+## Try it in a minute
+
+1. Open https://hk-gnome-tavern.fly.dev and press **Mail it in** on the coupon, or press **Dry run only (free)** under any program you type or describe in plain words.
+2. Watch the steps: dry run, fund, deploy, Onyx enables the package (about 35 s), enter, play 80 matches in one transaction. Each step links its transaction.
+3. Read your place in Figure 2, then pick any two programs in Figure 6 and the chain replays their match for free. With your own wallet, use **Sign with Adena**, or `gnokey` as below.
+
 ## The sample program nobody mailed in
 
 > "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did."

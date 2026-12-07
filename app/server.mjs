@@ -464,7 +464,7 @@ function runDry(args) {
 }
 
 // ---------- AI writer: plain words -> Go body -> the same dry run as typed code ----------
-const WRITES_PER_DAY = +process.env.WRITES_PER_DAY || 400, WRITES_PER_IP = +process.env.WRITES_PER_IP || 15;
+const WRITES_PER_DAY = +process.env.WRITES_PER_DAY || 400, WRITES_PER_IP = +process.env.WRITES_PER_IP || 40;
 let writesDay = "", writes = 0;
 const writeIp = new Map();
 async function dryCheck(name, body) {
