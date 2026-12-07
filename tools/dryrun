@@ -241,9 +241,9 @@ const lint = await run(["lint", relS], Math.min(25_000, left()));
 if (lint.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 if (lint.code !== 0) {
   const ce = lint.timedOut ? null : compileError(lint.out);
-  if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: ce.error.slice(0, 2000) });
+  if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: hint(ce.error).slice(0, 2000) });
   finish({ ok: false, stage: lint.timedOut ? "timeout" : "compile", path: w.path, line: firstLine(lint.out),
-    error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : mapLines(lint.out.trim().split("\n").slice(-6).join("\n")).slice(0, 2000) });
+    error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
 }
 const test = await run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge", "./dry/entrant"], left() - 500);
 if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
