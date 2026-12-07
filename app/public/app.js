@@ -77,7 +77,7 @@ $("mail").addEventListener("click", () => {
   $("form").requestSubmit();
 });
 function renderCoupon(b) {
-  const sent = (b.challengers || []).filter((c) => /two tats|sample program/i.test(c.name)).sort((x, y) => y.challengeHeight - x.challengeHeight || y.height - x.height);
+  const sent = (b.challengers || []).filter((c) => c.name === "Tit for Two Tats (the sample program)").sort((x, y) => y.challengeHeight - x.challengeHeight || y.height - x.height);
   const el = $("coupon-status");
   if (!sent.length) { el.textContent = "Nobody has mailed it in on this chain yet."; return; }
   const last = sent[0], best = Math.min(...sent.map((c) => c.place));
@@ -364,19 +364,33 @@ $("ask").addEventListener("submit", async (ev) => {
   finally { b.disabled = false; b.textContent = "Write it"; }
 });
 
+// The dry run's result against each 1980 program, best first, so you can see why it placed where it did.
+function oppTable(opps) {
+  if (!Array.isArray(opps)) return "";
+  opps = opps.filter((o) => o.paperPlace); // the 15 programs of 1980, not the match against itself
+  if (!opps.length) return "";
+  const rows = [...opps].sort((x, y) => (y.mine - y.theirs) - (x.mine - x.theirs)).map((o) => {
+    const d = o.mine - o.theirs, cls = d > 0.5 ? "won" : d < -0.5 ? "lost" : "tied";
+    return `<li class="${cls}"><span>${esc(o.name)}</span><b>${fmt(o.mine, 1)}</b> to ${fmt(o.theirs, 1)}</li>`;
+  }).join("");
+  const won = opps.filter((o) => o.mine - o.theirs > 0.5).length, lost = opps.filter((o) => o.mine - o.theirs < -0.5).length;
+  return `<details class="opps"><summary>Against each 1980 program: outscored ${won}, tied ${opps.length - won - lost}, outscored by ${lost} (average per 200-move match, yours first)</summary><ol>${rows}</ol></details>`;
+}
 $("dry").addEventListener("click", async () => {
   const b = $("dry"), out = $("dryout");
   if (b.disabled || BUSY) return;
   clearStatus("error", "askout", "progress");
   b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";
+  const others = ["go", "mail", "adena-btn"].map($).filter(Boolean), was = others.map((x) => x.disabled);
+  others.forEach((x) => { x.disabled = true; });
   out.textContent = "Type-checking and playing the 15 legends off chain, with the arena's own code…";
   const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about half a minute)`; }, 1000);
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
-    if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.${r.place === 1 ? ` Beating the 1980 field is common: ${new Set((BOARD?.challengers || []).filter((c) => c.place === 1).map((c) => c.name)).size} of the ${new Set((BOARD?.challengers || []).map((c) => c.name)).size} programs entered so far placed 1st of 16. The harder test is the open league (Figure 5), where every entry also plays every other entry.` : ""}`;
+    if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.${r.place === 1 ? ` Beating the 1980 field is common: ${new Set((BOARD?.challengers || []).filter((c) => c.place === 1).map((c) => c.name)).size} of the ${new Set((BOARD?.challengers || []).map((c) => c.name)).size} programs entered so far placed 1st of 16. The harder test is the open league (Figure 5), where every entry also plays every other entry.` : ""}` + oppTable(r.opponents);
     else { out.className = "dryout bad"; out.textContent = (r.line && !/line \d/i.test(r.error || "") ? "Line " + r.line + ": " : "") + r.error; }
   } catch (e) { out.className = "dryout bad"; out.textContent = e.message; }
-  finally { clearInterval(tick); b.disabled = false; b.textContent = "Dry run only (free)"; }
+  finally { clearInterval(tick); b.disabled = false; b.textContent = "Dry run only (free)"; others.forEach((x, i) => { x.disabled = was[i]; }); }
 });
 
 // ---------- thirty runs ----------
@@ -429,8 +443,16 @@ async function refresh() {
     }
     const mine = localStorage.getItem("arena:mine");
     const linked = /^#entry=(.+)$/.exec(location.hash);
-    const pick = linked ? decodeURIComponent(linked[1]) : (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : latest()?.path;
-    if (pick) await showEntrant(pick, true, !linked).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch((e) => { if (linked) note(e.message); });
+    // by default Figure 2 shows your own entry, else the latest entry that is not one of the builder's tests, else the latest mailed sample program
+    const sample = (BOARD.challengers || []).filter((c) => c.place && c.name === "Tit for Two Tats (the sample program)").sort((x, y) => (y.challengeHeight || y.height) - (x.challengeHeight || x.height))[0];
+    const real = (BOARD.challengers || []).filter((c) => c.place && !isTest(c)).sort((x, y) => (y.challengeHeight || y.height) - (x.challengeHeight || x.height))[0];
+    const fallback = (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : real?.path || sample?.path || latest()?.path;
+    const pick = linked ? decodeURIComponent(linked[1]) : fallback;
+    if (pick) await showEntrant(pick, true, !linked).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch(async (e) => {
+      if (!linked) return;
+      note(`The link points to ${pick}, which is not an entry on chain (${e.message}). Figure 2 shows another entry instead.`);
+      if (fallback && fallback !== pick) await showEntrant(fallback, true, true).catch(() => {});
+    });
   } catch (e) {
     $("live").textContent = "could not read the chain: " + e.message;
   }
@@ -486,7 +508,11 @@ async function loadRound() {
   const a = vs && ready.has(decodeURIComponent(vs[1])) ? decodeURIComponent(vs[1]) : mine && ready.has(mine) ? mine : latestEntry ? latestEntry.id : "1980/tft";
   const b = vs && vs[2] && ready.has(decodeURIComponent(vs[2])) ? decodeURIComponent(vs[2]) : rival(a);
   $("h2h-a").value = a; $("h2h-b").value = b;
-  if (vs) { await playH2H(); $("fig-h2h").scrollIntoView({ block: "start" }); }
+  if (vs) {
+    const bad = [vs[1], vs[2]].filter(Boolean).map(decodeURIComponent).filter((id) => !ready.has(id));
+    await playH2H(); $("fig-h2h").scrollIntoView({ block: "start" });
+    if (bad.length) $("h2h-cap").textContent = `The link named ${bad.join(" and ")}, which is not a program of the league (mistyped, or not yet played in), so this is ${$("h2h-a").selectedOptions[0]?.textContent} against ${$("h2h-b").selectedOptions[0]?.textContent} instead.`;
+  }
 }
 // ---------- the wall: every match of the league, all at once ----------
 let WALL = null, wallT = 0, wallRaf = 0;
@@ -599,7 +625,7 @@ document.addEventListener("click", (ev) => {
 // Back and Forward walk through the results and matches this visit opened.
 addEventListener("popstate", () => {
   const e = /^#entry=(.+)$/.exec(location.hash), v = /^#vs=([^,]+),(.+)$/.exec(location.hash);
-  if (e) showEntrant(decodeURIComponent(e[1]), true, true).then(() => $("fig-moves").scrollIntoView({ block: "start" })).catch((x) => note(x.message));
+  if (e) showEntrant(decodeURIComponent(e[1]), true, true).then(() => $("fig-moves").scrollIntoView({ block: "start" })).catch((x) => note(`The link points to ${decodeURIComponent(e[1])}, which is not an entry on chain (${x.message}). Figure 2 still shows the entry before it.`));
   else if (v) { $("h2h-a").value = decodeURIComponent(v[1]); $("h2h-b").value = decodeURIComponent(v[2]); playH2H().then(() => $("fig-h2h").scrollIntoView({ block: "start" })); }
 });
 // With Adena in this browser, signing from your own wallet is the main button.

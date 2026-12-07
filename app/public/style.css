@@ -224,3 +224,12 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 .wall { position: relative; margin: 6px 0 4px; }
 .wall canvas { display: block; width: 100%; cursor: pointer; }
 .walltip { position: absolute; z-index: 2; pointer-events: none; white-space: nowrap; background: var(--ink); color: var(--paper); font: 500 12px/1.4 var(--mono, ui-monospace, monospace); padding: 3px 7px; border-radius: 2px; }
+
+/* dry run: the result against each 1980 program */
+.opps { margin-top: 0.6em; }
+.opps summary { cursor: pointer; font-weight: 600; }
+.opps ol { list-style: none; padding: 0; margin: 0.5em 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15em, 1fr)); gap: 2px 18px; font-size: 0.9rem; }
+.opps li { display: flex; gap: 0.4em; align-items: baseline; border-bottom: 1px solid rgba(0,0,0,0.08); padding: 2px 0; }
+.opps li span { flex: 1; }
+.opps li.won b { color: var(--coop); }
+.opps li.lost b { color: var(--defect); }

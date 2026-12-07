@@ -238,6 +238,13 @@ async function guest(req, res, create) {
   return ensureKey(words);
 }
 let treasury = null;
+async function sweep(key) {
+  const amt = (await balance(key.addr)) - 1000;
+  if (amt < 50_000) return;
+  treasury = treasury || (await ensureKey(TREASURY));
+  await locked(key.name, () => run(["maketx", "send", "-send", amt + "ugnot", "-to", treasury.addr, "-gas-fee", "1000ugnot", "-gas-wanted", "1000000",
+    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name)));
+}
 async function fund(key) {
   const bal = await balance(key.addr);
   if (bal >= LOW) return bal;
@@ -278,6 +285,11 @@ async function enterJob(job, key, w) {
       if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: ${GAS_ADVICE}` };
       if (!r.ok) { step(job, "check", { status: "failed", error: r.error }); job.done = true; job.error = r.error; return; }
       step(job, "check", { status: "ok", dry: r });
+      // testnet GNOT is scarce: take the entry only if the treasury can pay for all of it (funding, the measured
+      // Challenge, and its league matches), so an accepted entry never stops halfway
+      treasury = treasury || (await ensureKey(TREASURY));
+      const need = FUND + Math.ceil((r.gas?.chainEstimate || CHALLENGE_GAS) / 1000) + LEAGUE_NEED, have = await balance(treasury.addr);
+      if (have < need) { const msg = `the arena's testnet GNOT is too low to play this entry (it needs about ${(need / 1e6).toFixed(1)} GNOT, ${(have / 1e6).toFixed(1)} are left); the dry run above is still its place, and Sign with Adena plays it from your own wallet`; step(job, "check", { status: "failed", error: msg }); job.done = true; job.error = msg; return; }
     }
     entries++;
     if (w.ip) entriesByIp.set(w.ip, (entriesByIp.get(w.ip) || 0) + 1);
@@ -294,6 +306,8 @@ async function enterJob(job, key, w) {
       await new Promise((r) => setTimeout(r, 2000));
     }
     step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
+    // the deposit is paid; send what the guest did not use back to the treasury for the next visitor
+    sweep(key).catch((e) => console.error(new Date().toISOString(), "sweep", String(e.message || e).slice(0, 200)));
     step(job, "enter", { label: "Your realm calls arena.Enter and is registered under your address" });
     // anyone may send the transaction; the strategy realm itself is the caller arena.Enter sees and records
     treasury = treasury || (await ensureKey(TREASURY));
@@ -361,7 +375,8 @@ async function playRound() {
 // Plays the open league until nobody is waiting to join (or the deadline passes): each Play call plays up to
 // leagueState.k matches, halved after an out-of-gas. Serialized: one caller at a time.
 const leagueState = { k: 40, busy: null, steps: [], error: null };
-const LEAGUE_FLOOR = 2_500_000; // one Play of every match for a field of 30 or so; below RESERVE, so an accepted entry can still join
+const LEAGUE_NEED = 1_300_000; // what one entry's league matches cost now (about 1.1 billion gas for 31 matches, plus storage)
+const LEAGUE_FLOOR = 1_500_000; // one Play of every match for a field of 30 or so; below RESERVE, so an accepted entry can still join
 function playLeague(deadlineMs = 15 * 60_000) {
   if (leagueState.busy) return leagueState.busy;
   leagueState.busy = (async () => {
@@ -566,7 +581,7 @@ const handlers = {
     const pick = (a) => a.map((x) => ({ place: x.place, avg: x.avg }));
     return { method: j.method, tf2t: pick(j.tf2t), tft: pick(j.tft), stats: j.stats };
   }),
-  "GET /api/entrant": async (req, res, url) => { const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path"); return cached("e" + p, 4000, () => qjson("EntrantJSON(" + JSON.stringify(p) + ")")); },
+  "GET /api/entrant": async (req, res, url) => { const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("that is not a realm path of the form gno.land/r/<address>/<name>"); return cached("e" + p, 4000, () => qjson("EntrantJSON(" + JSON.stringify(p) + ")")); },
   "GET /api/recheck": async (req, res, url) => {
     const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path");
     const t0 = Date.now();
@@ -594,7 +609,8 @@ const handlers = {
       const out = await runDry(["--name", name, "--slug", slug, "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", "--body-file", bodyFile, "--json"]);
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
       if (r.ok && r.gas && !r.gas.fits) r = { ...r, ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: ${GAS_ADVICE}` };
-      return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms };
+      return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms,
+        opponents: Array.isArray(r.opponents) ? r.opponents.map((o) => ({ name: o.name, paperPlace: o.paperPlace, mine: o.mine, theirs: o.theirs })) : undefined };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
   },
   // Your own wallet (Adena): the server wraps and dry-runs the code under the wallet's
@@ -658,7 +674,7 @@ const handlers = {
     if ((entriesByIp.get(ip) || 0) >= IP_ENTRIES_PER_DAY) throw Object.assign(new Error(`you have used your ${IP_ENTRIES_PER_DAY} free no-wallet entries for today (UTC), so other visitors get theirs; dry runs are still free, and Sign with Adena has no daily limit`), { code: 429 });
     if (entries >= DAILY_ENTRIES) throw Object.assign(new Error("today's on-chain entries are used up (testnet GNOT is limited); the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });
     treasury = treasury || (await ensureKey(TREASURY));
-    if ((await balance(treasury.addr)) < RESERVE) throw Object.assign(new Error("the arena's testnet GNOT for new entries is used up; the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });
+    if ((await balance(treasury.addr)) < RESERVE) throw Object.assign(new Error("the arena's testnet GNOT for new entries is used up; dry runs, the board and every past result still work, and Sign with Adena (or gnokey, see the README) plays from your own wallet"), { code: 429 });
     const key = await guest(req, res, true);
     const slug = slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
     let w;
