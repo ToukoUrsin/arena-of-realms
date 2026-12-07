@@ -376,21 +376,27 @@ function oppTable(opps) {
   const won = opps.filter((o) => o.mine - o.theirs > 0.5).length, lost = opps.filter((o) => o.mine - o.theirs < -0.5).length;
   return `<details class="opps"><summary>Against each 1980 program: outscored ${won}, tied ${opps.length - won - lost}, outscored by ${lost} (average per 200-move match, yours first)</summary><ol>${rows}</ol></details>`;
 }
+let DRYING = false;
 $("dry").addEventListener("click", async () => {
   const b = $("dry"), out = $("dryout");
-  if (b.disabled || BUSY) return;
+  if (b.disabled || BUSY || DRYING) return;
+  DRYING = true;
   clearStatus("error", "askout", "progress");
   b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";
   const others = ["go", "mail", "adena-btn"].map($).filter(Boolean), was = others.map((x) => x.disabled);
   others.forEach((x) => { x.disabled = true; });
-  out.textContent = "Type-checking and playing the 15 legends off chain, with the arena's own code…";
-  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about half a minute)`; }, 1000);
+  out.textContent = "Type-checking and playing the 15 legends and the open league off chain, with the arena's own code…";
+  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends and the open league off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about half a minute)`; }, 1000);
   try {
     const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
-    if (r.ok || r.stage === "gas") out.innerHTML = `In one seeded run off chain, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> with ${fmt(r.avg, 1)} per match. The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. Nothing was deployed and Figure 2 still shows an on-chain entry; on chain the seed comes from your realm's path, so the place can differ.${r.place === 1 ? ` Beating the 1980 field is common: ${new Set((BOARD?.challengers || []).filter((c) => c.place === 1).map((c) => c.name)).size} of the ${new Set((BOARD?.challengers || []).map((c) => c.name)).size} programs entered so far placed 1st of 16. The harder test is the open league (Figure 5), where every entry also plays every other entry.` : ""}` + oppTable(r.opponents);
+    if (r.ok || r.stage === "gas") {
+      const L = r.league, nPl = new Set((BOARD?.challengers || []).map((c) => c.name)).size, nFirst = new Set((BOARD?.challengers || []).filter((c) => c.place === 1).map((c) => c.name)).size;
+      const lg = L ? ` In the open league as it stands now, against all ${L.of - 1} programs in it, it would place about <b>${ord(L.median)} of ${L.of}</b>${L.low === L.high ? "" : ` (${ord(L.low)} to ${ord(L.high)} in 8 of 10 draws of the unknown match lengths)`}, ${fmt(L.per200, 1)} points per 200 moves.` : "";
+      out.innerHTML = `Off chain, in one seeded run, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> against the 1980 field, ${fmt(r.avg, 1)} per match.${lg} The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. This was only a test: nothing went on chain. On chain the seed comes from your realm's path, so a program that uses chance can place differently.${r.place === 1 && nPl ? ` Beating the 1980 field is common (${nFirst} of the ${nPl} programs entered so far placed 1st of 16); the open league is the harder test.` : ""}` + oppTable(r.opponents);
+    }
     else { out.className = "dryout bad"; out.textContent = (r.line && !/line \d/i.test(r.error || "") ? "Line " + r.line + ": " : "") + r.error; }
   } catch (e) { out.className = "dryout bad"; out.textContent = e.message; }
-  finally { clearInterval(tick); b.disabled = false; b.textContent = "Dry run only (free)"; others.forEach((x, i) => { x.disabled = was[i]; }); }
+  finally { DRYING = false; clearInterval(tick); b.disabled = false; b.textContent = "Dry run only (free)"; others.forEach((x, i) => { x.disabled = was[i]; }); }
 });
 
 // ---------- thirty runs ----------
@@ -473,7 +479,7 @@ async function loadRound() {
   let st = `${n} programs in the open league, ${fmt(L.matches)} matches played on chain. `;
   if (L.joining) st += `${L.joining.name} is joining now: ${L.joining.left} ${L.joining.left === 1 ? "match" : "matches"} left.`;
   else if (r.pending) st += `${r.pending} new ${r.pending === 1 ? "program waits" : "programs wait"} to join; ${r.playing ? "the chain is playing them now" : "they join within minutes"}.`;
-  else st += "A new program joins the moment its arena challenge is done and plays everyone at once.";
+  else st += "A new program joins after its arena challenge, at the next call to the league's Play (this site sends one within two minutes), and plays everyone in it.";
   $("round-status").textContent = st;
   // A reason to come back: every program that joins plays yours, so your place moves while you are away.
   try {

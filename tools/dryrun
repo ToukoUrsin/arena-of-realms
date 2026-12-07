@@ -190,6 +190,54 @@ filetest("probe0", `	println(arena.Duel(cross(cur), ${P}, ${P}, 0))
 for (const L of PROBE_LENS) filetest("probe" + L, `	println(arena.Duel(cross(cur), ${P}, ${P}, ${L}))
 `);
 
+// The open league estimate (--league FILE, JSON {ids, realms}): the moves of the league match
+// between each member and this program, exactly as the league plays them: second.Match(member,
+// program, 0), 200 moves seeded from the two package paths. Only the length of each match (100 to
+// 199 moves, drawn from the block where the program joins) is left to the server, which turns
+// the moves into a range of places. Members' realms are copied from the chain by the server.
+let LEAGUE = null;
+if (opt.league) {
+  try {
+    LEAGUE = JSON.parse(fs.readFileSync(opt.league, "utf8"));
+    const imps = [], enters = [];
+    LEAGUE.realms.forEach((r, k) => {
+      if (!/^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9]{1,40}$/.test(r.path) || r.path === w.path) return;
+      const dst = path.join(ws, r.path.replace(/^gno\.land\//, ""));
+      if (fs.existsSync(dst)) return;
+      copyPkg(r.dir, dst);
+      imps.push(`\tm${k} "${r.path}"`); enters.push(`\tm${k}.Enter(cross(cur))`);
+    });
+    const d = path.join(ws, "dry", "league");
+    fs.mkdirSync(path.join(d, "filetests"), { recursive: true });
+    fs.writeFileSync(path.join(d, "gnomod.toml"), 'module = "gno.land/r/tavern/dryleague"\ngno = "0.9"\n');
+    fs.writeFileSync(path.join(d, "doc.gno"), "// Package dryleague is one tools/dryrun filetest.\npackage dryleague\n");
+    fs.writeFileSync(path.join(d, "filetests", "league_filetest.gno"), `// PKGPATH: gno.land/r/tavern/main
+package main
+
+import (
+	"gno.land/r/${ADMIN}/second"
+	"gno.land/r/tavern/setup"
+	strat "${w.path}"
+${imps.join("\n")}
+)
+
+func main(cur realm) {
+	setup.EnterAll(cross(cur))
+	strat.Enter(cross(cur))
+${enters.join("\n")}
+${LEAGUE.ids.map((id) => `\tprintln(second.Match(${JSON.stringify(id)}, ${P}, 0))`).join("\n")}
+	println(second.Match(${P}, ${P}, 0))
+}
+
+// Output:
+// x
+
+// Gas:
+// 0
+`);
+  } catch (e) { LEAGUE = null; }
+}
+
 // ---- running gno, sandboxed
 const GNOROOT = process.env.GNOROOT || "";
 if (!GNOROOT || !fs.existsSync(path.join(GNOROOT, "gnovm/stdlibs"))) finish({ ok: false, stage: "setup", error: "set GNOROOT to a gno v1.8 source tree (it needs gnovm/stdlibs and gnovm/tests/stdlibs)" });
@@ -286,6 +334,7 @@ if (lint.code !== 0) {
     error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
 }
 const testRun = run(["test", "-update-golden-tests", "./dry/base", "./dry/challenge"], left() - 500, CPU_LIMIT_MS);
+const leagueRun = LEAGUE ? run(["test", "-update-golden-tests", "./dry/league"], left() - 500, CPU_LIMIT_MS) : null;
 // The first move, beside the full run: refused at once when it alone runs past FIRST_MOVE_CPU_MS.
 let firstCpu = null;
 const firstMove = run(["test", "-update-golden-tests", "./dry/probe0", "./dry/probe1"], left() - 1000, FIRST_MOVE_CPU_MS).then((p) => {
@@ -371,9 +420,20 @@ const [summary, entJson] = output(ch).split("\n@@entrant\n");
 const ent = JSON.parse(entJson);
 const gasChallenge = gasOf(ch) - gasOf(base) - ENTRANT_JSON_GAS;
 const chainEstimate = Math.round(gasChallenge * CHAIN_OVERHEAD);
+let league = null;
+if (leagueRun) {
+  try {
+    const lr = await leagueRun;
+    const src = fs.readFileSync(path.join(ws, "dry", "league", "filetests", "league_filetest.gno"), "utf8");
+    if (lr.code === 0 && !/\/\/ Error:/.test(src)) {
+      const rows = output(src).split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
+      if (rows.length === LEAGUE.ids.length + 1) league = rows.map((m, k) => (k < LEAGUE.ids.length ? { id: LEAGUE.ids[k], theirs: m.aMoves, mine: m.bMoves } : { id: w.path, self: true, theirs: m.aMoves, mine: m.bMoves }));
+    }
+  } catch {}
+}
 finish({
   ok: true, path: w.path, name: ent.name, place: ent.place, avg: ent.avg, summary, fingerprint: ent.fingerprint, seed: ent.seed,
   opponents: ent.opponents.map((o) => ({ name: o.name, paperPlace: o.paperPlace ?? null, self: o.path === w.path || undefined, mine: o.mine, theirs: o.theirs })),
   gas: { challenge: gasChallenge, chainEstimate, cap: GAS_CAP, fits: chainEstimate < GAS_CAP * 0.97 },
-  sandbox: SANDBOX, cpuMs: { run: test.cpuMs, firstMove: firstCpu },
+  sandbox: SANDBOX, cpuMs: { run: test.cpuMs, firstMove: firstCpu }, league,
 });

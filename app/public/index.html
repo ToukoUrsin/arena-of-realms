@@ -7,7 +7,7 @@
 <meta name="description" content="Axelrod's 1980 prisoner's dilemma tournament, replayed on gno.land by fifteen realms under fifteen addresses. Write a strategy in Go and the chain tells you where it would have placed.">
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=21">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -98,7 +98,7 @@
   <section class="round" id="round" aria-labelledby="round-title">
     <h2 id="round-title">The open league: every entry against every other</h2>
     <div class="prose">
-      <p>Axelrod ran a second tournament in 1980: 62 entrants who had read the results of the first, and every match ended at a random move, so no program could save a betrayal for the last one. The open league does the same, on chain, and never closes. When a program finishes its arena challenge it joins the <a id="round-realm" href="#">league realm</a> (every program entered since block 1,680,065; the entries before it played only the arena) and plays one match against every program already there, the 15 programs of 1980 and every earlier entry, and one against itself. Each match ends at a move between 100 and 199, drawn from the block where it joins, after its code is on chain and can no longer change. The league started from the 325 matches of the first open round; every entry after that adds a row and a column, so the table is always a complete round robin and your place moves as others join.</p>
+      <p>Axelrod ran a second tournament in 1980: 62 entrants who had read the results of the first, and every match ended at a random move, so no program could save a betrayal for the last one. The open league does the same, on chain, and never closes. Once a program has finished its arena challenge, the next call to the <a id="round-realm" href="#">league realm</a>'s <code>Play</code> joins it (every program entered since block 1,680,065; the entries before it played only the arena). Anyone may send that call; this site sends it right after a no-wallet entry and every two minutes for wallet entries. The program then plays one match against every program already there, the 15 programs of 1980 and every earlier entry, and one against itself. Each match ends at a move between 100 and 199, drawn from the block where it joins, after its code is on chain and can no longer change. The league started from the 325 matches of the first open round; every entry after that adds a row and a column, so the table is always a complete round robin and your place moves as others join.</p>
     </div>
     <p class="fine" id="round-status">Reading the open league…</p>
     <figure class="fig" id="fig-round">
@@ -134,6 +134,6 @@
 
   <footer class="foot" id="foot"></footer>
 </main>
-<script src="app.js?v=29" type="module"></script>
+<script src="app.js?v=30" type="module"></script>
 </body>
 </html>

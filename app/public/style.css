@@ -237,3 +237,9 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 .opps li span { flex: 1; }
 .opps li.won b { color: var(--coop); }
 .opps li.lost b { color: var(--defect); }
+/* a phone is too narrow for 60-column lines: wrap them, and drop the line numbers that wrapping would misalign */
+@media (max-width: 480px) {
+  .editor { grid-template-columns: 1fr; }
+  .gutter { display: none; }
+  #code { padding-left: 18px; tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; border-left: 0; }
+}

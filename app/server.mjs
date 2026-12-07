@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { wrap, slugify, normalizeBody, paramMismatch, WrapError } from "../tools/wrap.mjs";
 import { writeStrategy, writerReady } from "./writer.mjs";
+import * as openLeague from "./league.mjs";
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
@@ -434,6 +435,8 @@ if (TREASURY && process.env.ROUNDS !== "off") { setTimeout(roundTick, 30_000); s
 // build the latest finished round's wall ahead of the first visitor
 function warmWall() { leagueWallOnce().catch(() => {}); }
 setTimeout(warmWall, 5_000); setInterval(warmWall, 10 * 60_000);
+// copy the league members' sources once, so the first dry run after a boot does not wait for them
+setTimeout(() => qjsonL("LeagueJSON()").then((lg) => openLeague.spec(abci, lg, fs.mkdtempSync(path.join(os.tmpdir(), "warm-")))).catch((e) => console.error("league warm-up: " + e.message)), 15_000);
 
 // ---------- http ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon", ".woff2": "font/woff2" };
@@ -606,11 +609,15 @@ const handlers = {
     fs.writeFileSync(bodyFile, b.body);
     checking++;
     try {
-      const out = await runDry(["--name", name, "--slug", slug, "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", "--body-file", bodyFile, "--json"]);
+      // the open league as it stands now, so the dry run can also say where the program would place there
+      let lg = null, lspec = null;
+      try { lg = await cached("leagueField", 10_000, () => qjsonL("LeagueJSON()")); lspec = await openLeague.spec(abci, lg, dir); } catch (e) { console.error("league estimate skipped: " + e.message); lg = null; }
+      const out = await runDry(["--name", name, "--slug", slug, "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", "--body-file", bodyFile, "--json", ...(lspec ? ["--league", lspec] : [])]);
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
       if (r.ok && r.gas && !r.gas.fits) r = { ...r, ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain: ${GAS_ADVICE}` };
       return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms,
-        opponents: Array.isArray(r.opponents) ? r.opponents.map((o) => ({ name: o.name, paperPlace: o.paperPlace, mine: o.mine, theirs: o.theirs })) : undefined };
+        opponents: Array.isArray(r.opponents) ? r.opponents.map((o) => ({ name: o.name, paperPlace: o.paperPlace, mine: o.mine, theirs: o.theirs })) : undefined,
+        league: r.ok && lg ? openLeague.estimate(r.league, lg) : null };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
   },
   // Your own wallet (Adena): the server wraps and dry-runs the code under the wallet's
