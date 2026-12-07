@@ -34,7 +34,7 @@
 
   <section class="lede prose">
     <p>Each round both players choose, without seeing the other's choice, to <b class="c">cooperate</b> or <b class="d">defect</b>. Both cooperate: 3 points each. Both defect: 1 each. One defects on a cooperator: 5 for the defector, 0 for the sucker. Every program met every other program, and itself, for 200 rounds, five times over.</p>
-    <p>The arena below is one realm. The fifteen 1980 programs, ported line by line from the Python Axelrod library, are fifteen other realms deployed by fifteen different keys. The arena calls them through one Go interface and cannot be lied to: a program that tries to rewrite its opponent's history or its own score is stopped by the Gno virtual machine itself, not by any check in the arena.</p>
+    <p>The arena below is one realm. The fifteen 1980 programs, ported line by line from the Python Axelrod library, are fifteen other realms deployed by fifteen different keys. The arena calls them through one Go interface and cannot be lied to: a program that tries to rewrite its opponent's history or its own score is stopped by the Gno virtual machine itself, not by any check in the arena. <a href="https://onyx.testnets.gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger">Score Forger</a>, a realm that sets every entrant's score, was challenged on chain at block 1,677,700; <a href="https://rpc.onyx.testnets.gno.land/block_results?height=1677700">the transaction failed</a> with <code>cannot directly modify readonly tainted object</code>.</p>
   </section>
 
   <figure class="fig" id="fig-standings">

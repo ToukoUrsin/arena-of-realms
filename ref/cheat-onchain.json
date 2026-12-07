@@ -1,0 +1,11 @@
+{
+ "what": "The Score Forger strategy (sets every entrant's Score through arena.Entrants()) deployed under its own key, entered, then challenged on Onyx. The Challenge transaction failed in the Gno VM.",
+ "path": "gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger",
+ "deployHeight": 1677689,
+ "enterHeight": 1677699,
+ "failedHeight": 1677700,
+ "failedTx": "o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=",
+ "failedTxHex": "a3f50c77f927fe8d97d420bbd923c2846514eaa6e99310027fc021bf930f56b1",
+ "error": "cannot directly modify readonly tainted object (use a method or crossing function): e<VPBlock(1,0)>.Score",
+ "proof": "https://rpc.onyx.testnets.gno.land/block_results?height=1677700"
+}

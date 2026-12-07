@@ -65,7 +65,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 7,
+ "challengers": 11,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -112,6 +112,17 @@
     "place": 3
    }
   ]
+ },
+ "cheatOnChain": {
+  "what": "The Score Forger strategy (sets every entrant's Score through arena.Entrants()) deployed under its own key, entered, then challenged on Onyx. The Challenge transaction failed in the Gno VM.",
+  "path": "gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger",
+  "deployHeight": 1677689,
+  "enterHeight": 1677699,
+  "failedHeight": 1677700,
+  "failedTx": "o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=",
+  "failedTxHex": "a3f50c77f927fe8d97d420bbd923c2846514eaa6e99310027fc021bf930f56b1",
+  "error": "cannot directly modify readonly tainted object (use a method or crossing function): e<VPBlock(1,0)>.Score",
+  "proof": "https://rpc.onyx.testnets.gno.land/block_results?height=1677700"
  },
  "quote": {
   "text": "The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.",
