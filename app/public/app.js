@@ -158,12 +158,17 @@ document.addEventListener("click", (ev) => {
 
 // ---------- entering ----------
 const LABELS = { check: "Type-check and dry run off chain", fund: "Fund your guest address", deploy: "Deploy your strategy as a realm", live: "Wait for Onyx to enable the new package", enter: "Your realm calls arena.Enter", play: "Play 80 matches on chain" };
+// A wallet returns the hash in hex; GnoScan names transactions by the base64 form.
+function txLink(h) {
+  const b64 = /^[0-9a-f]{64}$/i.test(h) ? btoa(h.match(/../g).map((x) => String.fromCharCode(parseInt(x, 16))).join("")) : h;
+  return `<a href="https://gnoscan.io/transactions/details?txhash=${encodeURIComponent(b64)}&chainId=${encodeURIComponent(CFG?.chain || "onyx-1")}" target="_blank" rel="noopener">tx ${esc(h.slice(0, 12))}…</a>`;
+}
 function renderJob(j, ol = $("progress")) {
   ol.hidden = false;
   ol.innerHTML = j.steps.map((s) => {
     const secs = Math.round(((s.t1 || Date.now()) - s.t0) / 1000);
     let sub = "";
-    if (s.tx?.hash) sub = [s.tx.height && `block ${fmt(s.tx.height)}`, s.tx.gasUsed && `gas ${fmt(s.tx.gasUsed)}`, `tx ${esc(s.tx.hash)}`].filter(Boolean).join(" · ");
+    if (s.tx?.hash) sub = [s.tx.height && `block ${fmt(s.tx.height)}`, s.tx.gasUsed && `gas ${fmt(s.tx.gasUsed)}`, txLink(s.tx.hash)].filter(Boolean).join(" · ");
     if (s.key === "deploy" && s.path) sub += `<br>${esc(s.path)}`;
     if ((s.key === "fund" || s.key === "connect") && s.address) sub = "address " + esc(s.address);
     if (s.key.startsWith("write") && s.how) sub = `${esc(s.model)} · ${s.lines} lines · “${esc(s.how)}”`;

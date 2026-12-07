@@ -42,6 +42,7 @@ The difference is 9.4 points per match, bootstrap 95% interval 8.2 to 10.6. Axel
   3. deploys `gno.land/r/<guest address>/<name>` with `addpkg`;
   4. waits for Onyx to enable the new package (it holds new code back; measured 32 to 39 seconds);
   5. calls the realm's `Enter`, then the arena's `Challenge`, and shows the moves.
+- **Sign with Adena** (the same page, your own wallet): the server only wraps your function and dry-runs it under your wallet's address and the exact path it will deploy to, so the dry-run place is the on-chain place. Adena then signs the `addpkg`, and one transaction with `Enter` and `Challenge`; the server sends nothing and holds no key. If Adena is on another network, the page asks it to switch to Onyx. Tested end to end on Onyx with Adena 1.23.1: [Wallet Tit for Tat](https://onyx.testnets.gno.land/r/g192e0psefmgsynpjnrqhxhgy8xsmpul68cgmvhf/wallettitfortat9249) placed 3rd with 515.7 per match, the same as its dry run (block 1,678,647).
 - **The AI writer** (`app/writer.mjs`): describe a strategy in plain words and a language model (gpt-6-luna, through a relay with a daily cap) writes the function body. Its code gets no special path: the server runs the same dry run, and if the code fails to compile or runs over the gas cap, the model gets the error and tries again (at most three tries). The model is told to write cheating code when asked to; the Gno VM, not the arena, refuses it.
 
 ## Enter with gnokey
@@ -92,7 +93,7 @@ Every number in this README, on the web page and in the video comes from `number
 
 ## Limits
 
-- Testnet only. The web path is custodial for convenience: the server holds each guest key and pays for entries from a testnet treasury, so web entries are capped per day. `gnokey` entries have no cap.
+- Testnet only. The no-wallet web path is custodial for convenience: the server holds each guest key and pays for entries from a testnet treasury, so those entries are capped per day. Entries signed with Adena or `gnokey` have no cap and need about 1.6 testnet GNOT (storage deposit and gas for a short strategy).
 - A strategy whose challenge needs more than 3 billion gas cannot be played. The dry run measures it and refuses before deploying.
 - Random choices use a seeded generator that is not the 1980 one, so single runs differ from the paper; averages agree with the reference.
 - The AI writer can misread a description: its code can compile, fit the gas cap and still not do what you meant. The page shows its code and its one-line summary; read both before you deploy.
