@@ -1,0 +1,211 @@
+{
+ "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/openleague",
+ "readAtHeight": 1683001,
+ "storageBytes": 77419,
+ "depositUgnot": 7741900,
+ "programs": 25,
+ "matches": 325,
+ "entries": 10,
+ "field": [
+  {
+   "id": "gno.land/r/g1qv0n45jyel0vvnxsrft5kcflyhsth5fwsw2wqs/softmajority9055",
+   "name": "Soft Majority",
+   "place": 1,
+   "score": 11054,
+   "moves": 3805,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1s4nwzftufg22xga648cmfupxwgznuznsgmsmz5/latebetrayerdrd5bd",
+   "name": "Late Betrayer DR",
+   "place": 2,
+   "score": 11389,
+   "moves": 3990,
+   "height": 1682643
+  },
+  {
+   "id": "1980/grofman",
+   "name": "Grofman",
+   "place": 3,
+   "score": 10775,
+   "moves": 3776,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1tn8ztet492plrfkv8dgpuejrcpzlwl089xchy7/generoustitfortat45b3",
+   "name": "Generous Tit for Tat",
+   "place": 4,
+   "score": 10052,
+   "moves": 3533,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1p6ytt9m5n6gawtvv0hsra0d9ylg99448ekruau/tennicethenmirror3827",
+   "name": "Ten Nice Then Mirror",
+   "place": 5,
+   "score": 10124,
+   "moves": 3610,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1p6ytt9m5n6gawtvv0hsra0d9ylg99448ekruau/titfortwotatsthesamplepr028f",
+   "name": "Tit for Two Tats (the sample program)",
+   "place": 6,
+   "score": 10633,
+   "moves": 3796,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1qnw22n62kgvezhawaudeyn5g3l77x2hsuma7ga/titfortwotatsthesamplepr5055",
+   "name": "Tit for Two Tats (the sample program)",
+   "place": 7,
+   "score": 10746,
+   "moves": 3843,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1ysf40hyh67dpylkz2kykalchwy2txrd4pylxpd/judger5patientsniperfc4b",
+   "name": "Judge R5 Patient Sniper",
+   "place": 8,
+   "score": 10187,
+   "moves": 3671,
+   "height": 1682643
+  },
+  {
+   "id": "1980/shubik",
+   "name": "Shubik",
+   "place": 9,
+   "score": 10673,
+   "moves": 3863,
+   "height": 1682643
+  },
+  {
+   "id": "1980/tft",
+   "name": "Tit For Tat",
+   "place": 10,
+   "score": 9723,
+   "moves": 3521,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1707w8dg2e5ue0qqr8jw0vf43g6xeuzadaf3se4/lateknife68dd",
+   "name": "Late Knife",
+   "place": 11,
+   "score": 10086,
+   "moves": 3668,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1qnw22n62kgvezhawaudeyn5g3l77x2hsuma7ga/titfortwotatsthesamplepr952e",
+   "name": "Tit for Two Tats (the sample program)",
+   "place": 12,
+   "score": 10903,
+   "moves": 3971,
+   "height": 1682643
+  },
+  {
+   "id": "1980/grudger",
+   "name": "Grudger (Friedman)",
+   "place": 13,
+   "score": 9852,
+   "moves": 3605,
+   "height": 1682643
+  },
+  {
+   "id": "1980/steinrapoport",
+   "name": "Stein and Rapoport",
+   "place": 14,
+   "score": 9839,
+   "moves": 3606,
+   "height": 1682643
+  },
+  {
+   "id": "1980/nydegger",
+   "name": "Nydegger",
+   "place": 15,
+   "score": 9872,
+   "moves": 3645,
+   "height": 1682643
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "name": "Tideman and Chieruzzi",
+   "place": 16,
+   "score": 9238,
+   "moves": 3422,
+   "height": 1682643
+  },
+  {
+   "id": "1980/davis",
+   "name": "Davis",
+   "place": 17,
+   "score": 9922,
+   "moves": 3691,
+   "height": 1682643
+  },
+  {
+   "id": "gno.land/r/g1srzwpks42w9q3wqc0vs7gl33dk6zmnfrmpza4m/grudger6e82",
+   "name": "Grudger",
+   "place": 18,
+   "score": 10166,
+   "moves": 3799,
+   "height": 1682643
+  },
+  {
+   "id": "1980/graaskamp",
+   "name": "Graaskamp",
+   "place": 19,
+   "score": 9269,
+   "moves": 3668,
+   "height": 1682643
+  },
+  {
+   "id": "1980/downing",
+   "name": "Downing",
+   "place": 20,
+   "score": 8711,
+   "moves": 3737,
+   "height": 1682643
+  },
+  {
+   "id": "1980/tullock",
+   "name": "Tullock",
+   "place": 21,
+   "score": 8459,
+   "moves": 3790,
+   "height": 1682643
+  },
+  {
+   "id": "1980/feld",
+   "name": "Feld",
+   "place": 22,
+   "score": 7885,
+   "moves": 3659,
+   "height": 1682643
+  },
+  {
+   "id": "1980/joss",
+   "name": "Joss",
+   "place": 23,
+   "score": 8025,
+   "moves": 3729,
+   "height": 1682643
+  },
+  {
+   "id": "1980/random",
+   "name": "Random",
+   "place": 24,
+   "score": 7563,
+   "moves": 3570,
+   "height": 1682643
+  },
+  {
+   "id": "1980/anonymous",
+   "name": "Anonymous",
+   "place": 25,
+   "score": 7329,
+   "moves": 3774,
+   "height": 1682643
+  }
+ ]
+}

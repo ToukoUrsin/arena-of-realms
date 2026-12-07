@@ -76,7 +76,7 @@
   "enterHeight": 1674288,
   "challengeHeight": 1674289
  },
- "testPackages": 60,
+ "testPackages": 61,
  "openRound": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
   "round": 1,
@@ -121,6 +121,19 @@
   },
   "sampleBestPlace": 6,
   "sampleEntries": 3
+ },
+ "league": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/openleague",
+  "addHeight": 1682897,
+  "importHeight": 1682921,
+  "importGas": 524819095,
+  "importedMatches": 325,
+  "storageBytes": 77419,
+  "depositGnot": 7.74,
+  "readAtHeight": 1683001,
+  "programs": 25,
+  "matches": 325,
+  "entries": 10
  },
  "adena": {
   "note": "Sign with Adena runs from a real Adena 1.23.1 on Onyx (footage/wallet.mp4 in the film kit)",

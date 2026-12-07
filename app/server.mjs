@@ -51,6 +51,10 @@ const SECOND = process.env.SECOND || PKG.replace(/\/arena$/, "/second");
 // join through the second realm, whose field the future realm reads.
 const OPEN = process.env.OPEN_ROUND || PKG.replace(/\/arena$/, "/future");
 const qjson2 = async (expr) => JSON.parse(unq(await abci("vm/qeval", OPEN + "." + expr)));
+// The open league: a program plays every member the moment it joins (see gno/.../openleague).
+const LEAGUE = process.env.LEAGUE || PKG.replace(/\/arena$/, "/openleague");
+const qjsonL = async (expr) => JSON.parse(unq(await abci("vm/qeval", LEAGUE + "." + expr)));
+const pendingL = async () => +unq(await abci("vm/qeval", LEAGUE + ".Pending()")).replace(/[^0-9]/g, "") || 0;
 async function balance(addr) {
   const s = await abci("bank/balances/" + addr);
   const m = /(\d+)ugnot/.exec(s);
@@ -66,8 +70,39 @@ async function cached(key, ms, fn) {
 }
 const bust = () => cache.clear();
 
-// The wall: all matches of one finished round, each replayed with the round's seed by the open-round realm's
-// read-only Match query, then checked against the round's own table (the sums must agree).
+// The league's wall: every match of the open league, each replayed by the league realm's read-only Match
+// query, then checked against the league's own table (the sums must agree). A played league match never
+// changes, so each pair is fetched once and the wall only adds the matches of programs that joined since.
+const leagueMatches = new Map();
+let leagueWall = null;
+async function buildLeagueWall() {
+  const lg = await qjsonL("LeagueJSON()");
+  if (leagueWall && leagueWall.total === lg.matches) return leagueWall;
+  const ids = lg.field.filter((f) => !f.out).map((f) => f.id);
+  const pairs = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+  let k = 0;
+  const one = async (a, b) => qjsonL("Match(" + JSON.stringify(a) + "," + JSON.stringify(b) + ")");
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (k < pairs.length) {
+      const [a, b] = pairs[k++], key = a + "|" + b;
+      if (leagueMatches.has(key)) continue;
+      const m = await one(a, b).catch(() => one(a, b));
+      leagueMatches.set(key, { a, b, as: m.aScore, bs: m.bScore, am: m.aMoves, bm: m.bMoves, len: m.len, height: m.height });
+    }
+  }));
+  const out = pairs.map(([a, b]) => leagueMatches.get(a + "|" + b));
+  const sum = new Map();
+  for (const m of out) { sum.set(m.a, (sum.get(m.a) || 0) + m.as); if (m.b !== m.a) sum.set(m.b, (sum.get(m.b) || 0) + m.bs); }
+  const agrees = lg.field.filter((f) => !f.out).every((f) => sum.get(f.id) === f.score);
+  leagueWall = { league: true, total: lg.matches, minLen: lg.minLen, maxLen: lg.maxLen, agrees,
+    field: lg.field.filter((f) => !f.out).map((f) => ({ id: f.id, name: f.name, place: f.place, score: f.score })), matches: out };
+  return leagueWall;
+}
+let leagueWallP = null;
+const leagueWallOnce = () => (leagueWallP ||= buildLeagueWall().finally(() => { leagueWallP = null; }));
+
+// The wall of a finished round of the future realm, kept for links to it.
 const walls = new Map();
 async function buildWall(n) {
   const rd = await qjson2("RoundJSON(" + n + ")");
@@ -153,8 +188,9 @@ function chainError(e) {
   return m ? m[1].trim() : "the chain did not accept the transaction";
 }
 // simulate first to learn the gas, then send with 20% headroom (the fee is charged on gas wanted)
-async function call(key, func, args, { pkg = PKG, max = GAS_MAX } = {}) {
+async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0 } = {}) {
   const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
+  if (deposit) base.push("-max-deposit", deposit + "ugnot");
   for (const x of args) base.push("-args", x);
   const tail = ["-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name];
   const sim = parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail], PW + "\n", homeOf(key.name)));
@@ -269,6 +305,19 @@ async function enterJob(job, key, w) {
     step(job, "play", { status: "ok", tx: tx3 });
     bust();
     job.result = await qjson("EntrantJSON(" + JSON.stringify(w.path) + ")");
+    // the open league: the new program plays every member now, so its place there is part of the answer
+    try {
+      const lg0 = await qjsonL("LeagueJSON()");
+      step(job, "league", { label: `Play every program of the open league: ${lg0.programs + 1} matches` });
+      await playLeague(10 * 60_000);
+      const lg = await qjsonL("LeagueJSON()"), me = lg.field.find((f) => f.id === w.path);
+      if (me) step(job, "league", { status: "ok", place: me.place, of: lg.field.filter((f) => !f.out).length, per200: me.moves ? Math.round((me.score * 2000) / me.moves) / 10 : null });
+      else step(job, "league", { status: "failed", error: "it joins the open league within a few minutes" });
+    } catch (e) {
+      step(job, "league", { status: "failed", error: "it joins the open league within a few minutes" });
+      console.error(new Date().toISOString(), "league", String(e.message || e).slice(0, 300));
+    }
+    bust();
     job.done = true;
   } catch (e) {
     const code = typeof e.code === "number" ? e.code : 0;
@@ -309,7 +358,41 @@ async function playRound() {
     }
   }
 }
+// Plays the open league until nobody is waiting to join (or the deadline passes): each Play call plays up to
+// leagueState.k matches, halved after an out-of-gas. Serialized: one caller at a time.
+const leagueState = { k: 40, busy: null, steps: [], error: null };
+function playLeague(deadlineMs = 15 * 60_000) {
+  if (leagueState.busy) return leagueState.busy;
+  leagueState.busy = (async () => {
+    const t0 = Date.now();
+    treasury = treasury || (await ensureKey(TREASURY));
+    while (Date.now() - t0 < deadlineMs && (await pendingL()) > 0) {
+      if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) throw new Error("treasury too low to play the league");
+      try {
+        const tx = await locked(treasury.name, () => call(treasury, "Play", [String(leagueState.k)], { pkg: LEAGUE, max: CHALLENGE_GAS, deposit: 3_000_000 }));
+        leagueState.steps.push({ k: leagueState.k, height: tx.height, gas: tx.gasUsed, hash: tx.hash });
+        if (leagueState.steps.length > 50) leagueState.steps.shift();
+        bust();
+      } catch (e) {
+        if (/out of gas/i.test(String(e.message || e)) && leagueState.k > 1) { leagueState.k = Math.floor(leagueState.k / 2); continue; }
+        throw e;
+      }
+    }
+    leagueState.error = null;
+  })().catch((e) => { leagueState.error = String(e.message || e).slice(0, 300); console.error(new Date().toISOString(), "league", leagueState.error); throw e; })
+    .finally(() => { leagueState.busy = null; });
+  return leagueState.busy;
+}
+async function leagueTick() {
+  if (!TREASURY || process.env.ROUNDS === "off" || leagueState.busy || Date.now() - (leagueState.tick || 0) < 60_000) return;
+  leagueState.tick = Date.now();
+  try { if ((await pendingL()) > 0) await playLeague(); } catch {}
+}
+if (TREASURY && process.env.ROUNDS !== "off") { setTimeout(leagueTick, 20_000); setInterval(leagueTick, 2 * 60_000); }
+
+// The future realm's 12-hourly rounds: off since the league took over (ROUNDS_FUTURE=on brings them back).
 async function roundTick() {
+  if (process.env.ROUNDS_FUTURE !== "on") return;
   if (!TREASURY || roundState.busy || process.env.ROUNDS === "off" || Date.now() - (roundState.tick || 0) < 60_000) return;
   roundState.tick = Date.now();
   roundState.busy = true;
@@ -333,12 +416,7 @@ async function roundTick() {
 }
 if (TREASURY && process.env.ROUNDS !== "off") { setTimeout(roundTick, 30_000); setInterval(roundTick, 10 * 60_000); }
 // build the latest finished round's wall ahead of the first visitor
-function warmWall() {
-  qjson2("RoundJSON(0)").then((cur) => {
-    const n = cur && cur.done ? cur.round : (cur?.round || 1) - 1;
-    if (n >= 1 && !walls.has(n)) { const p = buildWall(n); walls.set(n, p); p.catch(() => walls.delete(n)); }
-  }).catch(() => {});
-}
+function warmWall() { leagueWallOnce().catch(() => {}); }
 setTimeout(warmWall, 5_000); setInterval(warmWall, 10 * 60_000);
 
 // ---------- http ----------
@@ -440,14 +518,13 @@ const handlers = {
   },
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
   "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
-  "GET /api/round": async () => { roundTick(); return cached("round", 5000, async () => {
-    const [round, field, waiting] = await Promise.all([qjson2("RoundJSON(0)"), qjson2("FieldJSON()"), abci("vm/qeval", OPEN + ".Waiting()").then((s) => +unq(s).replace(/[^0-9]/g, "") || 0)]);
-    let next = null;
-    if (round && round.done) next = (await blockTime(round.startHeight).catch(() => 0)) + ROUND_EVERY_H * 3600_000;
-    return { pkg: OPEN, entryPkg: SECOND, round, field, waiting, everyHours: ROUND_EVERY_H, next, playing: !!roundState.playing };
+  "GET /api/round": async () => { leagueTick(); return cached("round", 5000, async () => {
+    const [league, field, pending] = await Promise.all([qjsonL("LeagueJSON()"), qjson2("FieldJSON()"), pendingL()]);
+    return { pkg: LEAGUE, entryPkg: SECOND, futurePkg: OPEN, league, field, pending, playing: !!leagueState.busy };
   }); },
   // every match of a finished round, replayed by free read-only queries (built once: a finished round never changes)
   "GET /api/wall": async (req, res, url) => {
+    if (!url.searchParams.get("round")) return leagueWallOnce();
     let n = +(url.searchParams.get("round") || 0);
     if (!Number.isInteger(n) || n < 0 || n > 100000) throw bad("bad round");
     if (!n) { const cur = await cached("round0", 30_000, () => qjson2("RoundJSON(0)")); n = cur && cur.done ? cur.round : (cur?.round || 1) - 1; }
@@ -462,6 +539,11 @@ const handlers = {
     const field = await cached("field", 30_000, () => qjson2("FieldJSON()"));
     const ids = new Set((Array.isArray(field) ? field : field.field || []).map((f) => f.id));
     for (const x of [a, b]) if (ids.size && !ids.has(x)) throw Object.assign(new Error("no program with id " + x + " in the open field; the ids are in /api/round"), { code: 404 });
+    if (url.searchParams.get("round") === null) { // the league's match if both have joined, else one full 200-move match
+      const lg = await cached("leagueField", 10_000, () => qjsonL("LeagueJSON()"));
+      const inL = new Set(lg.field.map((f) => f.id));
+      if (inL.has(a) && inL.has(b)) return cached("L" + a + "|" + b, 600_000, async () => ({ league: true, ...(await qjsonL("Match(" + JSON.stringify(a) + "," + JSON.stringify(b) + ")")) }));
+    }
     return cached("m" + a + "|" + b + "|" + n, 600_000, () => qjson2("Match(" + JSON.stringify(a) + "," + JSON.stringify(b) + "," + n + ")"));
   },
   // 30 seeded dry runs of the sample program and of Tit for Tat (ref/sample30.mjs); static, from the repo.

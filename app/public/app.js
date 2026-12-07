@@ -172,7 +172,7 @@ document.addEventListener("click", (ev) => {
 });
 
 // ---------- entering ----------
-const LABELS = { check: "Type-check and dry run off chain", fund: "Fund your guest address", deploy: "Deploy your strategy as a realm", live: "Wait for Onyx to enable the new package", enter: "Your realm calls arena.Enter", play: "Play 80 matches on chain" };
+const LABELS = { check: "Type-check and dry run off chain", fund: "Fund your guest address", deploy: "Deploy your strategy as a realm", live: "Wait for Onyx to enable the new package", enter: "Your realm calls arena.Enter", play: "Play 80 matches on chain", league: "Play every program of the open league" };
 // A wallet returns the hash in hex; GnoScan names transactions by the base64 form.
 function txLink(h) {
   const b64 = /^[0-9a-f]{64}$/i.test(h) ? btoa(h.match(/../g).map((x) => String.fromCharCode(parseInt(x, 16))).join("")) : h;
@@ -187,7 +187,8 @@ function renderJob(j, ol = $("progress")) {
     if (s.key === "deploy" && s.path) sub += `<br>${esc(s.path)}`;
     if ((s.key === "fund" || s.key === "connect") && s.address) sub = "address " + esc(s.address);
     if (s.key.startsWith("write") && s.how) sub = `${esc(s.model)} · ${s.lines} lines · “${esc(s.how)}”`;
-    if (s.key === "play" && j.result?.place) sub = (sub ? sub + "<br>" : "") + `<b>placed ${ord(j.result.place)} of 16</b> as the sixteenth entry of 1980, ${fmt(j.result.avg, 1)} per match. It joins the next <a href="#round">open round</a> against every other entry.`;
+    if (s.key === "play" && j.result?.place) sub = (sub ? sub + "<br>" : "") + `<b>placed ${ord(j.result.place)} of 16</b> as the sixteenth entry of 1980, ${fmt(j.result.avg, 1)} per match. Next it plays every program of the <a href="#round">open league</a>.`;
+    if (s.key === "league" && s.place) sub = (sub ? sub + "<br>" : "") + `<b>placed ${ord(s.place)} of ${s.of}</b> in the open league${s.per200 != null ? `, ${fmt(s.per200, 1)} points per 200 moves` : ""}. Every program entered after it plays it too.`;
     if (s.key.startsWith("check") && s.dry?.place) sub = `off-chain dry run: ${ord(s.dry.place)} as the sixteenth entry, ${fmt(s.dry.avg, 1)} per match`;
     if (s.error) sub = esc(s.error);
     return `<li class="${s.status}"><span class="lbl">${esc(s.label || LABELS[s.key] || s.key)}</span><span class="t">${s.status === "running" || s.status === "ok" ? secs + " s" : ""}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</li>`;
@@ -414,46 +415,45 @@ async function refresh() {
   }
 })();
 
-// ---------- the open round ----------
+// ---------- the open league ----------
 let FIELD = [], ROUND = null;
 const fieldName = (id) => (FIELD.find((f) => f.id === id) || {}).name || id;
 async function loadRound() {
   let r;
-  try { r = await api("/api/round"); } catch (e) { $("round-status").textContent = "Could not read the open round: " + e.message; return; }
-  FIELD = r.field || []; ROUND = r.round;
-  $("round-realm").href = realmURL(r.pkg); $("round-every").textContent = r.everyHours;
+  try { r = await api("/api/round"); } catch (e) { $("round-status").textContent = "Could not read the open league: " + e.message; return; }
+  FIELD = r.field || []; ROUND = r.league;
+  $("round-realm").href = realmURL(r.pkg);
   const mine = localStorage.getItem("arena:mine");
   const entrants = FIELD.filter((f) => !f.legend);
-  const next = r.next ? new Date(Math.max(r.next, Date.now())).toISOString().slice(0, 16).replace("T", " ") + " UTC" : null;
-  let st = `${entrants.length} ${entrants.length === 1 ? "entry has" : "entries have"} joined the open field. `;
-  if (r.playing || (ROUND && !ROUND.done)) st += ROUND && !ROUND.done ? `Round ${ROUND.round} is being played now: ${fmt(ROUND.played)} of ${fmt(ROUND.total)} matches.` : "A round is starting now.";
-  else if (r.waiting) st += `${r.waiting} new ${r.waiting === 1 ? "entry waits" : "entries wait"} for the next round${next ? ", due after " + next : " (due now)"}.`;
-  else st += "The next round starts once a new program is entered.";
+  const L = ROUND || { field: [], programs: 0, matches: 0 };
+  const live = L.field.filter((f) => !f.out), n = live.length;
+  let st = `${n} programs in the open league, ${fmt(L.matches)} matches played on chain. `;
+  if (L.joining) st += `${L.joining.name} is joining now: ${L.joining.left} ${L.joining.left === 1 ? "match" : "matches"} left.`;
+  else if (r.pending) st += `${r.pending} new ${r.pending === 1 ? "program waits" : "programs wait"} to join; ${r.playing ? "the chain is playing them now" : "they join within minutes"}.`;
+  else st += "A new program joins the moment its arena challenge is done and plays everyone at once.";
   $("round-status").textContent = st;
-  const show = ROUND && ROUND.done ? ROUND : null;
-  // A reason to come back: what happened to your program since your last visit.
+  // A reason to come back: every program that joins plays yours, so your place moves while you are away.
   try {
-    const seen = JSON.parse(localStorage.getItem("arena:seen") || "null"), me = show && mine && show.field.find((f) => f.id === mine);
-    const waits = mine && !me && FIELD.some((f) => f.id === mine);
+    const seen = JSON.parse(localStorage.getItem("arena:seen") || "null"), me = mine && live.find((f) => f.id === mine);
+    const waits = mine && !me && FIELD.some((f) => f.id === mine && f.ready);
     let msg = "";
-    if (me && !me.out && seen && seen.id === mine && seen.round < show.round) msg = `Since your last visit the chain played round ${show.round}: ${me.name} placed ${ord(me.place)} of ${show.field.length}${seen.place ? ` (${ord(seen.place)} in round ${seen.round})` : ""}.`;
-    else if (me && !me.out && !seen) msg = `${me.name} played round ${show.round} on chain and placed ${ord(me.place)} of ${show.field.length}.`;
-    else if (waits) msg = `Your program is in the open field and plays the next round${next ? ", due after " + next : ""}. Come back then to see where it placed.`;
+    if (me && seen && seen.id === mine && seen.of && seen.of < n) msg = `Since your last visit ${n - seen.of} ${n - seen.of === 1 ? "program has" : "programs have"} joined the league and played yours: ${me.name} now places ${ord(me.place)} of ${n} (${ord(seen.place)} of ${seen.of} before).`;
+    else if (me && !(seen && seen.id === mine)) msg = `${me.name} has played every program of the open league on chain and places ${ord(me.place)} of ${n}. Every program entered after it plays it too, so its place can move.`;
+    else if (waits) msg = `Your program joins the open league within a few minutes and plays every program in it. Come back to see where it placed.`;
     if (msg) { const el = $("since"); el.innerHTML = esc(msg) + (me ? ` <a href="#vs=${encodeURIComponent(mine)}" data-vs="${esc(mine)}">Replay its matches</a>.` : ""); el.hidden = false; }
-    if (me) localStorage.setItem("arena:seen", JSON.stringify({ id: mine, round: show.round, place: me.place }));
+    if (me) localStorage.setItem("arena:seen", JSON.stringify({ id: mine, of: n, place: me.place }));
   } catch {}
-  if (!show) { $("fig-round").hidden = true; }
+  if (!n) { $("fig-round").hidden = true; }
   else {
     $("fig-round").hidden = false;
-    let h = '<caption class="sr">Open round standings</caption><thead><tr><th class="num">Place</th><th>Program</th><th class="num">Per 200 moves</th><th class="realm">Match</th></tr></thead><tbody>';
-    for (const m of show.field) {
+    let h = '<caption class="sr">Open league standings</caption><thead><tr><th class="num">Place</th><th>Program</th><th class="num">Per 200 moves</th><th class="realm">Match</th></tr></thead><tbody>';
+    for (const m of L.field) {
       const you = mine && m.id === mine;
       const who = m.author ? `by <span class="addr">${short(m.author)}</span>` : "a program of 1980";
-      h += `<tr class="${m.author ? "challenger" : ""}${you ? " you" : ""}"><td class="num place">${m.out ? "out" : m.place}</td><td><span class="name">${esc(m.name)}${you ? " (yours)" : ""}</span><span class="who">${who}</span></td><td class="num">${m.moves ? fmt((m.score * 200) / m.moves, 1) : m.games ? fmt(m.score / m.games, 1) : "—"}</td><td class="realm">${m.author ? `<a href="${realmURL(m.id)}">source</a> · ` : ""}<a href="#vs=${encodeURIComponent(m.id)}" data-vs="${esc(m.id)}">play it</a></td></tr>`;
+      h += `<tr class="${m.author ? "challenger" : ""}${you ? " you" : ""}"><td class="num place">${m.out ? "out" : m.place}</td><td><span class="name">${esc(m.name)}${you ? " (yours)" : ""}</span><span class="who">${who}</span></td><td class="num">${m.moves ? fmt((m.score * 200) / m.moves, 1) : "—"}</td><td class="realm">${m.author ? `<a href="${realmURL(m.id)}">source</a> · ` : ""}<a href="#vs=${encodeURIComponent(m.id)}" data-vs="${esc(m.id)}">play it</a></td></tr>`;
     }
     $("round-table").innerHTML = h + "</tbody>";
-    const n = show.field.length;
-    $("round-cap").innerHTML = `Round ${show.round}: ${n} programs, ${fmt(show.total)} matches, each ending at an unknown move between ${show.minLen || 100} and ${show.maxLen || 199}, played on chain from block ${fmt(show.startHeight)} to ${fmt(show.doneHeight)} with seed ${esc(show.seed)}. Places go by points per counted move, shown per 200 moves; each program also plays itself once. <a href="${realmURL(r.pkg)}">The round on gnoweb</a>.`;
+    $("round-cap").innerHTML = `The open league now: ${n} programs, ${fmt(L.matches)} matches, each ending at an unknown move between ${L.minLen || 100} and ${L.maxLen || 199} drawn from the block where the newer program of the pair joined. Places go by points per counted move, shown per 200 moves; each program also plays itself once. <a href="${realmURL(r.pkg)}">The league on gnoweb</a>.`;
   }
   const dupN = new Map(); for (const f of FIELD) dupN.set(f.name + f.author, (dupN.get(f.name + f.author) || 0) + 1);
   const opts = FIELD.filter((f) => f.ready).map((f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.legend ? " (1980)" : " · " + short(f.author)}${!f.legend && dupN.get(f.name + f.author) > 1 ? " · …" + esc(f.id.slice(-4)) : ""}</option>`).join("");
@@ -466,7 +466,7 @@ async function loadRound() {
   $("h2h-a").value = a; $("h2h-b").value = b;
   if (vs) { await playH2H(); $("fig-h2h").scrollIntoView({ block: "start" }); }
 }
-// ---------- the wall: every match of the round, all at once ----------
+// ---------- the wall: every match of the league, all at once ----------
 let WALL = null, wallT = 0, wallRaf = 0;
 const WALL_COLS = () => (innerWidth < 700 ? 1 : 3);
 function wallGeom() {
@@ -509,7 +509,7 @@ async function loadWall() {
   if (!WALL || !WALL.matches?.length) return;
   $("fig-wall").hidden = false;
   const moves = WALL.matches.reduce((s, m) => s + (m.len || 200), 0);
-  $("wall-cap").innerHTML = `All ${fmt(WALL.matches.length)} matches of round ${WALL.round}, played at once: ${fmt(moves)} counted moves for each side. Each strip is one match, the first program on top, ${'<span style="color:var(--coop)">blue</span>'} to cooperate and ${'<span style="color:var(--defect)">red</span>'} to defect, best-placed programs first; the faded end of a strip is the moves after that match\'s unknown end, played but not counted. Each one was replayed with the round's seed in a free read-only query (${"<code>Match</code>"})${WALL.agrees ? ", and every program's points add up to its score in Figure 5" : ""}. Point at a strip to see who played; click it to replay that match below.`;
+  $("wall-cap").innerHTML = `All ${fmt(WALL.matches.length)} matches of the open league, played at once: ${fmt(moves)} counted moves for each side. Each strip is one match, the first program on top, ${'<span style="color:var(--coop)">blue</span>'} to cooperate and ${'<span style="color:var(--defect)">red</span>'} to defect, best-placed programs first; the faded end of a strip is the moves after that match\'s unknown end, played but not counted. Each one was replayed in the league realm's free read-only query (${"<code>Match</code>"})${WALL.agrees ? ", and every program's points add up to its score in Figure 5" : ""}. Point at a strip to see who played; click it to replay that match below.`;
   drawWall(0);
   const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); playWall(); $("wall-replay").hidden = false; } }, { threshold: 0.35 });
   io.observe($("wall-c"));
@@ -536,23 +536,22 @@ $("wall-c").addEventListener("click", (ev) => {
 $("wall-replay").addEventListener("click", playWall);
 addEventListener("resize", () => { if (WALL) drawWall(200); });
 
-// the opponent a "play it" link picks: the winner of the latest round, or the runner-up when it is the winner
+// the opponent a "play it" link picks: the league's leader, or the runner-up when it is the leader
 function rival(id) {
   const ranked = ROUND && ROUND.field ? [...ROUND.field].filter((f) => f.place).sort((x, y) => x.place - y.place).map((f) => f.id) : [];
   return ranked.find((x) => x !== id) || (id === "1980/steinrapoport" ? "1980/tft" : "1980/steinrapoport");
 }
 async function playH2H() {
   const a = $("h2h-a").value, b = $("h2h-b").value, out = $("h2h-out"), go = $("h2h-go");
-  const inRound = ROUND && ROUND.done && ROUND.field.some((m) => m.id === a) && ROUND.field.some((m) => m.id === b);
   go.disabled = true; go.textContent = "Playing…";
   try {
-    const m = await api(`/api/match?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}&round=${inRound ? ROUND.round : 0}`);
+    const m = await api(`/api/match?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
     out.innerHTML = ""; out.hidden = false;
     const nm = document.createElement("div"); nm.className = "opp"; nm.innerHTML = `${esc(m.aName)} v ${esc(m.bName)}<small>top: ${esc(m.aName)}, bottom: ${esc(m.bName)}</small>`;
     const sc = document.createElement("div"); sc.className = "sc"; sc.innerHTML = `<b>${m.aScore}</b> to ${m.bScore}`;
     out.append(nm, strip(m.aMoves, m.bMoves, m.len || 200), sc);
     const winner = m.aScore === m.bScore ? "a draw" : (m.aScore > m.bScore ? m.aName : m.bName) + " wins";
-    $("h2h-cap").innerHTML = `<span class="verdict">${esc(m.aName)} ${m.aScore}, ${esc(m.bName)} ${m.bScore}: ${esc(winner)}.</span> ${m.len && m.len < 200 ? `This match ended after move ${m.len}, a length drawn from round ${m.round}'s seed that neither program could see; the faded moves after it were played but do not count.` : "One 200-move match."} One cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect, ${m.round ? `replayed exactly as the chain played it in round ${m.round}` : "with a seed from the two programs' paths"}. Played by the chain in a free read-only query (<code>Match</code>), no transaction and no account. Send the link to a friend and their program plays yours.`;
+    $("h2h-cap").innerHTML = `<span class="verdict">${esc(m.aName)} ${m.aScore}, ${esc(m.bName)} ${m.bScore}: ${esc(winner)}.</span> ${m.league ? `This match ended after move ${m.len}, a length drawn from block ${fmt(m.height)} that neither program could see, and the faded moves after it were played but do not count.` : "One 200-move match: at least one of the two has not joined the league yet."} One cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect, ${m.league ? "replayed exactly as the chain played it in the league" : "with a seed from the two programs' paths"}. Played by the chain in a free read-only query (<code>Match</code>), no transaction and no account. Send the link to a friend and their program plays yours.`;
     { const h = "#vs=" + encodeURIComponent(a) + "," + encodeURIComponent(b); if (location.hash !== h) history.pushState(null, "", h); }
     $("h2h-share").hidden = false;
   } catch (e) { out.hidden = false; out.textContent = e.message; }
