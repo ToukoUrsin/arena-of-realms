@@ -47,7 +47,10 @@ const qjson = async (expr) => JSON.parse(unq(await abci("vm/qeval", PKG + "." + 
 const qeval = (expr) => abci("vm/qeval", PKG + "." + expr);
 // the open round: every entrant against every other entrant and the 15 programs of 1980
 const SECOND = process.env.SECOND || PKG.replace(/\/arena$/, "/second");
-const qjson2 = async (expr) => JSON.parse(unq(await abci("vm/qeval", SECOND + "." + expr)));
+// The open round is played by the future realm (each match ends at an unknown move); programs still
+// join through the second realm, whose field the future realm reads.
+const OPEN = process.env.OPEN_ROUND || PKG.replace(/\/arena$/, "/future");
+const qjson2 = async (expr) => JSON.parse(unq(await abci("vm/qeval", OPEN + "." + expr)));
 async function balance(addr) {
   const s = await abci("bank/balances/" + addr);
   const m = /(\d+)ugnot/.exec(s);
@@ -63,7 +66,7 @@ async function cached(key, ms, fn) {
 }
 const bust = () => cache.clear();
 
-// The wall: all matches of one finished round, each replayed with the round's seed by the second realm's
+// The wall: all matches of one finished round, each replayed with the round's seed by the open-round realm's
 // read-only Match query, then checked against the round's own table (the sums must agree).
 const walls = new Map();
 async function buildWall(n) {
@@ -79,13 +82,13 @@ async function buildWall(n) {
     while (k < pairs.length) {
       const i = k++, [a, b] = pairs[i];
       const m = await one(a, b).catch(() => one(a, b));
-      out[i] = { a, b, as: m.aScore, bs: m.bScore, am: m.aMoves, bm: m.bMoves };
+      out[i] = { a, b, as: m.aScore, bs: m.bScore, am: m.aMoves, bm: m.bMoves, len: m.len || 200 };
     }
   }));
   const sum = new Map();
   for (const m of out) { sum.set(m.a, (sum.get(m.a) || 0) + m.as); if (m.b !== m.a) sum.set(m.b, (sum.get(m.b) || 0) + m.bs); }
   const agrees = rd.field.filter((f) => !f.out).every((f) => sum.get(f.id) === f.score);
-  return { round: n, seed: rd.seed, startHeight: rd.startHeight, doneHeight: rd.doneHeight, agrees,
+  return { round: n, seed: rd.seed, minLen: rd.minLen, maxLen: rd.maxLen, startHeight: rd.startHeight, doneHeight: rd.doneHeight, agrees,
     field: rd.field.filter((f) => !f.out).map((f) => ({ id: f.id, name: f.name, place: f.place, score: f.score })), matches: out };
 }
 
@@ -281,10 +284,10 @@ async function enterJob(job, key, w) {
 
 // ---------- the open round ----------
 // Every ROUND_EVERY_H hours, if challenged entrants are waiting, the server starts a round of the
-// second realm and plays it with Step from the treasury. Anyone may do the same with gnokey.
+// future realm (programs join through the second realm) and plays it with Step from the treasury. Anyone may do the same with gnokey.
 const ROUND_EVERY_H = +process.env.ROUND_EVERY_H || 12;
 const STEP_RESERVE = 4_000_000; // keep this much on top of RESERVE for new entries
-const roundState = { busy: false, k: 60, last: null, error: null, steps: [] };
+const roundState = { busy: false, k: 40, last: null, error: null, steps: [] };
 async function blockTime(h) {
   const r = await fetch(RPC.replace(/:443$/, "") + "/block?height=" + h).then((x) => x.json());
   return Date.parse(r.result.block.header.time);
@@ -296,7 +299,7 @@ async function playRound() {
     if (!r || r.done) return r;
     if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) throw new Error("treasury too low to play the round");
     try {
-      const tx = await locked(treasury.name, () => call(treasury, "Step", [String(roundState.k)], { pkg: SECOND, max: CHALLENGE_GAS }));
+      const tx = await locked(treasury.name, () => call(treasury, "Step", [String(roundState.k)], { pkg: OPEN, max: CHALLENGE_GAS }));
       roundState.steps.push({ round: r.round, k: roundState.k, height: tx.height, gas: tx.gasUsed, hash: tx.hash });
       if (roundState.steps.length > 50) roundState.steps.shift();
       bust();
@@ -313,13 +316,13 @@ async function roundTick() {
   try {
     let r = await qjson2("RoundJSON(0)");
     if (r && !r.done) { roundState.playing = true; r = await playRound(); }
-    const waiting = +unq(await abci("vm/qeval", SECOND + ".Waiting()")).replace(/[^0-9]/g, "") || 0;
+    const waiting = +unq(await abci("vm/qeval", OPEN + ".Waiting()")).replace(/[^0-9]/g, "") || 0;
     if (!waiting) return;
     if (r && Date.now() - (await blockTime(r.startHeight)) < ROUND_EVERY_H * 3600_000) return;
     treasury = treasury || (await ensureKey(TREASURY));
     if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) return;
     roundState.playing = true;
-    await locked(treasury.name, () => call(treasury, "Start", [], { pkg: SECOND, max: GAS_MAX }));
+    await locked(treasury.name, () => call(treasury, "Start", [], { pkg: OPEN, max: GAS_MAX }));
     bust();
     roundState.last = await playRound();
     roundState.error = null;
@@ -438,10 +441,10 @@ const handlers = {
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
   "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
   "GET /api/round": async () => { roundTick(); return cached("round", 5000, async () => {
-    const [round, field, waiting] = await Promise.all([qjson2("RoundJSON(0)"), qjson2("FieldJSON()"), abci("vm/qeval", SECOND + ".Waiting()").then((s) => +unq(s).replace(/[^0-9]/g, "") || 0)]);
+    const [round, field, waiting] = await Promise.all([qjson2("RoundJSON(0)"), qjson2("FieldJSON()"), abci("vm/qeval", OPEN + ".Waiting()").then((s) => +unq(s).replace(/[^0-9]/g, "") || 0)]);
     let next = null;
     if (round && round.done) next = (await blockTime(round.startHeight).catch(() => 0)) + ROUND_EVERY_H * 3600_000;
-    return { pkg: SECOND, round, field, waiting, everyHours: ROUND_EVERY_H, next, playing: !!roundState.playing };
+    return { pkg: OPEN, entryPkg: SECOND, round, field, waiting, everyHours: ROUND_EVERY_H, next, playing: !!roundState.playing };
   }); },
   // every match of a finished round, replayed by free read-only queries (built once: a finished round never changes)
   "GET /api/wall": async (req, res, url) => {

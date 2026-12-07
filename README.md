@@ -1,10 +1,10 @@
 # Arena of Realms
 
-Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980. Every program entered since block 1,680,065, when the open round began, also joins it: every 12 hours, when new programs have come in, a second realm plays every entry against every other entry and against the 15 programs of 1980.
+Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land. The 15 programs of 1980 are 15 realms deployed by 15 different addresses, and one arena realm played their 600 matches on chain. Anyone can enter a sixteenth program, from a browser with no wallet or with `gnokey`, and the chain says where it would have placed in 1980. Every program entered since block 1,680,065 also joins the open round: every 12 hours, when new programs have come in, a realm plays every entry against every other entry and against the 15 programs of 1980, and each match ends at a move no program can know, as in Axelrod's second tournament.
 
 - Live app: https://hk-gnome-tavern.fly.dev
 - The arena on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena
-- The open round on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second
+- The open round on gnoweb: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/future (programs join it through https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second)
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
 ## The sample program nobody mailed in
@@ -37,11 +37,14 @@ The difference is 9.4 points per match, bootstrap 95% interval 8.2 to 10.6. Axel
   - `Simulate(path)` replays the same thing as a free read-only query, so anyone can re-check any result.
   - `Render` draws the standings and a heat map for gnoweb; `BoardJSON`, `EntrantJSON` and `MatrixJSON` feed the web app.
 - **`gno/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends`**: the same 15 programs as one package, so the open round can make fresh players of them. Each file is its realm's code with the types renamed.
-- **The open round** (`gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second`), after Axelrod's second tournament of 1980:
+- **The open field** (`gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second`), after Axelrod's second tournament of 1980. It played the first open round with every match exactly 200 moves long:
   - `Enter(cur realm, s pd.Strategy)` takes a strategy from a realm's crossing call, once per path. It waits for its first round until its arena `Challenge` has succeeded, so a program that cannot be played never holds a round up.
   - `Start` closes the field (the 15 legends and every waiting entry) and fixes the seed from the block; `Step(max)` plays up to `max` matches per transaction, one 200-move match per pair, each program against itself included. Anyone can call both; the web server calls them from its testnet treasury every 12 hours when new programs are waiting.
   - `Match(a, b, round)` replays one pair's match with that round's seed as a free read-only query; the page draws it as Figure 6, and a `#vs=` link shares it.
   - `SetAside(id)` lets the admin key drop an entry from a round that cannot finish (one that runs out of gas); it changes nothing else.
+- **The open round with an unknown end** (`gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/future`). With every match exactly 200 moves long, a program that counts moves can betray on the last ones and never be paid back: Stein and Rapoport, a 1980 program, defects on the last two, and several entries do the same. Axelrod's second tournament ended each match at a random move for that reason. This realm plays the second realm's field, every program that has finished its arena challenge, and ends each match at a move between 100 and 199, every length equally likely, drawn from the seed of the block that starts the round, after the field is closed.
+  - The moves come from the second realm's free `Match` query (200 moves, seeded from the two paths), so a program cannot tell a round from any other match; only the moves up to the drawn end count, and places go by points per counted move.
+  - `Start`, `Step(max)`, `Match(a, b, round)` (with the match's `len`), `RoundJSON`, `PayJSON` (points and lengths) and `SetAside` work as in the second realm. The web server plays its rounds; the page fades the moves after each match's end in Figures 6 and 7.
 - **The VM guards the arena's state.** The arena has no code that guards its state against a strategy's writes: a strategy runs in its own realm, and the Gno VM refuses those writes. (The arena does check that every move is C or D, and the web app takes only a function body, with no imports of its own; neither would stop a write.) The test strategy `forger` loops over `arena.Entrants()` and sets every score; the transaction fails with `cannot directly modify readonly tainted object`. On Onyx: [Score Forger](https://onyx.testnets.gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger) entered at block 1,677,699 and its Challenge failed at [block 1,677,700](https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&chainId=onyx-1) ([raw block result](https://rpc.onyx.testnets.gno.land/block_results?height=1677700)) (tx `o/UMd/kn/o2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE=`); `ref/cheat-onchain.json`. `rewriter` (edits its opponent's history) and `crasher` (panics) fail only their own entry.
 - **The web app** (`app/`, Node, no build step) keeps a testnet key per browser in an encrypted cookie. For each entry it:
   1. type-checks the function and plays it off chain in a sandbox (`tools/dryrun`), so errors point at your line before anything is sent;
@@ -110,7 +113,8 @@ Every number in this README, on the web page and in the video comes from `number
 - The AI writer can misread a description: its code can compile, fit the gas cap and still not do what you meant. The page shows its code and its one-line summary; read both before you deploy.
 - A challenge's seed comes from the entrant's realm path, which the entrant chooses. Anyone can dry-run many names off chain and deploy the luckiest one: the seed drives the random choices of the entrant and of the legends that play at random. Figure 4's 30-seed runs show how much one seed can move a place.
 - An open round plays every pair, so its cost grows with the square of the field: 18 programs took 2.7 testnet GNOT. The server pays from its testnet treasury and stops starting rounds when the treasury runs low; anyone can call `Start` and `Step` with their own GNOT.
-- Whoever calls `Start` picks the block, and with it the round's seed.
+- Whoever calls `Start` picks the block, and with it the round's seed and match lengths.
+- In the open round a program cannot see where a match ends, but it can know that no match runs past move 199, because the moves come from 200-move matches cut at the drawn end.
 - One key can deploy many realms, and nothing stops several keys from colluding. The board shows every entrant's author address; it does not detect collusion.
 
 ## Layout

@@ -125,14 +125,17 @@ function renderCross(m) {
 }
 
 // ---------- moves ----------
-function strip(moves, theirs) {
+function strip(moves, theirs, len = 200) {
   const c = document.createElement("canvas"), w = 200, cellW = 3, rowH = 9, gap = 4;
   c.width = w * cellW; c.height = rowH * 2 + gap; c.className = "strip";
   c.setAttribute("role", "img");
   const g = c.getContext("2d");
   const draw = (s, y) => { for (let k = 0; k < s.length && k < w; k++) { g.fillStyle = s[k] === "C" ? "#1f5f8b" : "#c8402a"; g.fillRect(k * cellW, y, cellW - 0.6, rowH); } };
   draw(moves, 0); draw(theirs, rowH + gap);
-  c.setAttribute("aria-label", `first 200 moves: ${(moves.match(/C/g) || []).length} cooperations against ${(theirs.match(/C/g) || []).length}`);
+  // moves after the match's unknown end were played but do not count: fade them and mark the end
+  if (len < w) { g.fillStyle = "rgba(244,239,228,0.78)"; g.fillRect(len * cellW, 0, (w - len) * cellW, c.height); g.fillStyle = "#1d1b17"; g.fillRect(len * cellW - 1, 0, 2, c.height); }
+  const cm = moves.slice(0, len), ct = theirs.slice(0, len);
+  c.setAttribute("aria-label", `${len < w ? `the ${len} moves that counted` : "first 200 moves"}: ${(cm.match(/C/g) || []).length} cooperations against ${(ct.match(/C/g) || []).length}`);
   return c;
 }
 async function showEntrant(p, headline, keepHash = false) {
@@ -442,15 +445,15 @@ async function loadRound() {
   if (!show) { $("fig-round").hidden = true; }
   else {
     $("fig-round").hidden = false;
-    let h = '<caption class="sr">Open round standings</caption><thead><tr><th class="num">Place</th><th>Program</th><th class="num">Per match</th><th class="realm">Match</th></tr></thead><tbody>';
+    let h = '<caption class="sr">Open round standings</caption><thead><tr><th class="num">Place</th><th>Program</th><th class="num">Per 200 moves</th><th class="realm">Match</th></tr></thead><tbody>';
     for (const m of show.field) {
       const you = mine && m.id === mine;
       const who = m.author ? `by <span class="addr">${short(m.author)}</span>` : "a program of 1980";
-      h += `<tr class="${m.author ? "challenger" : ""}${you ? " you" : ""}"><td class="num place">${m.out ? "out" : m.place}</td><td><span class="name">${esc(m.name)}${you ? " (yours)" : ""}</span><span class="who">${who}</span></td><td class="num">${m.games ? fmt(m.score / m.games, 1) : "—"}</td><td class="realm">${m.author ? `<a href="${realmURL(m.id)}">source</a> · ` : ""}<a href="#vs=${encodeURIComponent(m.id)}" data-vs="${esc(m.id)}">play it</a></td></tr>`;
+      h += `<tr class="${m.author ? "challenger" : ""}${you ? " you" : ""}"><td class="num place">${m.out ? "out" : m.place}</td><td><span class="name">${esc(m.name)}${you ? " (yours)" : ""}</span><span class="who">${who}</span></td><td class="num">${m.moves ? fmt((m.score * 200) / m.moves, 1) : m.games ? fmt(m.score / m.games, 1) : "—"}</td><td class="realm">${m.author ? `<a href="${realmURL(m.id)}">source</a> · ` : ""}<a href="#vs=${encodeURIComponent(m.id)}" data-vs="${esc(m.id)}">play it</a></td></tr>`;
     }
     $("round-table").innerHTML = h + "</tbody>";
     const n = show.field.length;
-    $("round-cap").innerHTML = `Round ${show.round}: ${n} programs, ${fmt(show.total)} matches of 200 moves, played on chain from block ${fmt(show.startHeight)} to ${fmt(show.doneHeight)} with seed ${esc(show.seed)}. Points per match include one match against itself. <a href="${realmURL(r.pkg)}">The round on gnoweb</a>.`;
+    $("round-cap").innerHTML = `Round ${show.round}: ${n} programs, ${fmt(show.total)} matches, each ending at an unknown move between ${show.minLen || 100} and ${show.maxLen || 199}, played on chain from block ${fmt(show.startHeight)} to ${fmt(show.doneHeight)} with seed ${esc(show.seed)}. Places go by points per counted move, shown per 200 moves; each program also plays itself once. <a href="${realmURL(r.pkg)}">The round on gnoweb</a>.`;
   }
   const dupN = new Map(); for (const f of FIELD) dupN.set(f.name + f.author, (dupN.get(f.name + f.author) || 0) + 1);
   const opts = FIELD.filter((f) => f.ready).map((f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.legend ? " (1980)" : " · " + short(f.author)}${!f.legend && dupN.get(f.name + f.author) > 1 ? " · …" + esc(f.id.slice(-4)) : ""}</option>`).join("");
@@ -489,6 +492,8 @@ function drawWall(upto) {
         if (ch !== run) { if (run) { x.fillStyle = col[run]; x.fillRect(cx + start * cw, cy + row * 3.5, (k - start) * cw, 3); } run = ch; start = k; }
       }
     }
+    const end = m.len || 200;
+    if (end < Math.min(upto, 200)) { x.fillStyle = "rgba(244,239,228,0.8)"; x.fillRect(cx + end * cw, cy, (Math.min(upto, 200) - end) * cw, 7); }
   });
 }
 function playWall() {
@@ -503,8 +508,8 @@ async function loadWall() {
   try { WALL = await api("/api/wall"); } catch { return; }
   if (!WALL || !WALL.matches?.length) return;
   $("fig-wall").hidden = false;
-  const moves = WALL.matches.length * 200;
-  $("wall-cap").innerHTML = `All ${fmt(WALL.matches.length)} matches of round ${WALL.round}, played at once: ${fmt(moves)} moves for each side. Each strip is one match, the first program on top, ${'<span style="color:var(--coop)">blue</span>'} to cooperate and ${'<span style="color:var(--defect)">red</span>'} to defect, best-placed programs first. Each one was replayed with the round's seed in a free read-only query (${"<code>Match</code>"})${WALL.agrees ? ", and every program's points add up to its score in Figure 5" : ""}. Point at a strip to see who played; click it to replay that match below.`;
+  const moves = WALL.matches.reduce((s, m) => s + (m.len || 200), 0);
+  $("wall-cap").innerHTML = `All ${fmt(WALL.matches.length)} matches of round ${WALL.round}, played at once: ${fmt(moves)} counted moves for each side. Each strip is one match, the first program on top, ${'<span style="color:var(--coop)">blue</span>'} to cooperate and ${'<span style="color:var(--defect)">red</span>'} to defect, best-placed programs first; the faded end of a strip is the moves after that match\'s unknown end, played but not counted. Each one was replayed with the round's seed in a free read-only query (${"<code>Match</code>"})${WALL.agrees ? ", and every program's points add up to its score in Figure 5" : ""}. Point at a strip to see who played; click it to replay that match below.`;
   drawWall(0);
   const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); playWall(); $("wall-replay").hidden = false; } }, { threshold: 0.35 });
   io.observe($("wall-c"));
@@ -545,9 +550,9 @@ async function playH2H() {
     out.innerHTML = ""; out.hidden = false;
     const nm = document.createElement("div"); nm.className = "opp"; nm.innerHTML = `${esc(m.aName)} v ${esc(m.bName)}<small>top: ${esc(m.aName)}, bottom: ${esc(m.bName)}</small>`;
     const sc = document.createElement("div"); sc.className = "sc"; sc.innerHTML = `<b>${m.aScore}</b> to ${m.bScore}`;
-    out.append(nm, strip(m.aMoves, m.bMoves), sc);
+    out.append(nm, strip(m.aMoves, m.bMoves, m.len || 200), sc);
     const winner = m.aScore === m.bScore ? "a draw" : (m.aScore > m.bScore ? m.aName : m.bName) + " wins";
-    $("h2h-cap").innerHTML = `<span class="verdict">${esc(m.aName)} ${m.aScore}, ${esc(m.bName)} ${m.bScore}: ${esc(winner)}.</span> One 200-move match, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect, ${m.round ? `replayed with round ${m.round}'s seed, exactly as the chain played it` : "with a seed from the two programs' paths"}. Played by the chain in a free read-only query (<code>Match</code>), no transaction and no account. Send the link to a friend and their program plays yours.`;
+    $("h2h-cap").innerHTML = `<span class="verdict">${esc(m.aName)} ${m.aScore}, ${esc(m.bName)} ${m.bScore}: ${esc(winner)}.</span> ${m.len && m.len < 200 ? `This match ended after move ${m.len}, a length drawn from round ${m.round}'s seed that neither program could see; the faded moves after it were played but do not count.` : "One 200-move match."} One cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect, ${m.round ? `replayed exactly as the chain played it in round ${m.round}` : "with a seed from the two programs' paths"}. Played by the chain in a free read-only query (<code>Match</code>), no transaction and no account. Send the link to a friend and their program plays yours.`;
     { const h = "#vs=" + encodeURIComponent(a) + "," + encodeURIComponent(b); if (location.hash !== h) history.pushState(null, "", h); }
     $("h2h-share").hidden = false;
   } catch (e) { out.hidden = false; out.textContent = e.message; }
