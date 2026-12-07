@@ -282,12 +282,13 @@ async function roundTick() {
   roundState.busy = true;
   try {
     let r = await qjson2("RoundJSON(0)");
-    if (r && !r.done) r = await playRound();
+    if (r && !r.done) { roundState.playing = true; r = await playRound(); }
     const waiting = +unq(await abci("vm/qeval", SECOND + ".Waiting()")).replace(/[^0-9]/g, "") || 0;
     if (!waiting) return;
     if (r && Date.now() - (await blockTime(r.startHeight)) < ROUND_EVERY_H * 3600_000) return;
     treasury = treasury || (await ensureKey(TREASURY));
     if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) return;
+    roundState.playing = true;
     await locked(treasury.name, () => call(treasury, "Start", [], { pkg: SECOND, max: GAS_MAX }));
     bust();
     roundState.last = await playRound();
@@ -295,7 +296,7 @@ async function roundTick() {
   } catch (e) {
     roundState.error = String(e.message || e).slice(0, 300);
     console.error(new Date().toISOString(), "round", roundState.error);
-  } finally { roundState.busy = false; }
+  } finally { roundState.busy = false; roundState.playing = false; }
 }
 if (TREASURY && process.env.ROUNDS !== "off") { setTimeout(roundTick, 30_000); setInterval(roundTick, 10 * 60_000); }
 
@@ -401,7 +402,7 @@ const handlers = {
     const [round, field, waiting] = await Promise.all([qjson2("RoundJSON(0)"), qjson2("FieldJSON()"), abci("vm/qeval", SECOND + ".Waiting()").then((s) => +unq(s).replace(/[^0-9]/g, "") || 0)]);
     let next = null;
     if (round && round.done) next = (await blockTime(round.startHeight).catch(() => 0)) + ROUND_EVERY_H * 3600_000;
-    return { pkg: SECOND, round, field, waiting, everyHours: ROUND_EVERY_H, next, playing: roundState.busy };
+    return { pkg: SECOND, round, field, waiting, everyHours: ROUND_EVERY_H, next, playing: !!roundState.playing };
   }); },
   // one match between any two programs of the open field: a free read-only query
   "GET /api/match": async (req, res, url) => {
