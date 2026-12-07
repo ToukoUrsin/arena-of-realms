@@ -180,6 +180,11 @@ function renderJob(j, ol = $("progress")) {
     return `<li class="${s.status}"><span class="lbl">${esc(s.label || LABELS[s.key] || s.key)}</span><span class="t">${s.status === "running" || s.status === "ok" ? secs + " s" : ""}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</li>`;
   }).join("");
 }
+$("share").addEventListener("click", async () => {
+  const b = $("share"), url = location.origin + location.pathname + location.hash;
+  try { await navigator.clipboard.writeText(url); b.textContent = "Link copied"; } catch { prompt("Copy this link:", url); }
+  setTimeout(() => { b.textContent = "Copy the link to this result"; }, 2000);
+});
 $("form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   if (BUSY) return;

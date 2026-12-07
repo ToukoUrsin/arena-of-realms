@@ -197,3 +197,7 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 #code.fresh { animation: fresh 1.6s ease-out; }
 @keyframes fresh { from { background: var(--coop-soft); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { #code.fresh { animation: none; } }
+
+.swipe { display: none; font: 400 0.82rem var(--sans); color: var(--ink-2); margin: 0 0 6px; }
+@media (max-width: 760px) { .swipe { display: block; } }
+.linkbtn { font: 600 0.8rem var(--sans); background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }

@@ -7,7 +7,7 @@
 <meta name="description" content="Axelrod's 1980 prisoner's dilemma tournament, replayed on gno.land by fifteen realms under fifteen addresses. Write a strategy in Go and the chain tells you where it would have placed.">
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -80,10 +80,11 @@
   <p class="fine" id="moves-note" role="status" hidden></p>
   <figure class="fig" id="fig-moves" hidden>
     <div class="moves" id="moves"></div>
-    <figcaption><b>Figure 2.</b> <span id="moves-cap"></span></figcaption>
+    <figcaption><b>Figure 2.</b> <span id="moves-cap"></span> <button type="button" class="linkbtn" id="share">Copy the link to this result</button></figcaption>
   </figure>
 
   <figure class="fig" id="fig-cross">
+    <p class="swipe">Scroll sideways for all fifteen columns →</p>
     <div class="crosswrap"><svg id="cross" role="img" aria-labelledby="cross-title"><title id="cross-title">Average score of each row program against each column program</title></svg></div>
     <figcaption><b>Figure 3.</b> Who exploited whom. Each dot is the row program's average score per 200-move match against the column program; area grows with the score. <span class="key"><i class="k-c"></i> both near mutual cooperation (600 each) <i class="k-x"></i> row scored 50 or more above column <i class="k-o"></i> otherwise</span></figcaption>
   </figure>
@@ -107,6 +108,6 @@
 
   <footer class="foot" id="foot"></footer>
 </main>
-<script src="app.js?v=13" type="module"></script>
+<script src="app.js?v=14" type="module"></script>
 </body>
 </html>
