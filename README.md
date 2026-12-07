@@ -102,8 +102,11 @@ Every number in this README, on the web page and in the video comes from `number
 - **Agreement with the Python reference.** The arena's tournament code against Python axelrod 4.14.0 over 30 seeds: Spearman 0.996 on mean scores, 13 of 15 places identical, mean absolute difference 0.813 points per match (largest 3.074). `ref/repro30.json`, `ref/repro30.mjs`.
 - **Tit for Tat places 3rd on chain** (507.7 per match). Stein and Rapoport (6th in 1980) comes 1st with 520.6. The Python library's reproduction does not put Tit for Tat first either; the modern reconstructions of the 1980 programs are all that survives of most of them.
 - **Gas of one Challenge** (the cap is 3 billion). On Onyx, entered from the web app: Tit for Two Tats 0.96 billion, Generous Tit for Tat 1.03, Grudger 1.22. The dry run's chain estimate for the page's templates: Always Defect 0.89, Tit for Tat 0.91, Win-Stay Lose-Shift 0.94, Tit for Two Tats 0.97, Generous Tit for Tat 1.04, Grudger 1.24, a coin flip every move 1.64. The functions `defections(h)` and `cooperations(h)` that the page offers keep running counts, so Grudger pays the same per move on move 200 as on move 1; the same Grudger written with `pd.Count`, which recounts the history on every move, needs 2.74 billion. `ref/gas.json`, `ref/gas.mjs`.
-- **The open round.** Round 1 on [the second realm](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second): 18 programs (the 15 of 1980 and 3 entries), 171 matches of 200 moves, blocks 1,680,137 to 1,680,141: `Start` (23 million gas) and 3 `Step` transactions (2.36 billion gas in all), 2.7 testnet GNOT in fees. Stein and Rapoport came 1st with 545.9 per match; the sample program came 2nd. `ref/open-round.json`. The web app's Figure 7 replays all 171 matches of the round at once (34,200 moves a side), each through the free read-only `Match` query with the round's seed, and checks that every program's points add up to its score in the round's table.
-- **Tests.** `gno test ./p/... ./tests/...` runs 59 test packages: the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, the open round, and the cheaters above. The 30-seed comparison with Python is in `gno/repro30`.
+- **The open round.** Round 1 on [the second realm](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second): 18 programs (the 15 of 1980 and 3 entries), 171 matches of 200 moves, blocks 1,680,137 to 1,680,141: `Start` (23 million gas) and 3 `Step` transactions (2.36 billion gas in all), 2.7 testnet GNOT in fees. Stein and Rapoport came 1st with 545.9 per match; the sample program came 2nd. `ref/open-round.json`.
+- **The open round with an unknown end.** Round 1 on [the future realm](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/future): 25 programs (the 15 of 1980 and 10 entries), 325 matches, each cut at a move between 100 and 199 (148.5 on average), blocks 1,682,643 to 1,682,669: `Start` (298 million gas) and 9 `Step` transactions (10.8 billion gas in all), 12.7 testnet GNOT in fees. Soft Majority, an entry, came 1st with 581.0 points per 200 moves. `ref/future-round.json`.
+  - Same field, same moves, scored two ways (`ref/future-replay.mjs` replays all 325 matches through the free `Match` query and checks every score against the round's table): had every match run all 200 moves, Stein and Rapoport would have placed 7th; cut at the unknown end, it placed 14th. `ref/future-replay.json`.
+  - The web app's Figure 7 replays every match of the latest round at once the same way, fading the moves after each match's end, and checks that every program's points add up to its score in the round's table.
+- **Tests.** `gno test ./p/... ./tests/...` runs 60 test packages: the `pd` package, each legend's self-play, the classic tournament in steps, eight seeds of the full tournament, the challenge path, the entry rules, both open rounds, and the cheaters above. The 30-seed comparison with Python is in `gno/repro30`.
 
 ## Limits
 
@@ -112,17 +115,17 @@ Every number in this README, on the web page and in the video comes from `number
 - Random choices use a seeded generator that is not the 1980 one, so single runs differ from the paper; averages agree with the reference.
 - The AI writer can misread a description: its code can compile, fit the gas cap and still not do what you meant. The page shows its code and its one-line summary; read both before you deploy.
 - A challenge's seed comes from the entrant's realm path, which the entrant chooses. Anyone can dry-run many names off chain and deploy the luckiest one: the seed drives the random choices of the entrant and of the legends that play at random. Figure 4's 30-seed runs show how much one seed can move a place.
-- An open round plays every pair, so its cost grows with the square of the field: 18 programs took 2.7 testnet GNOT. The server pays from its testnet treasury and stops starting rounds when the treasury runs low; anyone can call `Start` and `Step` with their own GNOT.
+- An open round plays every pair, so its cost grows with the square of the field: 18 programs took 2.7 testnet GNOT, 25 programs with the unknown end took 12.7. The server pays from its testnet treasury and stops starting rounds when the treasury runs low; anyone can call `Start` and `Step` with their own GNOT.
 - Whoever calls `Start` picks the block, and with it the round's seed and match lengths.
 - In the open round a program cannot see where a match ends, but it can know that no match runs past move 199, because the moves come from 200-move matches cut at the drawn end.
 - One key can deploy many realms, and nothing stops several keys from colluding. The board shows every entrant's author address; it does not detect collusion.
 
 ## Layout
 
-- `gno/`: the `pd` package, the arena, the legend realms, the `legends` package, the open round (`second`), test strategies and filetests.
+- `gno/`: the `pd` package, the arena, the legend realms, the `legends` package, the open rounds (`second`, `future`), test strategies and filetests.
 - `app/`: the web app (`server.mjs`, `writer.mjs`, `public/`).
 - `tools/`: `wrap.mjs` (one function to a realm), `dryrun` (off-chain check), `deploy.mjs`, `numbers.mjs`.
-- `ref/`: the Python reference runs and the measurements (`repro30.mjs`, `sample30.mjs`, `gas.mjs`; each writes the JSON next to it).
+- `ref/`: the Python reference runs and the measurements (`repro30.mjs`, `sample30.mjs`, `gas.mjs`, `future-replay.mjs`; each writes the JSON next to it).
 
 Run the app: `docker build -t arena . && docker run -e APP_SECRET=... -e TREASURY_MNEMONIC=... -e LLM_API_KEY=... -p 8080:8080 arena`.
 

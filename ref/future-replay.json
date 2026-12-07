@@ -1,0 +1,238 @@
+{
+ "what": "Every match of round 1 of the future realm replayed through its free Match query. cut: the moves up to each match's drawn end (the round as played; points per counted move, shown per 200 moves). full: the same moves had every match run all 200.",
+ "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/future",
+ "round": 1,
+ "seed": "e59ee13c441417fd",
+ "matches": 325,
+ "checked": "every match's counted points equal its Match score, and every program's sum equals its RoundJSON score",
+ "minLen": 100,
+ "maxLen": 199,
+ "meanLen": 148.5,
+ "field": [
+  {
+   "id": "gno.land/r/g1qv0n45jyel0vvnxsrft5kcflyhsth5fwsw2wqs/softmajority9055",
+   "name": "Soft Majority",
+   "entry": true,
+   "cutPlace": 1,
+   "cutPer200": 581,
+   "fullPlace": 1,
+   "fullPer200": 574.5
+  },
+  {
+   "id": "gno.land/r/g1s4nwzftufg22xga648cmfupxwgznuznsgmsmz5/latebetrayerdrd5bd",
+   "name": "Late Betrayer DR",
+   "entry": true,
+   "cutPlace": 2,
+   "cutPer200": 570.9,
+   "fullPlace": 2,
+   "fullPer200": 570.2
+  },
+  {
+   "id": "1980/grofman",
+   "name": "Grofman",
+   "entry": false,
+   "cutPlace": 3,
+   "cutPer200": 570.7,
+   "fullPlace": 4,
+   "fullPer200": 563.1
+  },
+  {
+   "id": "gno.land/r/g1tn8ztet492plrfkv8dgpuejrcpzlwl089xchy7/generoustitfortat45b3",
+   "name": "Generous Tit for Tat",
+   "entry": true,
+   "cutPlace": 4,
+   "cutPer200": 569,
+   "fullPlace": 3,
+   "fullPer200": 565.8
+  },
+  {
+   "id": "gno.land/r/g1p6ytt9m5n6gawtvv0hsra0d9ylg99448ekruau/tennicethenmirror3827",
+   "name": "Ten Nice Then Mirror",
+   "entry": true,
+   "cutPlace": 5,
+   "cutPer200": 560.9,
+   "fullPlace": 5,
+   "fullPer200": 558.4
+  },
+  {
+   "id": "gno.land/r/g1p6ytt9m5n6gawtvv0hsra0d9ylg99448ekruau/titfortwotatsthesamplepr028f",
+   "name": "Tit for Two Tats (the sample program)",
+   "entry": true,
+   "cutPlace": 6,
+   "cutPer200": 560.2,
+   "fullPlace": 8,
+   "fullPer200": 553.1
+  },
+  {
+   "id": "gno.land/r/g1qnw22n62kgvezhawaudeyn5g3l77x2hsuma7ga/titfortwotatsthesamplepr5055",
+   "name": "Tit for Two Tats (the sample program)",
+   "entry": true,
+   "cutPlace": 7,
+   "cutPer200": 559.3,
+   "fullPlace": 9,
+   "fullPer200": 552.4
+  },
+  {
+   "id": "gno.land/r/g1ysf40hyh67dpylkz2kykalchwy2txrd4pylxpd/judger5patientsniperfc4b",
+   "name": "Judge R5 Patient Sniper",
+   "entry": true,
+   "cutPlace": 8,
+   "cutPer200": 555,
+   "fullPlace": 12,
+   "fullPer200": 548.1
+  },
+  {
+   "id": "1980/shubik",
+   "name": "Shubik",
+   "entry": false,
+   "cutPlace": 9,
+   "cutPer200": 552.6,
+   "fullPlace": 11,
+   "fullPer200": 548.3
+  },
+  {
+   "id": "1980/tft",
+   "name": "Tit For Tat",
+   "entry": false,
+   "cutPlace": 10,
+   "cutPer200": 552.3,
+   "fullPlace": 10,
+   "fullPer200": 549.3
+  },
+  {
+   "id": "gno.land/r/g1707w8dg2e5ue0qqr8jw0vf43g6xeuzadaf3se4/lateknife68dd",
+   "name": "Late Knife",
+   "entry": true,
+   "cutPlace": 11,
+   "cutPer200": 549.9,
+   "fullPlace": 6,
+   "fullPer200": 555.6
+  },
+  {
+   "id": "gno.land/r/g1qnw22n62kgvezhawaudeyn5g3l77x2hsuma7ga/titfortwotatsthesamplepr952e",
+   "name": "Tit for Two Tats (the sample program)",
+   "entry": true,
+   "cutPlace": 12,
+   "cutPer200": 549.1,
+   "fullPlace": 13,
+   "fullPer200": 548
+  },
+  {
+   "id": "1980/grudger",
+   "name": "Grudger (Friedman)",
+   "entry": false,
+   "cutPlace": 13,
+   "cutPer200": 546.6,
+   "fullPlace": 17,
+   "fullPer200": 534
+  },
+  {
+   "id": "1980/steinrapoport",
+   "name": "Stein and Rapoport",
+   "entry": false,
+   "cutPlace": 14,
+   "cutPer200": 545.7,
+   "fullPlace": 7,
+   "fullPer200": 553.1
+  },
+  {
+   "id": "1980/nydegger",
+   "name": "Nydegger",
+   "entry": false,
+   "cutPlace": 15,
+   "cutPer200": 541.7,
+   "fullPlace": 15,
+   "fullPer200": 536
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "name": "Tideman and Chieruzzi",
+   "entry": false,
+   "cutPlace": 16,
+   "cutPer200": 539.9,
+   "fullPlace": 14,
+   "fullPer200": 538
+  },
+  {
+   "id": "1980/davis",
+   "name": "Davis",
+   "entry": false,
+   "cutPlace": 17,
+   "cutPer200": 537.6,
+   "fullPlace": 18,
+   "fullPer200": 530.1
+  },
+  {
+   "id": "gno.land/r/g1srzwpks42w9q3wqc0vs7gl33dk6zmnfrmpza4m/grudger6e82",
+   "name": "Grudger",
+   "entry": true,
+   "cutPlace": 18,
+   "cutPer200": 535.2,
+   "fullPlace": 16,
+   "fullPer200": 535.1
+  },
+  {
+   "id": "1980/graaskamp",
+   "name": "Graaskamp",
+   "entry": false,
+   "cutPlace": 19,
+   "cutPer200": 505.4,
+   "fullPlace": 19,
+   "fullPer200": 496.6
+  },
+  {
+   "id": "1980/downing",
+   "name": "Downing",
+   "entry": false,
+   "cutPlace": 20,
+   "cutPer200": 466.2,
+   "fullPlace": 20,
+   "fullPer200": 472.2
+  },
+  {
+   "id": "1980/tullock",
+   "name": "Tullock",
+   "entry": false,
+   "cutPlace": 21,
+   "cutPer200": 446.4,
+   "fullPlace": 21,
+   "fullPer200": 432.4
+  },
+  {
+   "id": "1980/feld",
+   "name": "Feld",
+   "entry": false,
+   "cutPlace": 22,
+   "cutPer200": 431,
+   "fullPlace": 24,
+   "fullPer200": 405.5
+  },
+  {
+   "id": "1980/joss",
+   "name": "Joss",
+   "entry": false,
+   "cutPlace": 23,
+   "cutPer200": 430.4,
+   "fullPlace": 22,
+   "fullPer200": 416.8
+  },
+  {
+   "id": "1980/random",
+   "name": "Random",
+   "entry": false,
+   "cutPlace": 24,
+   "cutPer200": 423.7,
+   "fullPlace": 23,
+   "fullPer200": 407.2
+  },
+  {
+   "id": "1980/anonymous",
+   "name": "Anonymous",
+   "entry": false,
+   "cutPlace": 25,
+   "cutPer200": 388.4,
+   "fullPlace": 25,
+   "fullPer200": 379.8
+  }
+ ]
+}

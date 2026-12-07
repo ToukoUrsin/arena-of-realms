@@ -62,6 +62,14 @@ const n = {
     return { realm: SECOND, round: round1.round, programs: f.length, entries: f.filter((m) => m.author).length, matches: round1.total, movesPerSide: round1.total * 200, startHeight: round1.startHeight, doneHeight: round1.doneHeight, seed: round1.seed,
       startGas: o.txs.find((t) => t.func === "Start").gas, stepTxs: steps.length, stepGasTotal: steps.reduce((s, t) => s + t.gas, 0), feeGnot: Math.round(o.txs.reduce((s, t) => s + t.gasWanted, 0) / 1e8) / 10,
       winner: f[0].name, winnerPerMatch: r1(f[0].score / f[0].games), samplePlace: sample ? sample.place : null, everyHours: 12 }; })(),
+  futureRound: (() => { const o = read("ref/future-round.json"), rp = read("ref/future-replay.json"); const steps = o.txs.filter((t) => t.func === "Step");
+    const f = [...rp.field].sort((a, b) => a.cutPlace - b.cutPlace); const sr = f.find((m) => m.id === "1980/steinrapoport");
+    const tf2t = f.filter((m) => /sample program/i.test(m.name));
+    return { realm: o.realm, round: rp.round, programs: f.length, entries: f.filter((m) => m.entry).length, matches: rp.matches, minLen: rp.minLen, maxLen: rp.maxLen, meanLen: rp.meanLen,
+      startHeight: o.txs[0].height, doneHeight: o.txs[o.txs.length - 1].height, startGas: o.txs.find((t) => t.func === "Start").gas, stepTxs: steps.length, stepGasTotal: steps.reduce((s, t) => s + t.gas, 0),
+      feeGnot: Math.round(o.txs.reduce((s, t) => s + t.gasWanted, 0) / 1e8) / 10,
+      winner: f[0].name, winnerPer200: f[0].cutPer200, steinRapoport: { cutPlace: sr.cutPlace, fullPlace: sr.fullPlace, cutPer200: sr.cutPer200, fullPer200: sr.fullPer200 },
+      sampleBestPlace: Math.min(...tf2t.map((m) => m.cutPlace)), sampleEntries: tf2t.length }; })(),
   adena: read("ref/adena.json"),
   e2e,
   cheatOnChain: fs.existsSync(path.join(ROOT, "ref/cheat-onchain.json")) ? read("ref/cheat-onchain.json") : null,

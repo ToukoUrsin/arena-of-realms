@@ -322,7 +322,7 @@ async function roundTick() {
     treasury = treasury || (await ensureKey(TREASURY));
     if ((await balance(treasury.addr)) < RESERVE + STEP_RESERVE) return;
     roundState.playing = true;
-    await locked(treasury.name, () => call(treasury, "Start", [], { pkg: OPEN, max: GAS_MAX }));
+    await locked(treasury.name, () => call(treasury, "Start", [], { pkg: OPEN, max: CHALLENGE_GAS }));
     bust();
     roundState.last = await playRound();
     roundState.error = null;

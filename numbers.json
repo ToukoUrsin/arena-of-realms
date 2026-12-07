@@ -67,7 +67,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 23,
+ "challengers": 28,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -76,7 +76,7 @@
   "enterHeight": 1674288,
   "challengeHeight": 1674289
  },
- "testPackages": 59,
+ "testPackages": 60,
  "openRound": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
   "round": 1,
@@ -95,6 +95,32 @@
   "winnerPerMatch": 545.9,
   "samplePlace": 2,
   "everyHours": 12
+ },
+ "futureRound": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/future",
+  "round": 1,
+  "programs": 25,
+  "entries": 10,
+  "matches": 325,
+  "minLen": 100,
+  "maxLen": 199,
+  "meanLen": 148.5,
+  "startHeight": 1682643,
+  "doneHeight": 1682669,
+  "startGas": 297561603,
+  "stepTxs": 9,
+  "stepGasTotal": 10775657645,
+  "feeGnot": 12.7,
+  "winner": "Soft Majority",
+  "winnerPer200": 581,
+  "steinRapoport": {
+   "cutPlace": 14,
+   "fullPlace": 7,
+   "cutPer200": 545.7,
+   "fullPer200": 553.1
+  },
+  "sampleBestPlace": 6,
+  "sampleEntries": 3
  },
  "adena": {
   "note": "Sign with Adena runs from a real Adena 1.23.1 on Onyx (footage/wallet.mp4 in the film kit)",
