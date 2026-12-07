@@ -129,7 +129,7 @@ function strip(moves, theirs) {
   c.setAttribute("aria-label", `first 200 moves: ${(moves.match(/C/g) || []).length} cooperations against ${(theirs.match(/C/g) || []).length}`);
   return c;
 }
-async function showEntrant(p, headline) {
+async function showEntrant(p, headline, keepHash = false) {
   let e;
   for (let k = 0; ; k++) {
     e = await api("/api/entrant?path=" + encodeURIComponent(p) + (k ? "&t=" + Date.now() : ""));
@@ -149,7 +149,7 @@ async function showEntrant(p, headline) {
   }
   const won = opps.filter((o) => o.mine > o.theirs).length;
   $("moves-cap").innerHTML = `${headline ? "<span class=\"verdict\">" + esc(headline) + "</span> " : ""}<b>${esc(e.name)}</b> (${ord(e.place)} as the sixteenth entry, ${fmt(e.avg, 1)} per match) against each 1980 program: the first of five 200-move repetitions, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect; right, the average score per match over all five (${won} of ${opps.length} outscored). <a href="${realmURL(e.path)}">Its realm</a> · <a href="#entry=${encodeURIComponent(e.path)}">link to this result</a>.`;
-  history.replaceState(null, "", "#entry=" + encodeURIComponent(e.path));
+  if (!keepHash) history.replaceState(null, "", "#entry=" + encodeURIComponent(e.path));
   $("fig-moves").hidden = false;
   return e;
 }
@@ -395,7 +395,7 @@ async function refresh() {
     const mine = localStorage.getItem("arena:mine");
     const linked = /^#entry=(.+)$/.exec(location.hash);
     const pick = linked ? decodeURIComponent(linked[1]) : (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : latest()?.path;
-    if (pick) await showEntrant(pick, true).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch((e) => { if (linked) note(e.message); });
+    if (pick) await showEntrant(pick, true, !linked).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch((e) => { if (linked) note(e.message); });
   } catch (e) {
     $("live").textContent = "could not read the chain: " + e.message;
   }
@@ -437,9 +437,14 @@ async function loadRound() {
   const ready = new Set(FIELD.filter((f) => f.ready).map((f) => f.id));
   const latestEntry = [...entrants].filter((f) => f.ready).sort((x, y) => y.height - x.height)[0];
   const a = vs && ready.has(decodeURIComponent(vs[1])) ? decodeURIComponent(vs[1]) : mine && ready.has(mine) ? mine : latestEntry ? latestEntry.id : "1980/tft";
-  const b = vs && vs[2] && ready.has(decodeURIComponent(vs[2])) ? decodeURIComponent(vs[2]) : a === "1980/tft" ? "1980/steinrapoport" : "1980/tft";
+  const b = vs && vs[2] && ready.has(decodeURIComponent(vs[2])) ? decodeURIComponent(vs[2]) : rival(a);
   $("h2h-a").value = a; $("h2h-b").value = b;
   if (vs) { await playH2H(); $("fig-h2h").scrollIntoView({ block: "start" }); }
+}
+// the opponent a "play it" link picks: the winner of the latest round, or the runner-up when it is the winner
+function rival(id) {
+  const ranked = ROUND && ROUND.field ? [...ROUND.field].filter((f) => f.place).sort((x, y) => x.place - y.place).map((f) => f.id) : [];
+  return ranked.find((x) => x !== id) || (id === "1980/steinrapoport" ? "1980/tft" : "1980/steinrapoport");
 }
 async function playH2H() {
   const a = $("h2h-a").value, b = $("h2h-b").value, out = $("h2h-out"), go = $("h2h-go");
@@ -470,7 +475,7 @@ document.addEventListener("click", (ev) => {
   ev.preventDefault();
   const mine = localStorage.getItem("arena:mine");
   $("h2h-a").value = a.dataset.vs;
-  const other = mine && mine !== a.dataset.vs && FIELD.some((f) => f.id === mine && f.ready) ? mine : a.dataset.vs === "1980/tft" ? "1980/steinrapoport" : "1980/tft";
+  const other = mine && mine !== a.dataset.vs && FIELD.some((f) => f.id === mine && f.ready) ? mine : rival(a.dataset.vs);
   $("h2h-b").value = other;
   playH2H().then(() => $("fig-h2h").scrollIntoView({ behavior: "smooth", block: "start" }));
 });
