@@ -80,9 +80,12 @@ function cleanName(raw) {
 }
 
 // ---------- keys ----------
-function run(args, input) {
+// each key has its own keybase directory: gnokey locks its keybase, so two commands on one
+// directory at once fail ("resource temporarily unavailable"); commands on one key are queued by locked()
+const homeOf = (name) => KEYHOME + "/" + name;
+function run(args, input, home = KEYHOME) {
   return new Promise((res, rej) => {
-    const p = execFile(GNOKEY, [...args, "-home", KEYHOME], { timeout: 90_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+    const p = execFile(GNOKEY, [...args, "-home", home], { timeout: 90_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
       const out = String(stdout) + String(stderr);
       if (err) return rej(new Error(out.trim().split("\n").slice(-3).join(" ") || err.message));
       res(out);
@@ -94,7 +97,7 @@ const known = new Map(); // key name -> address
 async function ensureKey(mnemonic) {
   const name = "k" + crypto.createHash("sha256").update(mnemonic).digest("hex").slice(0, 20);
   if (known.has(name)) return { name, addr: known.get(name) };
-  const out = await run(["add", "--recover", name, "--insecure-password-stdin", "--force"], mnemonic + "\n" + PW + "\n" + PW + "\n");
+  const out = await locked(name, () => run(["add", "--recover", name, "--insecure-password-stdin", "--force"], mnemonic + "\n" + PW + "\n" + PW + "\n", homeOf(name)));
   const m = /addr: (g1[0-9a-z]+)/.exec(out);
   if (!m) throw new Error("key setup failed");
   known.set(name, m[1]);
@@ -125,14 +128,14 @@ async function call(key, func, args, { pkg = PKG, max = GAS_MAX } = {}) {
   const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
   for (const x of args) base.push("-args", x);
   const tail = ["-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name];
-  const sim = parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail], PW + "\n"));
+  const sim = parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail], PW + "\n", homeOf(key.name)));
   const gas = Math.min(max, Math.ceil((sim.gasUsed || max / 1.2) * 1.15));
-  return parseTx(await run([...base, "-gas-fee", feeFor(gas), "-gas-wanted", String(gas), "-simulate", "skip", ...tail], PW + "\n"));
+  return parseTx(await run([...base, "-gas-fee", feeFor(gas), "-gas-wanted", String(gas), "-simulate", "skip", ...tail], PW + "\n", homeOf(key.name)));
 }
 async function addpkg(key, dir, pkgpath, depositUgnot) {
   const args = ["maketx", "addpkg", "-pkgdir", dir, "-pkgpath", pkgpath, "-gas-fee", feeFor(GAS_MAX), "-gas-wanted", String(GAS_MAX),
     "-max-deposit", depositUgnot + "ugnot", "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name];
-  return parseTx(await run(args, PW + "\n"));
+  return parseTx(await run(args, PW + "\n", homeOf(key.name)));
 }
 async function isLive(pkgpath) {
   try { const s = await abci("vm/qfile", pkgpath); return s.length > 0; } catch { return false; }
@@ -179,7 +182,7 @@ async function fund(key) {
   if (n >= MAX_TOPUPS || spent + FUND > DAILY_BUDGET) throw Object.assign(new Error("the guest budget is used up for today; deploy with gnokey and your own testnet GNOT (see the README)"), { code: 429 });
   treasury = treasury || (await ensureKey(TREASURY));
   await locked(treasury.name, () => run(["maketx", "send", "-send", FUND + "ugnot", "-to", key.addr, "-gas-fee", "10000ugnot", "-gas-wanted", "3000000",
-    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", treasury.name], PW + "\n"));
+    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", treasury.name], PW + "\n", homeOf(treasury.name)));
   topups.set(key.addr, n + 1); spent += FUND;
   return bal + FUND;
 }
