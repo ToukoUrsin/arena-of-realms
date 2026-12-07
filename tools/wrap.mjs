@@ -32,8 +32,18 @@ export class WrapError extends Error {
 // "func name(...) ... {" line and the last "}" that closes it.
 // A pasted whole function whose parameters are not mine, theirs, r: name them, so the
 // user is not told "undefined: op" about code that looks right.
+// A whole pasted file: drop the package and import lines before "func move".
+const HEADER = /^(?:\s*(?:\/\/[^\n]*|package\b[^\n]*|import\s*\([^)]*\)|import\b[^\n]*))+\s*/;
+function stripHeader(s) {
+  const h = HEADER.exec(s);
+  if (!h || !/\b(package|import)\b/.test(h[0])) return s;
+  const f = /^func\b/m.exec(s.slice(h[0].length));
+  return f ? s.slice(h[0].length + f.index) : null;
+}
 export function paramMismatch(body) {
   if (typeof body !== "string") return null;
+  body = stripHeader(body.replace(/\r\n?/g, "\n"));
+  if (body === null) return "paste only the move function or its body; pd and arena are already imported, and the arena adds the package line";
   const m = /^\s*func\b[^(\n]*\(([^)\n]*)\)/.exec(body);
   if (!m) return null;
   const names = m[1].split(",").map((p) => p.trim().split(/\s+/)[0]).filter(Boolean);
@@ -43,7 +53,8 @@ export function paramMismatch(body) {
 }
 export function normalizeBody(body) {
   if (typeof body !== "string") return body;
-  const s = body.replace(/\r\n?/g, "\n");
+  const s = stripHeader(body.replace(/\r\n?/g, "\n"));
+  if (s === null) return body;
   const m = /^\s*func\b[^\n]*\{[ \t]*\n/.exec(s);
   if (!m) return body;
   const rest = s.slice(m[0].length).replace(/\s+$/, "");
