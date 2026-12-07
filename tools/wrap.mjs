@@ -44,6 +44,11 @@ function stripHeader(s) {
 }
 export function paramMismatch(body) {
   if (typeof body !== "string") return null;
+  const h = HEADER.exec(body.replace(/\r\n?/g, "\n"));
+  if (h) {
+    const paths = [...h[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]).filter((p) => !/\/(pd|arena)$/.test(p));
+    if (paths.length) return `imports are not allowed (${paths.join(", ")}): pd and arena are already imported; for randomness use r.Float64() or r.IntN(n), the generator the arena passes in`;
+  }
   body = stripHeader(body.replace(/\r\n?/g, "\n"));
   if (body === null) return "paste only the move function or its body; pd and arena are already imported, and the arena adds the package line";
   const m = /^\s*func\b[^(\n]*\(([^)\n]*)\)/.exec(body);
