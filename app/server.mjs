@@ -26,7 +26,7 @@ const LOW = 1_200_000;
 const GAS_MAX = 300_000_000;     // ordinary calls
 const CHALLENGE_GAS = 2_900_000_000; // one Challenge plays 80 matches of 200 moves
 const feeFor = (gas) => Math.ceil(gas / 1000) + "ugnot"; // gas price on onyx is 1ugnot per 1000 gas
-const MAX_TOPUPS = 3, IP_GUESTS_PER_DAY = 6, DAILY_BUDGET = +process.env.DAILY_BUDGET || 25_000_000, DAILY_ENTRIES = +process.env.DAILY_ENTRIES || 12;
+const MAX_TOPUPS = 3, IP_GUESTS_PER_DAY = 6, IP_ENTRIES_PER_DAY = +process.env.IP_ENTRIES_PER_DAY || 3, DAILY_BUDGET = +process.env.DAILY_BUDGET || 25_000_000, DAILY_ENTRIES = +process.env.DAILY_ENTRIES || 12;
 const PUBLIC = path.join(path.dirname(new URL(import.meta.url).pathname), "public");
 const PW = crypto.randomBytes(18).toString("hex"); // keybase password, this boot only
 
@@ -217,6 +217,9 @@ async function fund(key) {
 // ---------- jobs ----------
 const jobs = new Map();
 let entriesDay = "", entries = 0, quotaBal = null;
+const entriesByIp = new Map(); // free no-wallet entries per visitor (IP) today, so one busy visitor cannot use up everyone's
+const clientIp = (req) => String(req.headers["fly-client-ip"] || req.socket.remoteAddress || "");
+function rollDay() { if (entriesDay !== today()) { entriesDay = today(); entries = 0; entriesByIp.clear(); } }
 // entries whose Challenge failed on chain for good (numbers.json), so the page can say so
 const FAILED = (() => { try { const c = JSON.parse(fs.readFileSync(new URL("../numbers.json", import.meta.url), "utf8")).cheatOnChain; return c ? { [c.path]: { height: c.failedHeight, error: c.error.split(" (")[0], explorer: c.explorer } } : {}; } catch { return {}; } })();
 function step(job, key, patch) {
@@ -238,6 +241,7 @@ async function enterJob(job, key, w) {
       step(job, "check", { status: "ok", dry: r });
     }
     entries++;
+    if (w.ip) entriesByIp.set(w.ip, (entriesByIp.get(w.ip) || 0) + 1);
     step(job, "fund", { label: "Fund your guest address with testnet GNOT" });
     await fund(key);
     step(job, "fund", { status: "ok", address: key.addr });
@@ -405,7 +409,7 @@ async function writeJob(job, idea) {
       step(job, ck, { status: "failed", error: err });
       job.attempts[job.attempts.length - 1].error = err;
       // The VM refused what the program tried (e.g. writing to the arena's history): that is the answer, not a bug to fix.
-      if (/Gno VM refused|readonly|read-only|cannot modify|unauthorized|external realm|not owned/i.test(err) || r.stage === "timeout" || r.stage === "internal") {
+      if (/Gno VM refused|readonly|read-only|cannot modify|unauthorized|external realm|not owned/i.test(err) || r.stage === "timeout" || r.stage === "internal" || (/panic|crashed/i.test(err) && /\bpanic\(/.test(body))) {
         job.result = { name: w.name, body, how: w.how, model: w.model, failed: err, attempts: attempt };
         job.done = true;
         return;
@@ -424,11 +428,12 @@ async function writeJob(job, idea) {
 const handlers = {
   "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED }),
   // how many free no-wallet entries are left today, so nobody writes code only to be refused
-  "GET /api/quota": async () => {
-    if (entriesDay !== today()) { entriesDay = today(); entries = 0; }
+  "GET /api/quota": async (req) => {
+    rollDay();
+    const mine = entriesByIp.get(clientIp(req)) || 0;
     let open = !!TREASURY && entries < DAILY_ENTRIES;
     if (open) { if (!quotaBal || Date.now() - quotaBal.t > 60_000) { treasury = treasury || (await ensureKey(TREASURY)); quotaBal = { t: Date.now(), v: await balance(treasury.addr) }; } open = quotaBal.v >= RESERVE; }
-    return { open, left: open ? DAILY_ENTRIES - entries : 0, daily: DAILY_ENTRIES };
+    return { open, left: open ? DAILY_ENTRIES - entries : 0, daily: DAILY_ENTRIES, mineLeft: open ? Math.max(0, Math.min(IP_ENTRIES_PER_DAY - mine, DAILY_ENTRIES - entries)) : 0, perVisitor: IP_ENTRIES_PER_DAY };
   },
   "GET /api/board": async () => cached("board", 4000, async () => { const [b, h] = await Promise.all([qjson("BoardJSON()"), height().catch(() => 0)]); return { ...b, height: h }; }),
   "GET /api/matrix": async () => cached("matrix", 60_000, () => qjson("MatrixJSON()")),
@@ -549,7 +554,9 @@ const handlers = {
     b.body = normalizeBody(b.body);
     tooBig(b.body);
     if (!TREASURY) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });
-    if (entriesDay !== today()) { entriesDay = today(); entries = 0; }
+    rollDay();
+    const ip = clientIp(req);
+    if ((entriesByIp.get(ip) || 0) >= IP_ENTRIES_PER_DAY) throw Object.assign(new Error(`you have used your ${IP_ENTRIES_PER_DAY} free no-wallet entries for today (UTC), so other visitors get theirs; dry runs are still free, and Sign with Adena has no daily limit`), { code: 429 });
     if (entries >= DAILY_ENTRIES) throw Object.assign(new Error("today's on-chain entries are used up (testnet GNOT is limited); the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });
     treasury = treasury || (await ensureKey(TREASURY));
     if ((await balance(treasury.addr)) < RESERVE) throw Object.assign(new Error("the arena's testnet GNOT for new entries is used up; the board and every past result still load, and you can deploy with gnokey (see the README)"), { code: 429 });
@@ -563,7 +570,7 @@ const handlers = {
     fs.writeFileSync(bodyFile, b.body);
     const job = { id: crypto.randomBytes(8).toString("hex"), path: w.path, name, steps: [], t0: Date.now(), done: false };
     jobs.set(job.id, job);
-    enterJob(job, key, { ...w, name, slug, dir, bodyFile });
+    enterJob(job, key, { ...w, name, slug, dir, bodyFile, ip });
     return { job: job.id, path: w.path, address: key.addr };
   },
 };

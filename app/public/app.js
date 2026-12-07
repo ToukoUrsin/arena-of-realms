@@ -149,7 +149,7 @@ async function showEntrant(p, headline, keepHash = false) {
   }
   const won = opps.filter((o) => o.mine > o.theirs).length;
   $("moves-cap").innerHTML = `${headline ? "<span class=\"verdict\">" + esc(headline) + "</span> " : ""}<b>${esc(e.name)}</b> (${ord(e.place)} as the sixteenth entry, ${fmt(e.avg, 1)} per match) against each 1980 program: the first of five 200-move repetitions, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect; right, the average score per match over all five (${won} of ${opps.length} outscored). <a href="${realmURL(e.path)}">Its realm</a> · <a href="#entry=${encodeURIComponent(e.path)}">link to this result</a>.`;
-  if (!keepHash) history.replaceState(null, "", "#entry=" + encodeURIComponent(e.path));
+  if (!keepHash && location.hash !== "#entry=" + encodeURIComponent(e.path)) history.pushState(null, "", "#entry=" + encodeURIComponent(e.path));
   $("fig-moves").hidden = false;
   return e;
 }
@@ -221,7 +221,7 @@ $("form").addEventListener("submit", async (ev) => {
     err.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
     BUSY = false;
-    go.disabled = false; $("mail").disabled = false; $("dry").disabled = false; go.textContent = "Deploy and play";
+    go.disabled = false; $("mail").disabled = false; $("dry").disabled = false; go.textContent = go.dataset.label || "Deploy and play";
   }
 });
 
@@ -292,7 +292,7 @@ $("adena-btn").addEventListener("click", async () => {
     err.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } finally {
     BUSY = false;
-    btn.disabled = false; for (const o of others) $(o).disabled = false; btn.textContent = "Sign with Adena";
+    btn.disabled = false; for (const o of others) $(o).disabled = false; btn.textContent = btn.dataset.label || "Sign with Adena";
   }
 });
 
@@ -372,7 +372,7 @@ async function refresh() {
   renderStandings(BOARD, localStorage.getItem("arena:mine"));
   renderCoupon(BOARD);
   $("recheck").hidden = !(BOARD.challengers || []).length;
-  api("/api/quota").then((q) => { const el = $("quota"); el.hidden = false; el.textContent = q.open ? `${q.left} of ${q.daily} free no-wallet entries left today (UTC); dry runs and Sign with Adena have no daily limit.` : "Free no-wallet entries are paused right now; dry runs and Sign with Adena still work."; }).catch(() => {});
+  api("/api/quota").then((q) => { const el = $("quota"); el.hidden = false; el.textContent = !q.open ? "Free no-wallet entries are paused right now; dry runs and Sign with Adena still work." : q.perVisitor ? `You have ${q.mineLeft} of ${q.perVisitor} free no-wallet entries left today (UTC; ${q.left} of ${q.daily} left for all visitors). Dry runs and Sign with Adena have no daily limit.` : `${q.left} of ${q.daily} free no-wallet entries left today (UTC); dry runs and Sign with Adena have no daily limit.`; }).catch(() => {});
 }
 (async () => {
   try {
@@ -390,7 +390,7 @@ async function refresh() {
       BUSY = true; $("go").disabled = true; $("mail").disabled = true; $("dry").disabled = true; $("go").textContent = "Playing…";
       $("enter").scrollIntoView({ block: "start" });
       followJob(pending.job, pending.path).catch((e) => { const err = $("error"); err.textContent = e.message; err.hidden = false; })
-        .finally(() => { BUSY = false; $("go").disabled = false; $("mail").disabled = false; $("dry").disabled = false; $("go").textContent = "Deploy and play"; });
+        .finally(() => { BUSY = false; $("go").disabled = false; $("mail").disabled = false; $("dry").disabled = false; $("go").textContent = $("go").dataset.label || "Deploy and play"; });
       return;
     }
     const mine = localStorage.getItem("arena:mine");
@@ -527,7 +527,7 @@ async function playH2H() {
     out.append(nm, strip(m.aMoves, m.bMoves), sc);
     const winner = m.aScore === m.bScore ? "a draw" : (m.aScore > m.bScore ? m.aName : m.bName) + " wins";
     $("h2h-cap").innerHTML = `<span class="verdict">${esc(m.aName)} ${m.aScore}, ${esc(m.bName)} ${m.bScore}: ${esc(winner)}.</span> One 200-move match, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect, ${m.round ? `replayed with round ${m.round}'s seed, exactly as the chain played it` : "with a seed from the two programs' paths"}. Played by the chain in a free read-only query (<code>Match</code>), no transaction and no account. Send the link to a friend and their program plays yours.`;
-    history.replaceState(null, "", "#vs=" + encodeURIComponent(a) + "," + encodeURIComponent(b));
+    { const h = "#vs=" + encodeURIComponent(a) + "," + encodeURIComponent(b); if (location.hash !== h) history.pushState(null, "", h); }
     $("h2h-share").hidden = false;
   } catch (e) { out.hidden = false; out.textContent = e.message; }
   finally { go.disabled = false; go.textContent = "Play the match (free)"; }
@@ -548,3 +548,19 @@ document.addEventListener("click", (ev) => {
   $("h2h-b").value = other;
   playH2H().then(() => $("fig-h2h").scrollIntoView({ behavior: "smooth", block: "start" }));
 });
+
+// Back and Forward walk through the results and matches this visit opened.
+addEventListener("popstate", () => {
+  const e = /^#entry=(.+)$/.exec(location.hash), v = /^#vs=([^,]+),(.+)$/.exec(location.hash);
+  if (e) showEntrant(decodeURIComponent(e[1]), true, true).then(() => $("fig-moves").scrollIntoView({ block: "start" })).catch((x) => note(x.message));
+  else if (v) { $("h2h-a").value = decodeURIComponent(v[1]); $("h2h-b").value = decodeURIComponent(v[2]); playH2H().then(() => $("fig-h2h").scrollIntoView({ block: "start" })); }
+});
+// With Adena in this browser, signing from your own wallet is the main button.
+function adenaFirst() {
+  if (!window.adena || typeof window.adena.AddEstablish !== "function") return;
+  const a = $("adena-btn"), g = $("go");
+  if (!a.classList.contains("ghost")) return;
+  a.classList.remove("ghost"); g.classList.add("ghost"); g.textContent = g.dataset.label = "Deploy without a wallet";
+  a.textContent = a.dataset.label = "Sign with Adena and play"; g.parentElement.insertBefore(a, g);
+}
+addEventListener("load", () => { adenaFirst(); setTimeout(adenaFirst, 800); });

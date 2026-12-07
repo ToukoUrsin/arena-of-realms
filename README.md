@@ -104,7 +104,7 @@ Every number in this README, on the web page and in the video comes from `number
 
 ## Limits
 
-- Testnet only. The no-wallet web path is custodial for convenience: the server holds each guest key and pays for entries from a testnet treasury, so those entries are capped per day. Entries signed with Adena or `gnokey` have no cap and need about 1.6 testnet GNOT (storage deposit and gas for a short strategy).
+- Testnet only. The no-wallet web path is custodial for convenience: the server holds each guest key and pays for entries from a testnet treasury, so those entries are capped per day: 3 per visitor (by IP) and 12 for everyone, so one visitor cannot use up the rest. Entries signed with Adena or `gnokey` have no cap and need about 1.6 testnet GNOT (storage deposit and gas for a short strategy).
 - A strategy whose challenge needs more than 3 billion gas cannot be played. The dry run measures it and refuses before deploying.
 - Random choices use a seeded generator that is not the 1980 one, so single runs differ from the paper; averages agree with the reference.
 - The AI writer can misread a description: its code can compile, fit the gas cap and still not do what you meant. The page shows its code and its one-line summary; read both before you deploy.

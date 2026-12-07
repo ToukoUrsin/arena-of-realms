@@ -23,7 +23,7 @@ import { wrap, normalizeBody, WrapError, ADMIN, ARENA_PATH, PD_PATH, SECOND_PATH
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GNODIR = path.join(ROOT, "gno");
 const GNO = process.env.GNO || path.join(os.homedir(), ".gno/bin/gno");
-const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 30_000);
+const DEADLINE_MS = Number(process.env.DRYRUN_DEADLINE_MS || 45_000);
 const GAS_CAP = 3_000_000_000;
 const CHAIN_OVERHEAD = 1.03; // the chain charged about 2-3% more than the filetest difference
 const t0 = Date.now();
@@ -286,7 +286,7 @@ if (test.code !== 0 || test.timedOut) {
   const panicMsg = (/panic: ([^\n]*)/.exec(out) || [])[1];
   const errMsg = (/(?:Error|error):? ([^\n]*)/.exec(out) || [])[1];
   finish({ ok: false, stage: test.timedOut ? "timeout" : "run", path: w.path, line: firstLine(out),
-    error: test.timedOut ? "the dry run did not finish within " + Math.round(DEADLINE_MS / 1000) + " s: the strategy does far more work per move than the 3 billion gas a transaction allows, as an endless loop, a deep recursion, or a loop over the whole history inside another loop does; read only the last few moves on each turn"
+    error: test.timedOut ? "the dry run stopped after " + Math.round(DEADLINE_MS / 1000) + " s without finishing. This is a time limit, not a gas measurement: a strategy that never finishes (an endless loop, a deep recursion) or loops over the whole history inside another loop would also blow the 3 billion gas a transaction allows, so read only the last few moves on each turn. If your strategy is short and simple, the dry-run machine may just be busy: run it again"
       : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : errMsg ? errMsg : /stack|killed|memory/i.test(out) ? out : "the dry run stopped without a result; a function that calls itself without end is the usual cause")).slice(0, 2000) });
 }
 const base = read("base"), ch = read("challenge");

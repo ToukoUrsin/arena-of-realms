@@ -170,7 +170,9 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 @media (max-width: 680px) {
   .page { padding: 32px 16px 64px; }
-  .standings .bar, .standings .realm { display: none; }
+  .standings .bar { display: none; }
+  .standings .realm { white-space: nowrap; font-size: 0.85rem; }
+  .standings .who { display: block; }
   .standings th, .standings td { padding-left: 6px; padding-right: 6px; }
   .standings .place { width: 2em; }
   .coupon .code { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -199,7 +201,8 @@ button.link { font: inherit; color: var(--coop); background: none; border: 0; pa
 @keyframes fresh { from { background: var(--coop-soft); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { #code.fresh { animation: none; } }
 
-.swipe { display: none; font: 400 0.82rem var(--sans); color: var(--ink-2); margin: 0 0 6px; }
+.swipe { display: none; font: 600 0.85rem var(--sans); color: var(--ink); margin: 0 0 6px; }
+.crosswrap, .tablewrap { background: linear-gradient(to right, var(--paper) 30%, transparent) left / 24px 100% no-repeat local, linear-gradient(to left, var(--paper) 30%, transparent) right / 24px 100% no-repeat local, radial-gradient(farthest-side at 0 50%, rgba(29, 27, 23, 0.22), transparent) left / 10px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgba(29, 27, 23, 0.22), transparent) right / 10px 100% no-repeat scroll; }
 @media (max-width: 760px) { .swipe { display: block; } }
 .linkbtn { font: 600 0.8rem var(--sans); background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
 
