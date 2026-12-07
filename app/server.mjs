@@ -367,6 +367,35 @@ const handlers = {
       return { ok: !!r.ok, place: r.place, avg: r.avg, gas: r.gas, line: r.line, stage: r.stage, error: r.error, ms: r.ms };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
   },
+  // Your own wallet (Adena): the server wraps and dry-runs the code under the wallet's
+  // address and the exact path it will have, so the dry-run place is the on-chain place.
+  // The browser then signs addpkg, Enter and Challenge itself; the server sends nothing.
+  "POST /api/wrap": async (req) => {
+    const b = await body(req);
+    if (typeof b.body !== "string" || typeof b.author !== "string") throw bad("bad request");
+    if (!/^g1[02-9ac-hj-np-z]{38}$/.test(b.author)) throw bad("that is not a gno.land address");
+    const name = cleanName(typeof b.name === "string" && b.name !== "" ? b.name : "My strategy");
+    { const pm = paramMismatch(b.body); if (pm) throw bad(pm); }
+    b.body = normalizeBody(b.body);
+    tooBig(b.body);
+    if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
+    if (dryWaiting >= 6) throw Object.assign(new Error(`${dryWaiting} dry runs are queued on this small server; try again in a minute`), { code: 429 });
+    const slug = slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
+    let w;
+    try { w = wrap({ name, slug, author: b.author, body: b.body }); } catch (e) { if (e instanceof WrapError) throw bad(e.message); throw e; }
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wrap-"));
+    const bodyFile = path.join(dir, ".body");
+    fs.writeFileSync(bodyFile, b.body);
+    checking++;
+    try {
+      const out = await runDry(["--name", name, "--slug", slug, "--author", b.author, "--body-file", bodyFile, "--json"]);
+      let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
+      if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain; read fewer past moves on each turn` };
+      if (!r.ok) return { ok: false, error: r.error, stage: r.stage, line: r.line };
+      return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })), dry: { place: r.place, avg: r.avg, gas: r.gas }, arena: PKG, chain: CHAIN, rpc: RPC };
+    } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
+  },
+  "GET /api/live": async (req, res, url) => { const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path"); return { path: p, live: await isLive(p) }; },
   "POST /api/write": async (req) => {
     const b = await body(req);
     const idea = typeof b.idea === "string" ? b.idea.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";

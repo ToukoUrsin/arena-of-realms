@@ -69,6 +69,10 @@ export async function writeStrategy(idea, history = []) {
   let body = o.body.replace(/\r\n?/g, "\n").replace(/^\s*```(?:go)?\n?|```\s*$/g, "").replace(/\s+$/, "");
   // drop the indentation the model sometimes adds to every line
   const ind = Math.min(...body.split("\n").filter((l) => l.trim()).map((l) => /^[\t ]*/.exec(l)[0].length));
+  // or to every line but the first (the comment line)
+  const ls = body.split("\n"), rest = ls.slice(1).filter((l) => l.trim());
+  const ind2 = ind === 0 && rest.length ? Math.min(...rest.map((l) => /^[\t ]*/.exec(l)[0].length)) : 0;
+  if (ind2 > 0 && ind2 < 99) body = [ls[0], ...ls.slice(1).map((l) => l.slice(Math.min(ind2, /^[\t ]*/.exec(l)[0].length)))].join("\n");
   if (ind > 0 && ind < 99) body = body.split("\n").map((l) => l.slice(Math.min(ind, /^[\t ]*/.exec(l)[0].length))).join("\n");
   const name = (typeof o.name === "string" ? o.name : "").replace(/[^\p{L}\p{N} \-'.,()&/]/gu, "").trim().slice(0, 40) || "AI strategy";
   return { name: name.length >= 2 ? name : "AI strategy", body, how: typeof o.how === "string" ? o.how.slice(0, 300) : "", model };

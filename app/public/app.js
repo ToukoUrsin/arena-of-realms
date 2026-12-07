@@ -163,9 +163,9 @@ function renderJob(j, ol = $("progress")) {
   ol.innerHTML = j.steps.map((s) => {
     const secs = Math.round(((s.t1 || Date.now()) - s.t0) / 1000);
     let sub = "";
-    if (s.tx?.hash) sub = `block ${fmt(s.tx.height)} · gas ${fmt(s.tx.gasUsed)} · tx ${esc(s.tx.hash)}`;
+    if (s.tx?.hash) sub = [s.tx.height && `block ${fmt(s.tx.height)}`, s.tx.gasUsed && `gas ${fmt(s.tx.gasUsed)}`, `tx ${esc(s.tx.hash)}`].filter(Boolean).join(" · ");
     if (s.key === "deploy" && s.path) sub += `<br>${esc(s.path)}`;
-    if (s.key === "fund" && s.address) sub = "address " + esc(s.address);
+    if ((s.key === "fund" || s.key === "connect") && s.address) sub = "address " + esc(s.address);
     if (s.key.startsWith("write") && s.how) sub = `${esc(s.model)} · ${s.lines} lines · “${esc(s.how)}”`;
     if (s.key.startsWith("check") && s.dry?.place) sub = `off-chain dry run: ${ord(s.dry.place)} as the sixteenth entry, ${fmt(s.dry.avg, 1)} per match`;
     if (s.error) sub = esc(s.error);
@@ -202,6 +202,74 @@ $("form").addEventListener("submit", async (ev) => {
     go.disabled = false; $("mail").disabled = false; $("dry").disabled = false; go.textContent = "Deploy and play";
   }
 });
+
+// Sign with Adena: the same steps from the visitor's own wallet. The server only wraps
+// and dry-runs the code under the wallet's address; the wallet signs every transaction.
+const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and dry run off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", play: "arena.Enter and 80 matches on chain (sign in Adena)" };
+$("adena").addEventListener("click", async () => {
+  if (BUSY) return;
+  const err = $("error");
+  clearStatus("error", "dryout", "askout");
+  const w = window.adena;
+  if (!w) {
+    err.innerHTML = 'No Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then try again. Or use Deploy and play, which needs no wallet.';
+    err.hidden = false; return;
+  }
+  BUSY = true;
+  const btn = $("adena"), others = ["go", "mail", "dry"];
+  btn.disabled = true; for (const o of others) $(o).disabled = true; btn.textContent = "Waiting for Adena…";
+  const job = { steps: [] };
+  const step = (key, patch) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job); };
+  let cur = "connect";
+  const sign = async (messages, memo) => {
+    const r = await w.DoContract({ messages, memo, networkInfo: { chainId: CFG.chain, rpcUrl: CFG.rpc } });
+    if (!r || r.status !== "success" || r.code !== 0) throw new Error("Adena: " + (r?.message || r?.type || "the transaction was not signed") + (r?.data?.deliverTx?.log ? " (" + r.data.deliverTx.log.split("\n")[0].slice(0, 300) + ")" : ""));
+    const d = r.data || {};
+    return { hash: d.hash, height: Number(d.height) || undefined, gasUsed: Number(d.deliverTx?.gas_used ?? d.deliverTx?.gasUsed) || undefined };
+  };
+  try {
+    step("connect", {});
+    const est = await w.AddEstablish("Arena of Realms");
+    if (est && est.status === "failure" && est.type !== "ALREADY_CONNECTED") throw new Error("Adena: " + (est.message || "the connection was refused"));
+    const acc = await w.GetAccount();
+    const me = acc?.data?.address;
+    if (!me) throw new Error("Adena did not share an account" + (acc?.message ? ": " + acc.message : ""));
+    step("connect", { status: "ok", address: me });
+    cur = "check"; step("check", {});
+    const wr = await api("/api/wrap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, author: me }) });
+    if (!wr.ok) throw new Error(wr.error + (wr.line ? ` (line ${wr.line})` : ""));
+    step("check", { status: "ok", dry: wr.dry });
+    cur = "deploy"; step("deploy", { path: wr.path });
+    const t1 = await sign([{ type: "/vm.m_addpkg", value: { creator: me, send: "", max_deposit: "1000000ugnot", package: { name: wr.slug, path: wr.path, files: wr.files } } }], "Arena of Realms: deploy " + wr.name);
+    step("deploy", { status: "ok", tx: t1 });
+    cur = "live"; step("live", {});
+    for (let i = 0; ; i++) {
+      if ((await api("/api/live?path=" + encodeURIComponent(wr.path))).live) break;
+      if (i > 300) throw new Error("Onyx has not enabled the package after 10 minutes; it may still be in the approvers' queue. Try Enter later from gnoweb.");
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    step("live", { status: "ok" });
+    cur = "play"; step("play", {});
+    const enter = { type: "/vm.m_call", value: { caller: me, send: "", pkg_path: wr.path, func: "Enter", args: [], max_deposit: "" } };
+    const play = { type: "/vm.m_call", value: { caller: me, send: "", pkg_path: CFG.pkg, func: "Challenge", args: [wr.path], max_deposit: "" } };
+    let t2;
+    if ((wr.dry?.gas?.chainEstimate || 0) < 2.6e9) t2 = await sign([enter, play], "Arena of Realms: enter and play " + wr.name);
+    else { await sign([enter], "Arena of Realms: enter " + wr.name); t2 = await sign([play], "Arena of Realms: play " + wr.name); }
+    step("play", { status: "ok", tx: t2 });
+    localStorage.setItem("arena:mine", wr.path);
+    await refresh();
+    await showEntrant(wr.path, true);
+    $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    step(cur, { status: "failed", error: e.message });
+    err.textContent = e.message; err.hidden = false;
+    err.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } finally {
+    BUSY = false;
+    btn.disabled = false; for (const o of others) $(o).disabled = false; btn.textContent = "Sign with Adena";
+  }
+});
+
 
 $("ask").addEventListener("submit", async (ev) => {
   ev.preventDefault();
