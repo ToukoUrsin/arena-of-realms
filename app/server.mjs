@@ -356,14 +356,14 @@ async function writeJob(job, idea) {
       let body = normalizeBody(w.body);
       step(job, wk, { status: "ok", model: w.model, how: w.how, lines: body.split("\n").length });
       job.model = w.model;
-      job.attempts.push({ name: w.name, body, how: w.how });
+      job.attempts.push({ name: w.name, body, how: w.how, differs: w.differs });
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
       step(job, ck, { label: "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
       let r = await dryCheck(w.name, body);
       if (r.ok && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: it reads too much of the history on every move; look only at the last few moves` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: r });
-        job.result = { name: w.name, body, how: w.how, model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
+        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
         job.done = true;
         return;
       }
@@ -408,6 +408,9 @@ const handlers = {
   "GET /api/match": async (req, res, url) => {
     const a = url.searchParams.get("a") || "", b = url.searchParams.get("b") || "", n = +(url.searchParams.get("round") || 0);
     if (!ID_RE.test(a) || !ID_RE.test(b) || !Number.isInteger(n) || n < 0 || n > 100000) throw bad("bad program id or round");
+    const field = await cached("field", 30_000, () => qjson2("FieldJSON()"));
+    const ids = new Set((Array.isArray(field) ? field : field.field || []).map((f) => f.id));
+    for (const x of [a, b]) if (ids.size && !ids.has(x)) throw Object.assign(new Error("no program with id " + x + " in the open field; the ids are in /api/round"), { code: 404 });
     return cached("m" + a + "|" + b + "|" + n, 600_000, () => qjson2("Match(" + JSON.stringify(a) + "," + JSON.stringify(b) + "," + n + ")"));
   },
   // 30 seeded dry runs of the sample program and of Tit for Tat (ref/sample30.mjs); static, from the repo.

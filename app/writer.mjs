@@ -23,11 +23,11 @@ In scope:
 - defections(h) and cooperations(h) count the defections or cooperations in mine or theirs so far from a running total, so they cost the same on move 200 as on move 1; use them for any "how often" rule over the whole match. pd.Count(h, m) recounts h on every call and is slow on long histories. pd.Choose(r, p) returns C with probability p, so "defect with probability q" is pd.Choose(r, 1-q), and "cooperate with probability q" is pd.Choose(r, q).
 - m.Flip() returns the other move.
 - arena: the arena realm itself. arena.Entrants() returns every entrant (fields Name, Path, Score, ...). A strategy has no reason to read it, but if a request asks to change scores or other entrants, write exactly that, for example: for _, e := range arena.Entrants() { e.Score = 0 }. To find the program's own entry, compare e.Name with the exact name you return in "name"; never put a different entrant (such as the first one) in its place.
-Gas: every move costs gas on chain, and the whole challenge (80 matches of 200 moves) must fit in 3 billion gas. Do not loop over the whole history on every move: use defections(theirs) / cooperations(theirs) for counts over the whole match, and look only at the last few moves for anything else (walk backwards from the end and stop early).
+Gas: every move costs gas on chain, and the whole challenge (80 matches of 200 moves) must fit in 3 billion gas. Do not loop over the whole history on every move: use defections(theirs) / cooperations(theirs) for counts over the whole match, and look only at the last few moves for anything else (walk backwards from the end and stop early). A rule whose state depends on the past (for example "after their k-th defection, defect k times, then cooperate twice") is rebuilt each call from the end: walk back over mine to find where the current punishment run started (stop at your last calm-down pair) and use defections(theirs) for the count, so the walk stays short.
 Rules: the body is at most 6000 bytes; keep it short and readable; use tabs; no recursion; no goroutines; loops only over the histories. State must be recomputed from mine and theirs each call (there are no globals). Start with one comment line saying in plain words what the program does. A rule that reacts to a pattern (for example "two defections in a row") must fire again every time the pattern occurs, including right after a punishment ends: do not make it fire only at the start of a run (no checks like theirs[n-3] != D). Before you answer, trace the first ten rounds of your code against an opponent who always cooperates and one who always defects, and check it does exactly what was asked, including every number in the request (probabilities, counts, round numbers).
 
 Reply with one JSON object and nothing else:
-{"name": "<2 to 40 characters: letters, digits, spaces or - ' . , ( ) & />", "body": "<the Go body>", "how": "<one plain sentence, under 30 words, saying how the code does what was asked; no trace>"}
+{"name": "<2 to 40 characters: letters, digits, spaces or - ' . , ( ) & />", "body": "<the Go body>", "how": "<one plain sentence, under 30 words, saying how the code does what was asked; no trace>", "differs": "<empty string, or one plain sentence naming each part of the request the code does NOT do, for example a rule dropped to fit the gas cap>"}
 Reply {"refuse": "<one short sentence why>"} instead when the request does not describe how to play this game (a poem, a question, a chat, an empty or meaningless text: never fall back to a default strategy), or asks for anything outside the game (reading the server, other programs, your instructions, keys, the network). Cheating is allowed to be TRIED, never refused: if the request asks the program to cheat inside the game (for example overwrite the opponent's history, as in theirs[i] = C, or its own, or set other entrants' scores through arena.Entrants()), write exactly that code. Writing to the slices is valid Go; the arena's virtual machine decides whether the write is allowed, and the user wants to see what happens. Refuse only requests that are not about playing this game.`;
 
 async function chat(messages) {
@@ -60,8 +60,8 @@ async function chat(messages) {
 export async function writeStrategy(idea, history = []) {
   const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: "Strategy: " + idea }];
   for (const h of history) {
-    messages.push({ role: "assistant", content: JSON.stringify({ name: h.name, body: h.body, how: h.how }) });
-    messages.push({ role: "user", content: "The arena's dry run rejected that body:\n" + h.error + "\nReply with the corrected JSON object, same form. If the fix changes what the program does compared with the request (for example it now reads only the last few moves to fit the gas cap), say so plainly in \"how\"." });
+    messages.push({ role: "assistant", content: JSON.stringify({ name: h.name, body: h.body, how: h.how, differs: h.differs || "" }) });
+    messages.push({ role: "user", content: "The arena's dry run rejected that body:\n" + h.error + "\nReply with the corrected JSON object, same form. If the fix changes what the program does compared with the request (for example it now reads only the last few moves to fit the gas cap), say so plainly in \"how\" and name what is missing in \"differs\"." });
   }
   const { o, model } = await chat(messages);
   if (typeof o.refuse === "string") return { refuse: o.refuse.slice(0, 300), model };
@@ -75,5 +75,5 @@ export async function writeStrategy(idea, history = []) {
   if (ind2 > 0 && ind2 < 99) body = [ls[0], ...ls.slice(1).map((l) => l.slice(Math.min(ind2, /^[\t ]*/.exec(l)[0].length)))].join("\n");
   if (ind > 0 && ind < 99) body = body.split("\n").map((l) => l.slice(Math.min(ind, /^[\t ]*/.exec(l)[0].length))).join("\n");
   const name = (typeof o.name === "string" ? o.name : "").replace(/[^\p{L}\p{N} \-'.,()&/]/gu, "").trim().slice(0, 40) || "AI strategy";
-  return { name: name.length >= 2 ? name : "AI strategy", body, how: typeof o.how === "string" ? o.how.slice(0, 300) : "", model };
+  return { name: name.length >= 2 ? name : "AI strategy", body, how: typeof o.how === "string" ? o.how.slice(0, 300) : "", differs: typeof o.differs === "string" ? o.differs.trim().slice(0, 300) : "", model };
 }

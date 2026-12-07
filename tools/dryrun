@@ -268,7 +268,13 @@ function hint(msg) {
   }
   if (/found 'import'|expected statement, found import|import/.test(msg) && /expected|found/.test(msg)) return msg + "\nthe body cannot import packages: pd and arena are already in scope, and r is your random generator (no time, no math/rand).";
   if (/division by zero|divide by zero/i.test(msg)) return msg + "\non the first move len(mine) and len(theirs) are 0: check before dividing by them.";
-  if (/index out of (bounds|range)/.test(msg)) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
+  if (/index out of (bounds|range)/.test(msg)) {
+    const ix = /index out of (?:range|bounds)[: \[]*(-?\d+)\]?(?:,? with length |\s*\(len=)(\d+)/.exec(msg);
+    if (ix && +ix[2] === 0) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
+    if (ix && +ix[1] >= +ix[2]) return msg + "\nindex " + ix[1] + " is past the end of a history of " + ix[2] + " moves: the last move is theirs[len(theirs)-1], not theirs[len(theirs)].";
+    if (ix && +ix[1] < 0) return msg + "\na negative index: check len(theirs) is large enough before reading theirs[len(theirs)-k].";
+    return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
+  }
   if (/readonly tainted|cannot directly modify|cannot modify external/i.test(msg)) return "the Gno VM refused a write: anything the arena realm owns (mine, theirs, arena.Entrants() and their scores) is read-only to another realm's code.\n(" + msg + ")";
   if (/stack overflow|stack exceeds|call depth|signal: killed|out of memory/i.test(msg)) return "the strategy ran out of stack or memory: usually a function that calls itself without end.";
   return msg;

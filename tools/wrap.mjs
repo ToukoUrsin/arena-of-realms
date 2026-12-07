@@ -81,7 +81,19 @@ export function checkBody(body) {
   if (Buffer.byteLength(body, "utf8") > MAX_BODY) throw new WrapError("body", `the function body is over ${MAX_BODY} bytes`);
   if (/[\u0000\u202a-\u202e\u2066-\u2069]/.test(body)) throw new WrapError("body", "the body contains a NUL or a bidirectional control character");
   // pd.Move is a number underneath, so "return 7" compiles; a move must be C or D.
-  const numRet = body.split("\n").findIndex((l) => /\breturn\s+(?:[-+(]*\d|pd\.Move\s*\()/.test(l.replace(/\/\/.*$/, "")));
+  // Only move's own returns: blank out the bodies of function literals (helpers may return numbers).
+  const own = (() => {
+    let s = body;
+    for (let at = s.search(/\bfunc\s*\(/); at >= 0; at = s.slice(at + 4).search(/\bfunc\s*\(/) < 0 ? -1 : at + 4 + s.slice(at + 4).search(/\bfunc\s*\(/)) {
+      const open = s.indexOf("{", at);
+      if (open < 0) break;
+      let d = 0, k = open;
+      for (; k < s.length; k++) { if (s[k] === "{") d++; else if (s[k] === "}" && --d === 0) break; }
+      s = s.slice(0, open + 1) + s.slice(open + 1, k).replace(/[^\n]/g, " ") + s.slice(k);
+    }
+    return s;
+  })();
+  const numRet = own.split("\n").findIndex((l) => /\breturn\s+(?:[-+(]*\d|pd\.Move\s*\()/.test(l.replace(/\/\/.*$/, "")));
   if (numRet >= 0) throw new WrapError("body", `line ${numRet + 1}: return C or D; a move is cooperate (C) or defect (D), not a number`);
   const stack = [];
   const open = { "{": "}", "(": ")", "[": "]" };
