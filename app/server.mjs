@@ -392,7 +392,7 @@ const handlers = {
       let r; try { r = JSON.parse(out.out); } catch { r = { ok: false, error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
       if (r.ok && r.gas && !r.gas.fits) r = { ok: false, error: `the challenge would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use, so it cannot be played on chain; read fewer past moves on each turn` };
       if (!r.ok) return { ok: false, error: r.error, stage: r.stage, line: r.line };
-      return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })), dry: { place: r.place, avg: r.avg, gas: r.gas }, arena: PKG, chain: CHAIN, rpc: RPC };
+      return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })).sort((a, b) => (a.name < b.name ? -1 : 1)), dry: { place: r.place, avg: r.avg, gas: r.gas }, arena: PKG, chain: CHAIN, rpc: RPC };
     } finally { checking--; fs.rm(dir, { recursive: true, force: true }, () => {}); }
   },
   "GET /api/live": async (req, res, url) => { const p = url.searchParams.get("path") || ""; if (!PATH_RE.test(p)) throw bad("bad path"); return { path: p, live: await isLive(p) }; },
