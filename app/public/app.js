@@ -234,6 +234,10 @@ $("adena").addEventListener("click", async () => {
     const acc = await w.GetAccount();
     const me = acc?.data?.address;
     if (!me) throw new Error("Adena did not share an account" + (acc?.message ? ": " + acc.message : ""));
+    if (acc.data.chainId !== CFG.chain) {
+      const sw = await w.SwitchNetwork(CFG.chain);
+      if (!sw || sw.status !== "success") throw new Error(`Adena is on ${acc.data.chainId}, and switching to Onyx (${CFG.chain}) failed${sw?.message ? ": " + sw.message : ""}. Turn on Testnet Mode in Adena's network menu, pick Onyx, and try again.`);
+    }
     step("connect", { status: "ok", address: me });
     cur = "check"; step("check", {});
     const wr = await api("/api/wrap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, author: me }) });
