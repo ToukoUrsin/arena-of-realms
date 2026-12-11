@@ -134,6 +134,30 @@ about 7 to 8 s.
 balance of up to 500 s) brings back the 6.25% baseline, and then a check takes about 90 s. The cache
 and the four-deep queue limit the damage. What would remove the limit costs money: a performance vCPU.
 
+## Input check r2 fixes (2026-12-11, deployed ~09:00 UTC)
+
+- **Type check first.** app/eco.mjs runs `tools/ecodry --lint-only` before any chain read, then the
+  forecast with `--no-lint`. Live: a compile error answers in 1.7 s (it waited 107 to 146 s in r2).
+- **RPC down.** A check waits at most 8 s for the population. After that it uses the last population
+  read from the chain and says so (`chain.staleSince`, `chain.staleHeight`). Until the server's first
+  read after a boot, that is the copy baked into the image at deploy time (ref/eco-state, written by
+  tools/eco-state.mjs). Test on drun with every RPC call failing after 20 s: compile error 0.5 s; TFT
+  ok in 13.0 s (8 s wait, then the run), `staleHeight` 1778103.
+- **The RPC's nodes disagree.** While baking the state, CellsJSON answered 18 members from one
+  request and 20 from the next: the endpoint's nodes were at different heights, and the league and the
+  ecology could come from different nodes. That gives a dry run the ecology refuses ("league member 18
+  is ..."). The league and the ecology are now read again until they agree (at most 3 times, else the
+  last consistent copy is used).
+- **Writer.** It writes the user's literal rule (in any language). Live, r2 #17 (Finnish "defect once
+  after two defections in a row"): D only when their last two are D and my last was C, 15.5 s. In the
+  ecology it declines score tampering instead of writing a stand-in. Live, r2 #23: "The model declined: A
+  strategy can only choose C or D each move; ...", 3.2 s. It writes a history overwrite as asked, so
+  the VM's refusal is the answer. Live: "The Gno VM refused the write. ... The VM's own message: ...
+  cannot directly modify readonly tainted object ...", 6.3 s.
+- **Idea field.** It shows "n of 500 characters" and says when a paste was cut.
+- **Builder entries.** Two-Betrayal Forgiver (twobetrayalforgiver8fa3) is labelled "demo entry by
+  the builder".
+
 ## Balances (2026-12-11 04:45 UTC)
 
 tavern 224.78 GNOT (34.2 spent on the ecology deploy and demo entries); tavern-treasury 35.71 GNOT

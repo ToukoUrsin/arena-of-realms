@@ -152,7 +152,8 @@ It uses a forecast seed, not the seed the league will draw, so it is labelled as
 ### POST /api/eco/check
 
 Off-chain dry run of code that is not deployed yet: `{"name": "...", "body": "..."}` (same
-body rules as /api/check). Type-checks, plays the program against every member of the current
+body rules as /api/check). Type-checks first (before any chain read, so a compile error answers in
+about a second), then plays the program against every member of the current
 population with the league's code, then runs the ecology's own `Forecast` code on the
 current chain state (loaded from the chain).
 
@@ -162,8 +163,11 @@ current chain state (loaded from the chain).
 ```
 
 `cached: true`: the same name and body were checked against the same population before; the result
-is returned from memory (`ms` is the original run's). `chain.staleSince` (ISO time): the Onyx RPC
-did not answer within 8 s, so the forecast used the population as this server last read it then.
+is returned from memory (`ms` is the original run's). `chain.staleSince` (ISO time) and
+`chain.staleHeight` (block height, or null when unknown): the Onyx RPC did not answer within 8 s, so
+the forecast used the last population read from the chain, read at that time: by this server, or, before
+its first read after a boot, the copy baked into the image at deploy time (ref/eco-state, written by
+tools/eco-state.mjs).
 `stage: "busy"`: the server's processor time ran out (see docs/ecology-status.md); try again in a minute.
 
 ## Entering
