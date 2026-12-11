@@ -2,6 +2,9 @@ ref
 !ref/sample30.json
 !ref/ecology_parity.json
 !ref/eco-state
+!ref/noisy/v1-entries.json
+!ref/noisy_parity.json
+!ref/noisy_eco_parity.json
 **/node_modules
 .git
 app/public/mock
