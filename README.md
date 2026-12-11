@@ -8,7 +8,7 @@ In 1984 Robert Axelrod stopped reading his tournament as a league table and ran 
 - The population on gnoweb, drawn by the realm's own `Render`: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1
 - Every entry replayed in 1980, ranked: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2
 - The noisy world: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology (and `noisy/league`, `noisy/replay`)
-- The runs as claims the chain checks on challenge (since round 5): https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology (package `p/claimcheck`)
+- The runs as claims the chain checks on challenge (since 11 December 2026): https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology (package `p/claimcheck`)
 - Add an ecology to your own realm in ten lines: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
@@ -18,7 +18,7 @@ The founding run (blocks 1,772,491 and 1,772,493): fifteen programs at equal sha
 
 Python axelrod 4.14.0's `Ecosystem` on the chain's payoff matrix gives the same winner, survivors and extinction generations; shares differ by at most 5.9e-10 (651 units of 2^-40).
 
-**Every entry, replayed in 1980** (`ecology/v2`, blocks 1,778,864 to 1,789,934, 18 entries; since round 5 a claim the chain checks, below): each entry starts with the fifteen at 1/16 each and runs 1,000 generations, one transaction per entry in `ecology/v2`. The entries so far are the builder's (demos, and test entries made through the app by hand or by our test-judge agents): Three-Strike Copy ends 1st of 16 with 15.64%, Generous Tit for Tat 1st with 14.19%; Always Defect dies out at generation 27.
+**Every entry, replayed in 1980** (`ecology/v2`, blocks 1,778,864 to 1,789,934, 18 entries; since 11 December 2026 a claim the chain checks, below): each entry starts with the fifteen at 1/16 each and runs 1,000 generations, one transaction per entry in `ecology/v2`. The entries so far are the builder's (demos, and test entries made through the app by hand or by our test agents): Three-Strike Copy ends 1st of 16 with 15.64%, Generous Tit for Tat 1st with 14.19%; Always Defect dies out at generation 27.
 
 The clean shared population sits still: every program alive scores exactly the average, 3.000 points per move, so entries keep their 1%; the replay meets the exploiters at 1/16, where play still counts.
 
@@ -33,7 +33,7 @@ Axelrod (1984, pp. 182–183) reran his first round with a 1% chance of misperce
 
 ## The chain checks instead of re-running (since 2026-12-11)
 
-Until round 5 the chain re-ran every entry's replay of 1980 (`ecology/v2`, 1.27B gas) and the shared population (`ecology/v1`, 4.03B gas for 1,000 generations of 33 programs in the last release), in both worlds. Now those runs are **claims the chain checks only when challenged** ([`p/claimcheck`](https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck)). The leagues still play every match on chain, since they call the entrants' realms.
+Until 11 December 2026 the chain re-ran every entry's replay of 1980 (`ecology/v2`, 1.27B gas) and the shared population (`ecology/v1`, 4.03B gas for 1,000 generations of 33 programs in the last release), in both worlds. Now those runs are **claims the chain checks only when challenged** ([`p/claimcheck`](https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck)). The leagues still play every match on chain, since they call the entrants' realms.
 
 - **A claim** is a start state, a step count, the final state and the Merkle root of a checkpoint every k steps, posted with a bond (testnet GNOT). The leaves travel in the post transaction and a `ClaimPosted` event; the realm stores the root.
 - **A challenge names one interval.** The challenger gives the state at checkpoint c with its Merkle path and the claimed checkpoint c+1 with its path; the chain re-runs only those k steps and compares. If they differ within the window (300 blocks), the claim is struck, its bond goes to the challenger, and every claim built on it (by `Parent`) is marked void. No bisection game is needed: the challenger finds the first wrong checkpoint off chain, and the one before it is a true state.
@@ -83,7 +83,7 @@ Anyone can make a room (for example "ECON 101 week 5") on the app's Rooms sectio
 | mutation testing (tools/mutate.mjs; survivors' reasons in docs/mutation/) | p/replicator 160 of 166 mutants killed; noisy league match code 132 of 138; clean league match code 77 of 82; p/claimcheck 234 of 235 and its Merkle tree 119 of 129; the 28 survivors are equivalent |
 | property tests of p/replicator | 30 random populations of 2 to 30 programs: shares sum to exactly 2^40 units, none above it; extinction never reverses; program order changes nothing; Step equals a schoolbook 128-bit rule |
 | gas of a Step that skips extinct programs (measured, not deployed) | 1,000 generations of the founding 15: 1,061,372,400 → 572,003,685 gas (46% less), same shares to the unit |
-| claims (round 5, Onyx) | post: 39.7M to 65.1M gas a replay, 61.2M to 108.4M a population run; a whole release 3.06B gas in 13 txs (was 14.73B in 29); challenge 21.7M (100 hashes) to 169.7M; release 5.6M to 7.1M |
+| claims (11 December 2026, Onyx) | post: 39.7M to 65.1M gas a replay, 61.2M to 108.4M a population run; a whole release 3.06B gas in 13 txs (was 14.73B in 29); challenge 21.7M (100 hashes) to 169.7M; release 5.6M to 7.1M |
 | two releases at once on the one shared-cpu-1x machine (live, 2026-12-11) | release 200 s (ETA 401 s), clean result after 90 s; the second check refused in 2.2 s with when to retry; home reads p50 475 ms, max 1.6 s, all 200 |
 
 ## Limits

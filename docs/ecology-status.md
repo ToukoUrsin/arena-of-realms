@@ -3,7 +3,7 @@
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
 (hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 22:30 UTC.
 
-## Round 6: numbers for the submission (2026-12-11, `numbers.json` `claims`, from `ref/claims/submission.json`)
+## Numbers for the submission (2026-12-11 22:30 UTC, `numbers.json` `claims`, from `ref/claims/submission.json`)
 
 - Release of "Builder claims test Pavlov" (block times; the forecast check before the first tx was not recorded):
   first tx (fund) 1,791,503 at 21:58:26 UTC; clean replay claim 76 at 1,791,517 (21:59:21): clean result
@@ -24,7 +24,7 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 - Pages: README and app copy that said "all 12" replays, "one transaction" per replay and "the chain has played"
   now give the current counts and name the claims (app v=65).
 
-## Round 5: claims the chain checks (2026-12-11)
+## Claims the chain checks (2026-12-11, evening)
 
 The chain now checks runs instead of re-running them. New packages, all deployed by tavern on onyx-1:
 
@@ -71,7 +71,7 @@ The chain now checks runs instead of re-running them. New packages, all deployed
   cc1_hashchain. `node tools/claims-parity.mjs` (fixture) and `--live` (JS port equal to ecology/v2 and noisy/replay
   on Onyx for all 18 entries in both worlds).
 - Mutation testing (`tools/mutate.mjs`, every function; the first runs' survivors that were not equivalent got new tests: `TestEdges` and a 64-bit index vector): p/claimcheck's claims code 234 of 235 viable mutants killed, its Merkle tree 119 of 129; the 11 survivors are equivalent (10 change only a slice's starting capacity, 1 returns the same number), each with its reason in `docs/mutation/`.
-- Round-4 fixes: page at 390 px no longer scrolls sideways (a long realm path in a caption; now wraps), the two
+- Fixes of the same evening: page at 390 px no longer scrolls sideways (a long realm path in a caption; now wraps), the two
   "Builder load test B" entries show their realm suffix (27df, 7c71), a flat entrant's chart says why (all programs
   alive cooperate: 3 points a move each way, a stationary population), README's replicator gas line gives 16 and 31+.
 
@@ -83,10 +83,10 @@ The chain now checks runs instead of re-running them. New packages, all deployed
 | league | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1` | 1,771,994 | live |
 | ecology | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1` | 1,772,043 | live |
 | rock-paper-scissors / hawk-dove importer | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/rps/v1` | 1,772,645 | live, Advance(1000) at 1,772,659 |
-| replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 18 runs played (to block 1,789,934); not played by the app since round 5 |
+| replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 18 runs played (to block 1,789,934); not played by the app since 11 December 2026 |
 | noisy league (1% misread, 5 games per pair) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/league` | 1,782,138 | live |
-| noisy shared population | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology` | 1,782,146 | live, generation 18,000; not played since round 5 (the shared noisy population goes on as checked/ecology claims) |
-| noisy replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/replay` | 1,782,156 | live, 18 runs; not played by the app since round 5 |
+| noisy shared population | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology` | 1,782,146 | live, generation 18,000; not played since 11 December 2026 (the shared noisy population goes on as checked/ecology claims) |
+| noisy replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/replay` | 1,782,156 | live, 18 runs; not played by the app since 11 December 2026 |
 | builder's re-entries of the 11 clean entries | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/*` | 1,782,234 to 1,782,458 | entered (noisy league only) |
 | class rooms (room -> entry paths, ranked by the replays) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms` | 1,788,232 | live; demo room at 1,788,246 |
 | how-to: p/replicator in your own realm | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology` | 1,782,598 | live after 29 s |
@@ -107,15 +107,15 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
 2. init runs in the approver's enable transaction. rps/v1 first ran 400 generations in init; the approver
    marked it "passed" but never enabled it. Resubmitted with no generations in init; it went live.
 
-## Round 4 (2026-12-11, deployed 19:10 UTC)
+## Fixes and tests (2026-12-11, deployed 19:10 UTC)
 
-### Round 4b (2026-12-11, deployed ~20:20 UTC)
+### Fixes (2026-12-11, deployed ~20:20 UTC)
 
 - Every entry we made is labelled in every `/api/eco` answer (`ours: true`): those under the admin address and the
   15 builder test entries made from guest keys (`ref/builder-tests.json`, now including Nice Tester). On chain, the
   noisy league's `Mark` labelled Builder load test A/B (blocks 1,789,663 to 1,789,665, about 4.1M to 4.8M gas each);
   the clean league's builders list is fixed in its deployed code, so there the label comes from the app only.
-- Nice Tester (nicetester914b, k 27) was released through the no-wallet path by the round-3 core judge agent we ran
+- Nice Tester (nicetester914b, k 27) was released through the no-wallet path by one of our test agents
   (17:57 UTC). Rule: cooperate; defect on every 50th move as a test; defect once (never twice in a row) when 2 or more
   of the opponent's last 5 moves were defections. Noisy world at generation 16,000: Nice Tester 94.56%, Generous Tit
   for Tat 3.78%, Odd Grudge 1.66% (numbers.json `noisy.gen16000`, with the runs' Play blocks).
@@ -210,7 +210,7 @@ the programs that died out (7 of the 15 here) and multiplies each share by its f
 the shares the realm stored, to the unit. Measured only: the deployed p/replicator cannot change, and
 using the faster Step would mean new ecology realms.
 
-## Noisy world (round 3, 2026-12-11)
+## Noisy world (2026-12-11)
 
 - Sources: Axelrod 1984 pp. 182-183 (first round rerun with 1% misperception: Tit for Tat won again), Molander 1985
   and Nowak & Sigmund 1992 (one misread locks two Tit for Tats into an echo; a more generous program can take over).
@@ -231,7 +231,7 @@ using the faster Step would mean new ecology realms.
   -> 15.52%; Odd Grudge (live test) -> 4.34%. At 13,000: GTFT 72.34%, Two-Betrayal Strike 18.19%, Forgiving
   Copycat 4.72%, Odd Grudge 4.34%.
 - Replays clean vs noisy (`numbers.json` `noisy.replays`): TFT ends 12.8-16.0% in all 12 clean replays, below
-  0.01% in 4 noisy ones (the 12 of round 3; 19 now, see Round 6); GTFT 1st 14.19% clean, 1st 99.998% noisy; Quarter Test extinct clean, 1st 83.86% noisy.
+  0.01% in 4 noisy ones (the 12 of that afternoon; 19 now, see Numbers for the submission); GTFT 1st 14.19% clean, 1st 99.998% noisy; Quarter Test extinct clean, 1st 83.86% noisy.
 - App: entries made in the app now enter both leagues (tools/wrap.mjs); the forecast also runs the noisy replay
   over 8 seeds (labelled simulated); the program page shows both worlds (/api/eco/worlds); the replays table has a
   noisy column; a chart of the shared noisy population; noisy parity on the Proof section.
@@ -265,9 +265,9 @@ using the faster Step would mean new ecology realms.
   The app now falls back to other public onyx-1 nodes (GNO_RPC_FALLBACK: apollo-validator, bonynode) while
   it is down; bonynode refuses large queries (HistoryJSON(2) times out), so apollo is first.
 
-## Forecast speed fix, r4 (2026-12-11, deployed 16:05 UTC)
+## Forecast speed fix (2026-12-11, deployed 16:05 UTC)
 
-The r4 input check found every forecast timing out from about 14:00 UTC. Causes and fixes:
+An input check found every forecast timing out from about 14:00 UTC. Causes and fixes:
 
 - **Burst balance.** The Fly machine is shared-cpu-1x: 1/16 of a core, plus a burst balance that starts at 5 s
   after every start and grows by 1/16 s per idle second (max 500 s; Fly docs, "CPU performance"). The machine
@@ -297,11 +297,11 @@ The r4 input check found every forecast timing out from about 14:00 UTC. Causes 
 - **The limit that stays:** at 1/16 of a core the machine earns about 3.75 s of processor time per minute,
   and a check needs 11 to 29 s on Fly. So a series of checks runs at full speed only while the burst
   balance lasts (after a restart 5 s plus what it earns), then each check takes 1 to 4 minutes, and one
-  that passes 220 s ends as "busy" with Try again. In the r4 rerun (17 inputs, 16:24 to 17:52 UTC, the app
+  that passes 220 s ends as "busy" with Try again. In a rerun (17 inputs, 16:24 to 17:52 UTC, the app
   shared with other visitors) 12 checks took 12 to 21 s, 3 took 68 to 111 s while the balance was spent,
   and one ran out of time once and passed on the next try. All 17 inputs now give a forecast in both worlds.
 
-## Input check r3 fixes (2026-12-11, deployed ~11:30 UTC)
+## Input check fixes (2026-12-11, deployed ~11:30 UTC)
 
 - The "matches end earlier than 200 moves" note is only for rules about the end of the match: the writer prompt says
   so, and app/writer.mjs dropEndNote() removes it when the request has no end-of-match wording (any language).
@@ -422,10 +422,10 @@ about 7 to 8 s.
 balance of up to 500 s) brings back the 6.25% baseline, and then a check takes about 90 s. The cache
 and the four-deep queue limit the damage. What would remove the limit costs money: a performance vCPU.
 
-## Input check r2 fixes (2026-12-11, deployed ~09:00 UTC)
+## Input check fixes (2026-12-11, deployed ~09:00 UTC)
 
 - **Type check first.** app/eco.mjs runs `tools/ecodry --lint-only` before any chain read, then the
-  forecast with `--no-lint`. Live: a compile error answers in 1.7 s (it waited 107 to 146 s in r2).
+  forecast with `--no-lint`. Live: a compile error answers in 1.7 s (it waited 107 to 146 s before).
 - **RPC down.** A check waits at most 8 s for the population. After that it uses the last population
   read from the chain and says so (`chain.staleSince`, `chain.staleHeight`). Until the server's first
   read after a boot, that is the copy baked into the image at deploy time (ref/eco-state, written by
@@ -436,16 +436,16 @@ and the four-deep queue limit the damage. What would remove the limit costs mone
   ecology could come from different nodes. That gives a dry run the ecology refuses ("league member 18
   is ..."). The league and the ecology are now read again until they agree (at most 3 times, else the
   last consistent copy is used).
-- **Writer.** It writes the user's literal rule (in any language). Live, r2 #17 (Finnish "defect once
+- **Writer.** It writes the user's literal rule (in any language). Live, input 17 (Finnish "defect once
   after two defections in a row"): D only when their last two are D and my last was C, 15.5 s. In the
-  ecology it declines score tampering instead of writing a stand-in. Live, r2 #23: "The model declined: A
+  ecology it declines score tampering instead of writing a stand-in. Live, input 23: "The model declined: A
   strategy can only choose C or D each move; ...", 3.2 s. It writes a history overwrite as asked, so
   the VM's refusal is the answer. Live: "The Gno VM refused the write. ... The VM's own message: ...
   cannot directly modify readonly tainted object ...", 6.3 s.
 - **Idea field.** It shows "n of 500 characters" and says when a paste was cut.
 - **Builder entries.** Two-Betrayal Forgiver (twobetrayalforgiver8fa3) is labelled "demo entry by
   the builder". So are Three-Strike Copy (threestrikecopy020b), Quarter Test (quartertestbbcd) and
-  Two-Betrayal Strike (twobetrayalstrike4780), entered by our own test-judge agents, and Patient Echo
+  Two-Betrayal Strike (twobetrayalstrike4780), entered by our own test agents, and Patient Echo
   (patientechodfb7), the live replay test: page, league, leaderboard, and numbers.json
   (`replays.leaderboard[].builderDemo`, `replays.builderTests`). All 8 entries so far are ours. Every later
   entry made by our agents goes into BUILDER_TESTS in app/public/app.js the same way.

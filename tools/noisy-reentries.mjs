@@ -2,7 +2,7 @@
 // noisy-reentries: writes the builder's re-entries of the clean league's entries
 // into the noisy league. Every entry of gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1 up to
 // block 1,781,600 was the builder's own (two demos and the builder's test and
-// test-judge entries; see docs/ecology-status.md). A realm can enter a league
+// test-agent entries; see docs/ecology-status.md). A realm can enter a league
 // only from its own code, and those realms call only ecoleague/v1, so for the
 // noisy world the builder deploys each one's code again, unchanged but for the
 // package name and Enter, under gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/<slug>, where it

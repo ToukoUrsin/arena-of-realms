@@ -23,7 +23,7 @@ const HOME = MOCK ? "?mock=1" : "./";
 
 // ---------- API (and the mock files behind ?mock=1) ----------
 class ApiError extends Error { constructor(m, code) { super(m); this.code = code; } }
-// Entries the builder made through the guest path (no wallet) to test it, by hand or by the test-judge agents the
+// Entries the builder made through the guest path (no wallet) to test it, by hand or by our test agents the
 // builder runs: the chain counts them as visitors' (their guest keys are not on the league's builders list), so the
 // page names them here. Every later entry made by our own agents is added here too.
 const BUILDER_TESTS = new Set([
@@ -31,17 +31,17 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
   "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
   "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7", // the live test of the per-entry replay, 2026-12-11
-  "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c", // entered by the film's capture agent, 2026-12-11
-  "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b", // entered by a test-judge agent the builder ran
-  "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780", // entered by a test-judge agent the builder ran
-  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd", // entered by a test-judge agent the builder ran
-  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b", // entered by the round-3 core judge agent the builder ran, 2026-12-11
-  "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a", // entered by a test-judge agent the builder ran
-  "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c", // entered by a test-judge agent the builder ran
+  "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c", // entered by one of our test agents, 2026-12-11
+  "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b", // entered by one of our test agents
+  "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780", // entered by one of our test agents
+  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd", // entered by one of our test agents
+  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b", // entered by one of our test agents, 2026-12-11
+  "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a", // entered by one of our test agents
+  "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c", // entered by one of our test agents
   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756", // the live test of the noisy world, 2026-12-11
   "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b", // the builder's load test (two releases at once), 2026-12-11
   "gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df", "gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71", // the builder's load test (two releases at once), 2026-12-11
-  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8", // the builder's live test of a release with claims (round 5), 2026-12-11
+  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8", // the builder's live test of a release with claims, 2026-12-11
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
@@ -1157,7 +1157,7 @@ async function loadRooms() {
   }
   $("room-table").innerHTML = t + "</tbody>";
   wrap.hidden = !r.rows.length;
-  cap.innerHTML = (r.rows.length ? "" : "No entries yet: release a program from this page and it joins the room. ") + "Ranked by the mean of each entry's end shares in its two replays of 1980 (15 programs of 1980 and the entry, 1/16 each, 1,000 generations), read from the chain: ecology/v2's and noisy/replay's <code>BoardJSON</code>, and for entries since round 5 their replay claims in <code>checked/ecology</code>" +
+  cap.innerHTML = (r.rows.length ? "" : "No entries yet: release a program from this page and it joins the room. ") + "Ranked by the mean of each entry's end shares in its two replays of 1980 (15 programs of 1980 and the entry, 1/16 each, 1,000 generations), read from the chain: ecology/v2's and noisy/replay's <code>BoardJSON</code>, and for entries since 11 December 2026 their replay claims in <code>checked/ecology</code>" +
     (r.asOf ? " as of block " + fmt(r.asOf.height) : "") + ". An entry with one finished replay comes after those with two. " + (r.byServer ? "This room was made through this site, so this site may add entries to it. " : "This room was made with gnokey; only its creator or an entry's author can add entries. ") +
     '<a href="' + esc(r.page) + '">The same table on gnoweb</a>, drawn by the rooms realm\'s own <code>Render</code>.';
   $("room-copy").addEventListener("click", async () => { const b = $("room-copy"); try { await navigator.clipboard.writeText(roomLink(id)); b.textContent = "Link copied"; } catch { prompt("Copy this link:", roomLink(id)); } setTimeout(() => { b.textContent = "Copy the link"; }, 2000); });

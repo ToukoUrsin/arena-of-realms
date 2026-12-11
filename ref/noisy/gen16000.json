@@ -46,7 +46,7 @@
   "enteredGen": 13000,
   "enteredHeight": 1787557,
   "cleanEnteredHeight": 1787493,
-  "builderTest": "released through the no-wallet path by the round-3 core judge agent the builder ran, 2026-12-11 17:57 UTC",
+  "builderTest": "released through the no-wallet path by one of the builder's test agents, 2026-12-11 17:57 UTC",
   "rule": "cooperate; defect on every 50th move as a test; defect once (never twice in a row) when 2 or more of the opponent's last 5 moves were defections"
  },
  "runs": [

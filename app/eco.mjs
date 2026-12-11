@@ -54,7 +54,7 @@ export function ecoApi(h) {
     }
   };
   const roomPanic = (e) => { const m = /(?:panic|Error): ?([^\n"]*(?:room|entry|entries|name)[^\n"]*)/i.exec(String(e.message || e)); return m ? m[1].trim() : null; };
-  // ---- last-good snapshots of the chain reads the pages need (A1/A2, round 4)
+  // ---- last-good snapshots of the chain reads the pages need (A1/A2)
   // Every read the home page makes is kept as the last answer that came back, with the block height read at
   // the same moment. A request gets the answer that is fresh enough at once; when it is older, a new read
   // starts and the request waits for it at most WAIT ms, then gets the last good answer, labelled
@@ -280,7 +280,7 @@ export function ecoApi(h) {
     }
     return W.qR("StateJSON()");
   }
-  // entries whose replay is a claim only (they finished their league after round 5, when ecology/v2 stopped
+  // entries whose replay is a claim only (they finished their league after 11 December 2026, when ecology/v2 stopped
   // being played) join the board in ecology/v2's order: end share, then the later extinction, then league order
   async function withClaims(b, world) {
     const have = new Set(b.entries.map((e) => e.id)), extra = [];
@@ -337,7 +337,7 @@ export function ecoApi(h) {
       if (left < 1_500_000) throw Object.assign(new Error("today's testnet GNOT for playing the ecology is used up; anyone can call the league's and the ecology's Play with gnokey (see the README)"), { code: 429 });
       await playLeague(job, treasury);
       if (job) { const s = job.steps.find((x) => x.key === "play"); if (s && s.status === "running") h.step(job, "play", { status: "ok" }); }
-      // since round 5 the replays and the shared population are claims the chain checks on challenge
+      // since 11 December 2026 the replays and the shared population are claims the chain checks on challenge
       // (checked/ecology, app/claims.mjs); ecology/v2 and ecology/v1 keep their history and are not played
       await postClaims(job, CW);
       const st = await CW.qE("StateJSON()");
@@ -651,7 +651,7 @@ export function ecoApi(h) {
     Object.defineProperty(job, "onClean", { enumerable: false, value: async () => {
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
-      // an entry that joined after round 5 is in the claims, not in ecology/v1
+      // an entry that joined after 11 December 2026 is in the claims, not in ecology/v1
       job.result = p ? { ...p, page: page(w.path) } : await h.claims.programOf("clean", w.path).catch(() => null);
       job.cleanAt = Date.now();
     } });
@@ -696,7 +696,7 @@ export function ecoApi(h) {
       await playAll(job);
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
-      // an entry that joined after round 5 is in the claims, not in ecology/v1
+      // an entry that joined after 11 December 2026 is in the claims, not in ecology/v1
       job.result = p ? { ...p, page: page(w.path) } : await h.claims.programOf("clean", w.path).catch(() => null);
       if (NW.on) {
         job.noisyReplay = await replayOf(w.path, NW).catch(() => null);
