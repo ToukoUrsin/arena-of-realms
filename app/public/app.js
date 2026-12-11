@@ -1063,7 +1063,8 @@ async function loadReplays() {
   $("replays-table").innerHTML = t + "</tbody>";
   const best = b.entries[0], st = b.state || {};
   $("replays-lede").innerHTML = best ? "Best so far: <b>" + esc(best.headline) + "</b>" : "No entry's replay has finished yet.";
-  $("replays-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: ecology/v2's <code>BoardJSON</code>. ") + fmt(b.entries.length) + " replay" + (b.entries.length === 1 ? "" : "s") + " finished" + (b.left ? ", " + fmt(b.left) + " generations queued" : "") + ". Each is " + fmt(b.gens) + " generations in " + (st.gensPerPlay >= b.gens ? "one transaction" : Math.ceil(b.gens / (st.gensPerPlay || 1)) + " transactions") + (b.page ? '. <a href="' + esc(b.page) + '">The same board on gnoweb</a>, drawn by the realm.' : ".");
+  const nc = b.fromClaims || 0, nv = b.entries.length - nc;
+  $("replays-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: ecology/v2's <code>BoardJSON</code>" + (nc ? " and " + fmt(nc) + " replay claim" + (nc === 1 ? "" : "s") + " in <code>checked/ecology</code> (the claims section below)" : "") + ". ") + fmt(b.entries.length) + " replay" + (b.entries.length === 1 ? "" : "s") + " finished" + (b.left ? ", " + fmt(b.left) + " generations queued" : "") + ". Each is " + fmt(b.gens) + " generations" + (nc ? "; ecology/v2 ran each of its " + fmt(nv) + " in " : " in ") + (st.gensPerPlay >= b.gens ? "one transaction" : Math.ceil(b.gens / (st.gensPerPlay || 1)) + " transactions") + (b.page ? '. <a href="' + esc(b.page) + '">The same board on gnoweb</a>, drawn by the realm.' : ".");
 }
 
 
@@ -1156,7 +1157,7 @@ async function loadRooms() {
   }
   $("room-table").innerHTML = t + "</tbody>";
   wrap.hidden = !r.rows.length;
-  cap.innerHTML = (r.rows.length ? "" : "No entries yet: release a program from this page and it joins the room. ") + "Ranked by the mean of each entry's end shares in its two replays of 1980 (15 programs of 1980 and the entry, 1/16 each, 1,000 generations), read from the chain: ecology/v2's and noisy/replay's <code>BoardJSON</code>" +
+  cap.innerHTML = (r.rows.length ? "" : "No entries yet: release a program from this page and it joins the room. ") + "Ranked by the mean of each entry's end shares in its two replays of 1980 (15 programs of 1980 and the entry, 1/16 each, 1,000 generations), read from the chain: ecology/v2's and noisy/replay's <code>BoardJSON</code>, and for entries since round 5 their replay claims in <code>checked/ecology</code>" +
     (r.asOf ? " as of block " + fmt(r.asOf.height) : "") + ". An entry with one finished replay comes after those with two. " + (r.byServer ? "This room was made through this site, so this site may add entries to it. " : "This room was made with gnokey; only its creator or an entry's author can add entries. ") +
     '<a href="' + esc(r.page) + '">The same table on gnoweb</a>, drawn by the rooms realm\'s own <code>Render</code>.';
   $("room-copy").addEventListener("click", async () => { const b = $("room-copy"); try { await navigator.clipboard.writeText(roomLink(id)); b.textContent = "Link copied"; } catch { prompt("Copy this link:", roomLink(id)); } setTimeout(() => { b.textContent = "Copy the link"; }, 2000); });

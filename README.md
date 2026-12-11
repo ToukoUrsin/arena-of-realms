@@ -18,7 +18,7 @@ The founding run (blocks 1,772,491 and 1,772,493): fifteen programs at equal sha
 
 Python axelrod 4.14.0's `Ecosystem` on the chain's payoff matrix gives the same winner, survivors and extinction generations; shares differ by at most 5.9e-10 (651 units of 2^-40).
 
-**Every entry, replayed in 1980** (`ecology/v2`, blocks 1,778,864 to 1,779,725): each entry starts with the fifteen at 1/16 each and runs 1,000 generations, one transaction per entry. The entries so far are the builder's (demos, and test entries made through the app by hand or by our test-judge agents): Three-Strike Copy ends 1st of 16 with 15.64%, Generous Tit for Tat 1st with 14.19%; Always Defect dies out at generation 27.
+**Every entry, replayed in 1980** (`ecology/v2`, blocks 1,778,864 to 1,789,934, 18 entries; since round 5 a claim the chain checks, below): each entry starts with the fifteen at 1/16 each and runs 1,000 generations, one transaction per entry in `ecology/v2`. The entries so far are the builder's (demos, and test entries made through the app by hand or by our test-judge agents): Three-Strike Copy ends 1st of 16 with 15.64%, Generous Tit for Tat 1st with 14.19%; Always Defect dies out at generation 27.
 
 The clean shared population sits still: every program alive scores exactly the average, 3.000 points per move, so entries keep their 1%; the replay meets the exploiters at 1/16, where play still counts.
 
@@ -28,7 +28,7 @@ Axelrod (1984, pp. 182–183) reran his first round with a 1% chance of misperce
 
 - Founding: Tit for Tat still wins (72.54%, then Downing 18.29%, Graaskamp 9.18%; 12 die out).
 - The shared noisy population moves with each entry (1,000 generations after each): Tit for Two Tats 1% → 57.74%; Generous Tit for Tat 1% → 98.22%; Tit for Tat dies out at generation 3,979, Tit for Two Tats at 7,673. Two-Betrayal Strike 1% → 15.52%. At generation 13,000: Generous Tit for Tat 72.34%, Two-Betrayal Strike 18.19%, Forgiving Copycat 4.72%, and Odd Grudge (our live test through the app) 1% → 4.34%.
-- Each entry's replay of 1980, clean vs noisy: Tit for Tat ends with 12.8–16.0% in all 12 clean replays and below 0.01% in 4 of 12 noisy ones. Generous Tit for Tat: 1st with 14.19% clean, 1st with 99.998% noisy. Quarter Test: dies out clean, 1st with 83.86% noisy.
+- Each entry's replay of 1980, clean vs noisy: Tit for Tat ends with 12.7–16.0% in all 19 clean replays and below 0.01% in 9 of 19 noisy ones (18 run by `ecology/v2` and `noisy/replay`, the 19th a checked claim). Generous Tit for Tat: 1st with 14.19% clean, 1st with 99.998% noisy. Quarter Test: dies out clean, 1st with 83.86% noisy.
 - Parity: `ref/noisy_parity.py` re-derives every game length and misread from the revealed seeds and matches the chain's points and moves in 144 of 144 cells (115,574 moves, 1.01% misread). The noisy founding run matches Python axelrod to 1.0e-11 (11 units of 2^-40).
 
 ## The chain checks instead of re-running (since 2026-12-11)

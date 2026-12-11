@@ -272,6 +272,9 @@ n.noisy = await (async () => {
     gen16000: fs.existsSync(path.join(ROOT, "ref/noisy/gen16000.json")) ? read("ref/noisy/gen16000.json") : null,
   };
 })();
+// round 6, for the submission text: the Pavlov release's block times, every entry's replays (boards and checked claims),
+// the shared noisy population now and the checked chain against noisy/ecology and ecology/v1 (written by hand from the chain)
+n.claims = fs.existsSync(path.join(ROOT, "ref/claims/submission.json")) ? read("ref/claims/submission.json") : null;
 const out = JSON.stringify(n, null, 1) + "\n";
 const file = path.join(ROOT, "numbers.json");
 if (process.argv.includes("--check")) {

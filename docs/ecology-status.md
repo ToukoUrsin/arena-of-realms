@@ -1,7 +1,28 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 21:55 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 22:30 UTC.
+
+## Round 6: numbers for the submission (2026-12-11, `numbers.json` `claims`, from `ref/claims/submission.json`)
+
+- Release of "Builder claims test Pavlov" (block times; the forecast check before the first tx was not recorded):
+  first tx (fund) 1,791,503 at 21:58:26 UTC; clean replay claim 76 at 1,791,517 (21:59:21): clean result
+  55.6 s after the first tx; noisy replay claim 77 at 1,791,526: 88.9 s (the job's last step); population claims 78/79
+  at 1,791,579/1,791,581 (22:03:16): 289.9 s, late only because they waited for the redeploy of the poster fix (71147a9).
+- All replays now: 19 clean and 19 noisy (18 each by `ecology/v2` / `noisy/replay`, 1 each a checked claim). Tit for
+  Tat ends 12.68% (Third Strike Forgiver's replay) to 16.00% (Quarter Test's) in the clean ones and below 0.01% in 9
+  of 19 noisy ones. Generous Tit for Tat's own replay: 1st of 16 in both, 14.19% clean (5th place on the board),
+  99.998% noisy (1st on the board).
+- Shared noisy population now: checked/ecology claim 79 (noisy/population/19, generation 20,000, 34 programs): Nice
+  Tester 95.08%, Odd Grudge 3.41%, Generous Tit for Tat 1.52%. `noisy/ecology` stopped at 18,000 (Nice Tester 95.78%,
+  Generous Tit for Tat 2.16%, Odd Grudge 2.06%).
+- Reproduction: tools/claims.mjs (checked/ecology's step) run with each realm's own entry schedule gives noisy/ecology's
+  exact state (units of 2^-40) at 16,000 and 18,000 and ecology/v1's at 17,512, every program. The posted claim chain
+  admits one entry per 1,000 generations, while noisy/ecology admitted Builder load test A and B together at 14,000
+  (and ecology/v1 entered from 10,512 on at x,512), so the posted chain's state at 16,000 is not noisy/ecology's (Nice
+  Tester 94.698% vs 94.564%); the two are the same run up to 14,000 (clean: up to 10,512).
+- Pages: README and app copy that said "all 12" replays, "one transaction" per replay and "the chain has played"
+  now give the current counts and name the claims (app v=65).
 
 ## Round 5: claims the chain checks (2026-12-11)
 
@@ -62,10 +83,10 @@ The chain now checks runs instead of re-running them. New packages, all deployed
 | league | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1` | 1,771,994 | live |
 | ecology | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1` | 1,772,043 | live |
 | rock-paper-scissors / hawk-dove importer | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/rps/v1` | 1,772,645 | live, Advance(1000) at 1,772,659 |
-| replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 8 runs played |
+| replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 18 runs played (to block 1,789,934); not played by the app since round 5 |
 | noisy league (1% misread, 5 games per pair) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/league` | 1,782,138 | live |
-| noisy shared population | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology` | 1,782,146 | live, generation 13,000 |
-| noisy replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/replay` | 1,782,156 | live, 12 runs |
+| noisy shared population | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology` | 1,782,146 | live, generation 18,000; not played since round 5 (the shared noisy population goes on as checked/ecology claims) |
+| noisy replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/replay` | 1,782,156 | live, 18 runs; not played by the app since round 5 |
 | builder's re-entries of the 11 clean entries | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/*` | 1,782,234 to 1,782,458 | entered (noisy league only) |
 | class rooms (room -> entry paths, ranked by the replays) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms` | 1,788,232 | live; demo room at 1,788,246 |
 | how-to: p/replicator in your own realm | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology` | 1,782,598 | live after 29 s |
@@ -210,7 +231,7 @@ using the faster Step would mean new ecology realms.
   -> 15.52%; Odd Grudge (live test) -> 4.34%. At 13,000: GTFT 72.34%, Two-Betrayal Strike 18.19%, Forgiving
   Copycat 4.72%, Odd Grudge 4.34%.
 - Replays clean vs noisy (`numbers.json` `noisy.replays`): TFT ends 12.8-16.0% in all 12 clean replays, below
-  0.01% in 4 noisy ones; GTFT 1st 14.19% clean, 1st 99.998% noisy; Quarter Test extinct clean, 1st 83.86% noisy.
+  0.01% in 4 noisy ones (the 12 of round 3; 19 now, see Round 6); GTFT 1st 14.19% clean, 1st 99.998% noisy; Quarter Test extinct clean, 1st 83.86% noisy.
 - App: entries made in the app now enter both leagues (tools/wrap.mjs); the forecast also runs the noisy replay
   over 8 seeds (labelled simulated); the program page shows both worlds (/api/eco/worlds); the replays table has a
   noisy column; a chart of the shared noisy population; noisy parity on the Proof section.

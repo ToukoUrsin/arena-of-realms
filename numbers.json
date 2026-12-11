@@ -1983,5 +1983,166 @@
     }
    ]
   }
+ },
+ "claims": {
+  "readAt": "2026-12-11T22:19:07.632Z",
+  "source": "written by hand from the chain: block times from the Onyx RPC (/block), txs from the Onyx tx indexer, the replay boards as the app serves them (/api/eco/replays and /api/eco/noisy/replays: ecology/v2's and noisy/replay's BoardJSON plus checked/ecology replay claims), noisy/ecology and ecology/v1 StateJSON, checked/ecology ClaimsJSON; recomputed with tools/claims.mjs",
+  "pavlovRelease": {
+   "name": "Builder claims test Pavlov",
+   "path": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8",
+   "note": "times are block times; the release's forecast check before its first transaction was not recorded (the server restarted after it)",
+   "blocks": {
+    "fund": 1791503,
+    "deploy": 1791504,
+    "enabled": 1791512,
+    "enter": 1791513,
+    "cleanReplayClaim": 1791517,
+    "noisyReplayClaim": 1791526,
+    "cleanPopulationClaim": 1791579,
+    "noisyPopulationClaim": 1791581
+   },
+   "times": {
+    "1791503": "2026-12-11T21:58:26.268475598Z",
+    "1791504": "2026-12-11T21:58:33.813036233Z",
+    "1791512": "2026-12-11T21:59:01.343567880Z",
+    "1791513": "2026-12-11T21:59:06.603609407Z",
+    "1791517": "2026-12-11T21:59:21.879611132Z",
+    "1791526": "2026-12-11T21:59:55.120065167Z",
+    "1791579": "2026-12-11T22:03:05.186452476Z",
+    "1791581": "2026-12-11T22:03:16.173022569Z"
+   },
+   "secondsToCleanResult": 55.6,
+   "secondsToNoisyReplayClaim": 88.9,
+   "secondsToLastClaim": 289.9,
+   "lastClaimDelay": "the two population claims waited for a server redeploy (a poster bug after a restart, fixed in 71147a9); the job itself ended with the noisy replay claim",
+   "claims": {
+    "cleanReplay": 76,
+    "noisyReplay": 77,
+    "cleanPopulation": 78,
+    "noisyPopulation": 79
+   },
+   "txs": 13,
+   "gasBillions": 3.06
+  },
+  "replays": {
+   "clean": {
+    "replays": 19,
+    "byEcologyV2": 18,
+    "byClaims": 1,
+    "tftShareMin": 0.126767,
+    "tftShareMax": 0.160035,
+    "tftMinEntry": "Third Strike Forgiver",
+    "tftMaxEntry": "Quarter Test"
+   },
+   "noisy": {
+    "replays": 19,
+    "byNoisyReplay": 18,
+    "byClaims": 1,
+    "tftBelow0_01pct": 9,
+    "tftShareMax": 0.725353
+   },
+   "generousTitForTat": {
+    "clean": {
+     "rank": 1,
+     "of": 16,
+     "share": 0.141877518,
+     "boardPlace": 5
+    },
+    "noisy": {
+     "rank": 1,
+     "of": 16,
+     "share": 0.999982343,
+     "boardPlace": 1
+    }
+   }
+  },
+  "noisyPopulation": {
+   "now": {
+    "realm": "checked/ecology",
+    "claim": 79,
+    "topic": "noisy/population/19",
+    "gen": 20000,
+    "programs": 34,
+    "status": "open to challenge until block 1,791,881; our watcher found it right",
+    "top3": [
+     {
+      "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+      "share": 0.950756402
+     },
+     {
+      "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+      "share": 0.034064564
+     },
+     {
+      "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/generoustitfortatb724",
+      "share": 0.01516533
+     }
+    ]
+   },
+   "noisyEcology": {
+    "realm": "noisy/ecology",
+    "gen": 18000,
+    "played": "no longer played since round 5",
+    "top3": [
+     {
+      "name": "Nice Tester",
+      "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+      "share": 0.9577656,
+      "shareExact": 1053074414232
+     },
+     {
+      "name": "Generous Tit for Tat",
+      "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/generoustitfortatb724",
+      "share": 0.02158989,
+      "shareExact": 23738335372
+     },
+     {
+      "name": "Odd Grudge",
+      "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+      "share": 0.02064426,
+      "shareExact": 22698604379
+     }
+    ]
+   },
+   "reproduces": {
+    "sameSchedule": "tools/claims.mjs (checked/ecology's step, byte-equal to the realm's Prepare in gno/tests/eco15_claimsfixture), run with each realm's own entry schedule, gives noisy/ecology's exact state to the unit (2^-40) at generation 16,000 (ref/noisy/gen16000.json) and at 18,000 (all 33 programs' share, peak generation and extinction generation), and ecology/v1's at 17,512 (all 33)",
+    "postedChain": "the posted claim chain admits one entry per 1,000 generations; up to generation 14,000 it runs the same steps on the same inputs as noisy/ecology, but noisy/ecology admitted Builder load test A and B together at 14,000 and the chain one per 1,000 generations, so they differ after (at 16,000: Nice Tester 94.698% in the chain's claim, 94.564% in noisy/ecology; the q16 history differs from generation 14,050 on). ecology/v1 admitted entries at x,512 from 10,512 on, so the clean chain differs from 10,512",
+    "noisyAt16000": {
+     "chainClaimSeq": 15,
+     "equalToUnit": false
+    },
+    "noisyAt16000SameSchedule": {
+     "equalToUnit": true,
+     "programs": 31
+    },
+    "noisyAt18000SameSchedule": {
+     "equalToUnit": true,
+     "programs": 33
+    },
+    "cleanAt17512SameSchedule": {
+     "equalToUnit": true,
+     "programs": 33
+    }
+   },
+   "cleanNow": {
+    "claim": 78,
+    "gen": 20000,
+    "programs": 34,
+    "top3": [
+     {
+      "id": "1980/tft",
+      "share": 0.131428851
+     },
+     {
+      "id": "1980/steinrapoport",
+      "share": 0.123941541
+     },
+     {
+      "id": "1980/shubik",
+      "share": 0.117628487
+     }
+    ]
+   }
+  }
  }
 }
