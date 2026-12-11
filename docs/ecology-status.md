@@ -37,6 +37,18 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
 
 ## Round 4 (2026-12-11, deployed 19:10 UTC)
 
+### Round 4b (2026-12-11, deployed ~20:20 UTC)
+
+- Every entry we made is labelled in every `/api/eco` answer (`ours: true`): those under the admin address and the
+  15 builder test entries made from guest keys (`ref/builder-tests.json`, now including Nice Tester). On chain, the
+  noisy league's `Mark` labelled Builder load test A/B (blocks 1,789,663 to 1,789,665, about 4.1M to 4.8M gas each);
+  the clean league's builders list is fixed in its deployed code, so there the label comes from the app only.
+- Nice Tester (nicetester914b, k 27) was released through the no-wallet path by the round-3 core judge agent we ran
+  (17:57 UTC). Rule: cooperate; defect on every 50th move as a test; defect once (never twice in a row) when 2 or more
+  of the opponent's last 5 moves were defections. Noisy world at generation 16,000: Nice Tester 94.56%, Generous Tit
+  for Tat 3.78%, Odd Grudge 1.66% (numbers.json `noisy.gen16000`, with the runs' Play blocks).
+- The second two-release test was not run: the treasury holds 63.5 GNOT, below the 80 GNOT floor.
+
 ### A. Reliability
 
 - **Reads fall back.** Every chain read tries the RPCs in turn (rpc.onyx.testnets.gno.land, rpc.apollo-validator.eu/gnoland-onyx,
