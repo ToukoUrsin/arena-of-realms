@@ -42,8 +42,8 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
 - **Reads fall back.** Every chain read tries the RPCs in turn (rpc.onyx.testnets.gno.land, rpc.apollo-validator.eu/gnoland-onyx,
   gno-onyx-rpc.bonynode.online). The reads the home page makes are kept as the last good answer
   with its block height: in memory, on disk (`$TMPDIR/eco-snap.json`) and as a copy baked into the image
-  (`ref/eco-state/snap.json`, written by `tools/eco-snap.mjs`). When the chain does not answer within
-  1.5 s (3 s for other reads) the page gets that copy labelled "as of block N" instead of an error. A read error never says
+  (`ref/eco-state/snap.json`, written by `tools/eco-snap.mjs`). They are read again every 25 s; when the chain does not answer within
+  0.4 s (3 s for other reads) the page gets that copy labelled "as of block N" instead of an error. A read error never says
   "the chain did not accept the transaction".
 - **Transactions fail over too (fixed during the A5 test).** In the first test the server moved its
   transactions back to rpc.onyx.testnets.gno.land as soon as its /status answered again, and gnokey's

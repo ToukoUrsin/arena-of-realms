@@ -707,10 +707,12 @@ export function ecoApi(h) {
       }],
     } : {}),
   };
-  const HOTREAD = (k) => snap(k, HOTREADS[k][0], () => read(HOTREADS[k][1]), { hot: true, wait: 1500 });
-  // read them all at boot and every minute, one after another (a few queries, no processor time to speak of)
+  // a visitor waits at most 0.4 s for a fresh read; after that the page gets the last good copy, labelled with its block
+  const HOTREAD = (k) => snap(k, HOTREADS[k][0], () => read(HOTREADS[k][1]), { hot: true, wait: 400 });
+  // read them all at boot and every 25 s, one after another (a few queries, no processor time to speak of), so the
+  // 30-second ones are fresh for most visitors
   const warm = async () => { for (const k of Object.keys(HOTREADS)) { HOT.add(k); await snapRead(k, () => read(HOTREADS[k][1])).catch(() => {}); } };
-  setTimeout(warm, 2000); setInterval(warm, 60_000);
+  setTimeout(warm, 2000); setInterval(warm, 25_000);
   // after an entry has played, the next read of each is a fresh one
   const expire = () => { for (const x of snaps.values()) x.t = 0; };
 
