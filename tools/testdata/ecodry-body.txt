@@ -1,0 +1,8 @@
+if len(theirs) == 0 {
+	return C
+}
+// forgive a defection one time in ten
+if theirs[len(theirs)-1] == D && r.IntN(10) != 0 {
+	return D
+}
+return C

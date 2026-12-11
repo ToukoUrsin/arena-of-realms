@@ -19,10 +19,11 @@ export const PD_PATH = `gno.land/p/${ADMIN}/pd`;
 export const ARENA_PATH = `gno.land/r/${ADMIN}/arena`;
 export const SECOND_PATH = `gno.land/r/${ADMIN}/second`;
 export const LEGENDS_PATH = `gno.land/p/${ADMIN}/legends`;
+export const ECOLEAGUE_PATH = `gno.land/r/${ADMIN}/ecoleague/v1`;
 export const MAX_BODY = 6000;
 
 const KEYWORDS = new Set(("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var " +
-  "realm cross crossing pd arena main init move enter").split(" "));
+  "realm cross crossing pd arena ecoleague main init move enter").split(" "));
 const ADDR_RE = /^g1[02-9ac-hj-np-z]{38}$/;
 const SLUG_RE = /^[a-z][a-z0-9]{1,29}$/;
 
@@ -142,8 +143,10 @@ function checkName(name) {
   return n;
 }
 
-// wrap returns the package path and files of the strategy realm.
-export function wrap({ name, slug, author, body }) {
+// wrap returns the package path and files of the strategy realm. With eco: true
+// its Enter enters the ecology's league (ecoleague/v1) instead of the arena and
+// the open field; the strategy code is the same.
+export function wrap({ name, slug, author, body, eco = false }) {
   const n = checkName(name);
   const s = slug == null || slug === "" ? slugify(n) : String(slug);
   if (!SLUG_RE.test(s) || KEYWORDS.has(s)) throw new WrapError("slug", "slug must be 2-30 lowercase letters and digits, starting with a letter, and not a Go keyword");
@@ -161,8 +164,7 @@ export function wrap({ name, slug, author, body }) {
     ``,
     `import (`,
     `\t"${PD_PATH}"`,
-    `\t"${ARENA_PATH}"`,
-    `\t"${SECOND_PATH}"`,
+    ...(eco ? [`\t"${ECOLEAGUE_PATH}"`] : [`\t"${ARENA_PATH}"`, `\t"${SECOND_PATH}"`]),
     `)`,
     ``,
     `// C and D are the two moves: cooperate and defect.`,
@@ -255,14 +257,23 @@ export function wrap({ name, slug, author, body }) {
     `\treturn m`,
     `}`,
     ``,
-    `// Enter registers this strategy with the arena and with the open league. Then`,
-    `// call the arena's Challenge with this package's path to play the 1980`,
-    `// legends; after that it joins the open league and plays every program there.`,
-    `func Enter(cur realm) int {`,
-    `\ts := strategy{}`,
-    `\tsecond.Enter(cross(cur), s)`,
-    `\treturn arena.Enter(cross(cur), s)`,
-    `}`,
+    ...(eco ? [
+      `// Enter puts this strategy in the queue of the ecology's league. Anyone`,
+      `// then calls the league's Play: it draws this program's seed, plays its`,
+      `// matches, and the ecology lets it in at a 1% share.`,
+      `func Enter(cur realm) int {`,
+      `\treturn ecoleague.Enter(cross(cur), strategy{})`,
+      `}`,
+    ] : [
+      `// Enter registers this strategy with the arena and with the open league. Then`,
+      `// call the arena's Challenge with this package's path to play the 1980`,
+      `// legends; after that it joins the open league and plays every program there.`,
+      `func Enter(cur realm) int {`,
+      `\ts := strategy{}`,
+      `\tsecond.Enter(cross(cur), s)`,
+      `\treturn arena.Enter(cross(cur), s)`,
+      `}`,
+    ]),
   ].join("\n") + "\n";
   return {
     path,

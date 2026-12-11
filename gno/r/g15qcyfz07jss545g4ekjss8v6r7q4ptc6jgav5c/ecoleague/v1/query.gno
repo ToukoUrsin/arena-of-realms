@@ -270,6 +270,32 @@ func MatchJSON(a, b string) string {
 		",\"aScore\":" + strconv.FormatInt(sx, 10) + ",\"bScore\":" + strconv.FormatInt(sy, 10) + ",\"aMoves\":\"" + mx + "\",\"bMoves\":\"" + my + "\",\"agrees\":" + strconv.FormatBool(agrees) + "}"
 }
 
+// CellsJSON returns every member in order (id and the blocks it was drawn,
+// joined and benched) and the stored results of every member that has played
+// all its matches, in hex: 3 bytes per opponent j (the points earned against
+// j, 2 bytes big-endian, then the moves of that match, 0 if not played). For
+// off-chain tools: the server's dry run loads the league from it. Free with
+// vm/qeval.
+func CellsJSON() string {
+	var sb strings.Builder
+	sb.WriteString("{\"done\":" + strconv.Itoa(done) + ",\"members\":[")
+	for i, m := range members {
+		if i > 0 {
+			sb.WriteString(",")
+		}
+		sb.WriteString("{\"id\":" + strconv.Quote(m.ID) + ",\"drawn\":" + strconv.FormatInt(m.Drawn, 10) + ",\"joined\":" + strconv.FormatInt(m.Joined, 10) + ",\"benched\":" + strconv.FormatInt(m.Benched, 10) + "}")
+	}
+	sb.WriteString("],\"cells\":[")
+	for i := 0; i < done; i++ {
+		if i > 0 {
+			sb.WriteString(",")
+		}
+		sb.WriteString("\"" + hex.EncodeToString(cells[i]) + "\"")
+	}
+	sb.WriteString("]}")
+	return sb.String()
+}
+
 // StuckJSON shows what is recorded of the match being played, and from which
 // block each side could be benched (0: not on the current record).
 func StuckJSON() string {
