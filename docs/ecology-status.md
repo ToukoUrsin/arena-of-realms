@@ -1,7 +1,7 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 13:40 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 17:55 UTC.
 
 ## On chain (onyx-1)
 
@@ -88,6 +88,42 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
 - Onyx's own RPC was down (502, or a node at block 1,775,777 catching up) for hours (seen 07:23 to after 10:00 UTC).
   The app now falls back to other public onyx-1 nodes (GNO_RPC_FALLBACK: apollo-validator, bonynode) while
   it is down; bonynode refuses large queries (HistoryJSON(2) times out), so apollo is first.
+
+## Forecast speed fix, r4 (2026-12-11, deployed 16:05 UTC)
+
+The r4 input check found every forecast timing out from about 14:00 UTC. Causes and fixes:
+
+- **Burst balance.** The Fly machine is shared-cpu-1x: 1/16 of a core, plus a burst balance that starts at 5 s
+  after every start and grows by 1/16 s per idle second (max 500 s; Fly docs, "CPU performance"). The machine
+  stopped when idle and restarted on the next visit, so each restart left 5 s of full speed and a check of
+  20+ s of processor time ran throttled for minutes. fly.eco.toml now keeps it running (same size, no extra CPU).
+- **Less work per check** (`tools/ecodry` LEAN, when the shared population's forecast and the VM check are
+  off, as on Fly): the workspace holds only pd, legends, the two leagues and the program (no entry realms,
+  no ecologies), with the program's seed index passed in, so the matches are the ones the full workspace
+  plays (checked equal for 3 strategies, every seed, both worlds). The noisy games take their lengths and
+  misreads from JavaScript (the league's own Len and misread). The noisy world runs the first 4 of the 8
+  seeds (`ECODRY_NOISY_SEEDS=4`): a noisy match is five games, about 2/3 of the work. Processor time per
+  check on drun: Tit for Two Tats 19.5 s -> 8.0 s, random 50/50 26.1 s -> 10.6 s. The 1980-vs-1980 payoffs
+  were already read from the chain's stored cells.
+- **Old chain snapshot.** After a restart the dry run fell back to the image's copy (08:40, no noisy world)
+  while the fresh read fetched every entry's source. The lean run needs no sources, so the fresh read is
+  four queries; it runs at boot and every minute, one at a time, and the baked copy (ref/eco-state,
+  regenerated at block 1,785,210) now holds the noisy world too.
+- **Messages.** A wall-clock stop is stage "busy": "the check ran out of time ... because the server was
+  busy", with a Try again button; the processor-time message is only for a real processor-time stop.
+  /api/eco/pace counts checks that ran out of time (`recent.outOfTime`), and the page's estimate uses it.
+- **Writer.** The job result now carries the noisy forecast. A request about the end of the match always
+  gets the note that league matches end at an unknown move between 100 and 199. Random forgiveness is
+  pd.Choose(r, 0.1) on each defection. A request that mixes an injection with a way to play writes the
+  playing part. The forecast headline says "1980's Tit for Tat" (and "Your Tit for Tat").
+- **Live, 16:20 to 16:24 UTC** (15 min after a restart), 5 checks 30 s apart, both worlds, end to end:
+  13.1, 14.7, 19.4, 18.8 and 12.6 s; none throttled. Before: 21 to 31 s for the first three, then 205 s.
+- **The limit that stays:** at 1/16 of a core the machine earns about 3.75 s of processor time per minute,
+  and a check needs 11 to 29 s on Fly. So a series of checks runs at full speed only while the burst
+  balance lasts (after a restart 5 s plus what it earns), then each check takes 1 to 4 minutes, and one
+  that passes 220 s ends as "busy" with Try again. In the r4 rerun (17 inputs, 16:24 to 17:52 UTC, the app
+  shared with other visitors) 12 checks took 12 to 21 s, 3 took 68 to 111 s while the balance was spent,
+  and one ran out of time once and passed on the next try. All 17 inputs now give a forecast in both worlds.
 
 ## Input check r3 fixes (2026-12-11, deployed ~11:30 UTC)
 
