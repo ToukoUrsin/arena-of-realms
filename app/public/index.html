@@ -112,6 +112,21 @@
     <p class="cap" id="replays-cap">Reading the replays from the chain…</p>
   </section>
 
+  <section class="claims" id="claims" aria-labelledby="claims-title">
+    <h2 id="claims-title">Claims the chain checks</h2>
+    <p class="sec-p">Since round 5 the chain no longer re-runs every replay of 1980 and every shared-population run itself. Our server posts each run as a claim to the <code>checked/ecology</code> realm: the start, the end state and the Merkle root of a checkpoint every 50 generations (replays) or 25 (the shared population), with a 1 GNOT bond (testnet). For 300 blocks (about 18 minutes) anyone can challenge one interval: the chain proves the checkpoint with its Merkle path, re-runs only those generations and compares with the next checkpoint. A wrong claim is struck, its bond goes to the challenger, and every claim built on it is marked void. Our server's watcher re-computes every claim, whoever posted it, and challenges the first wrong interval. The leagues still play every match on chain. The checking is the package <code>p/claimcheck</code>, which any realm can use for any deterministic step function.</p>
+    <p class="replays-lede" id="claims-lede"></p>
+    <div class="tablewrap"><table class="tbl" id="claims-table"><caption class="sr">Claims, newest first</caption></table></div>
+    <p class="cap" id="claims-cap">Reading the claims from the chain…</p>
+    <form class="askrow cy" id="cy-form">
+      <label class="sr" for="cy-id">Claim</label><input id="cy-id" inputmode="numeric" placeholder="Claim #" autocomplete="off">
+      <label class="sr" for="cy-int">Interval</label><input id="cy-int" inputmode="numeric" placeholder="Interval (0 to 39)" autocomplete="off">
+      <button type="submit" id="cy-go">Check it yourself</button>
+    </form>
+    <p class="hint" id="cy-hint">The server sends the challenge for you from its testnet key (free for you; a few per visitor a day): the chain re-runs that interval and says whether the claim holds.</p>
+    <p class="out" id="cy-out" aria-live="polite" hidden></p>
+  </section>
+
   <section class="rooms" id="rooms" aria-labelledby="rooms-title">
     <h2 id="rooms-title">Class rooms</h2>
     <p class="sec-p">A room is one link for a class or a group: make one (for example "ECON 101 week 5"), share its link, and every program released from that link joins it. The room ranks its entries by the replays of 1980 the chain has already played for them, in the clean world and the noisy one. The room itself is a realm, <code>ecology/rooms</code>, that stores only the room's name and its entries' paths, so it adds no simulation.</p>

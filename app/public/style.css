@@ -324,3 +324,12 @@ tr.acc .bar i { background: var(--you); }
 .roomlink .secondary { min-height: 32px; padding: 0 12px; margin: 0 8px; }
 .room-make { margin-top: 16px; max-width: 640px; }
 .roombanner { font: 600 0.9rem/1.45 var(--sans); margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--you); background: var(--you-wash); color: var(--you-ink); }
+
+/* long realm paths in captions wrap instead of widening the page at 390 px */
+main p, main li, main dd, main figcaption { overflow-wrap: break-word; }
+/* claims */
+.claims .st { font: 600 0.74rem/1 var(--sans); white-space: nowrap; }
+.claims .st.struck, .claims .st.void { color: var(--defect); }
+.claims tr.test td { background: color-mix(in srgb, var(--defect) 7%, transparent); }
+.claims .cy { margin-top: 14px; }
+.claims .cy input { flex: 0 1 140px; }

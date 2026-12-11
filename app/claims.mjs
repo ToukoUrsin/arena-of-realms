@@ -1,0 +1,267 @@
+// claims.mjs: the server's side of gno.land/r/<admin>/checked/ecology, where the ecology's runs are claims
+// the chain checks on challenge (p/<admin>/claimcheck). Three jobs, every 30 s, from the treasury key:
+//   poster    posts the claims the chain does not have yet: each finished entry's replay of 1980 in both
+//             worlds, and each world's next shared-population run (computed here, tools/claims.mjs);
+//   watcher   recomputes every open claim, whoever posted it, from the chain's own inputs (the league's
+//             stored matches, the realm's start state) and challenges the first wrong interval of a wrong one;
+//   releaser  takes back the bonds of claims whose window has passed (Release, which anyone may call).
+// It also serves /api/eco/claims (every claim and its status, with blocks) and "Check it yourself"
+// (POST /api/eco/claims/check: the treasury challenges the interval a visitor picks; capped per day).
+import * as C from "../tools/claims.mjs";
+import { trialJSON, legendPayFromCells, runHeadline } from "../tools/replay.mjs";
+
+const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
+
+export function claimsApi(h) {
+  const REALM = process.env.CHECKED || `gno.land/r/${ADMIN}/checked/ecology`;
+  const HASHCHAIN = process.env.HASHCHAIN || `gno.land/r/${ADMIN}/checked/hashchain`;
+  const INDEXER = process.env.GNO_INDEXER || "https://indexer.onyx.testnets.gno.land/graphql/query";
+  const LEAGUES = { clean: process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`, noisy: process.env.NOISY_LEAGUE || `gno.land/r/${ADMIN}/noisy/league` };
+  const BOND = 1_000_000, POST_GAS = 200_000_000, CHECK_GAS = 1_500_000_000, RELEASE_GAS = 100_000_000;
+  const POSTING = process.env.CLAIMS_POST !== "off", WATCHING = process.env.CLAIMS_WATCH !== "off";
+  const RESERVE = +process.env.CLAIMS_RESERVE || 20_000_000; // the treasury keeps this much for the leagues
+  const CHECKS_PER_IP = +process.env.CLAIMS_CHECKS_PER_IP || 3, CHECKS_PER_DAY = +process.env.CLAIMS_CHECKS_PER_DAY || 40;
+  const { abci, unq, cached } = h;
+  const q = async (pkg, expr) => { const s = unq(await abci("vm/qeval", pkg + "." + expr)); return s === "null" ? null : JSON.parse(s); };
+  const qs = async (pkg, expr) => unq(await abci("vm/qeval", pkg + "." + expr));
+
+  const st = { claims: [], height: 0, len: 0, released: 0, window: 300, at: 0, error: null };
+  const leavesOf = new Map();  // claim id -> Buffer[] (the claim's leaves, from its post transaction)
+  const honestOf = new Map();  // claim id -> the honest run (C.claim) of the claim's inputs
+  const verdict = new Map();   // claim id -> { result: "right" | "wrong", interval, at }
+  const log = [];              // this server's claim transactions: { what, id, interval, height, gasUsed, hash, result, at }
+  const note = (x) => { log.push({ ...x, at: new Date().toISOString() }); if (log.length > 400) log.shift(); };
+
+  // ---- reading
+  async function refresh() {
+    const head = await q(REALM, "ClaimsJSON(0,0)");
+    const out = [];
+    for (let i = 0; i < head.len; i += 25) out.push(...(await q(REALM, `ClaimsJSON(${i},25)`)).claims);
+    Object.assign(st, { claims: out, height: head.height, len: head.len, released: head.released, window: head.window, at: Date.now() });
+    return st;
+  }
+  const cells = (world) => cached("claims-cells-" + world, 20_000, () => q(LEAGUES[world], "CellsJSON()"));
+  const status = (c) => c.status;
+  const live = (c) => c && c.status !== "struck" && c.status !== "void";
+
+  // the leaves a claim was posted with: the post transaction's arguments (the realm stores only their
+  // Merkle root), from the tx indexer, else the ClaimPosted event of the block
+  async function leaves(c) {
+    if (leavesOf.has(c.id)) return leavesOf.get(c.id);
+    const fin = c.final, check = (lv) => lv.length === c.points && C.leaf(lv.length - 1, Buffer.from(fin, "hex")).equals(lv[lv.length - 1]);
+    let found = null;
+    try {
+      const query = `{ getTransactions(where: { block_height: { eq: ${c.posted} }, messages: { value: { MsgCall: { pkg_path: { eq: "${REALM}" } } } } }) { success messages { value { ... on MsgCall { func args } } } } }`;
+      const r = await fetch(INDEXER, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }), signal: AbortSignal.timeout(10_000) }).then((x) => x.json());
+      for (const t of r?.data?.getTransactions || []) for (const m of t.messages || []) {
+        const v = m.value || {};
+        if (!t.success || !/^Post(Replay|Population)$/.test(v.func || "")) continue;
+        const a = v.args || [], i = v.func === "PostReplay" ? 3 : 2;
+        if (a[i - 1] !== fin) continue;
+        const lv = String(a[i]).split(",").map((x) => Buffer.from(x, "hex"));
+        if (check(lv)) found = lv;
+      }
+    } catch {}
+    if (!found) {
+      try {
+        const r = await fetch(h.rpc.replace(/\/?$/, "/") + "block_results?height=" + c.posted, { signal: AbortSignal.timeout(10_000) }).then((x) => x.json());
+        for (const tx of r?.result?.results?.deliver_tx || []) for (const e of tx.ResponseBase?.Events || tx.Events || tx.events || []) {
+          const attrs = Object.fromEntries((e.attrs || e.attributes || []).map((a) => [a.key, a.value]));
+          if (e.type === "ClaimPosted" && +attrs.id === c.id) { const lv = String(attrs.leaves).split(",").map((x) => Buffer.from(x, "hex")); if (check(lv)) found = lv; }
+        }
+      } catch {}
+    }
+    if (found) leavesOf.set(c.id, found);
+    return found;
+  }
+
+  // the honest run of a claim's inputs: the league's stored matches and the start state the realm computed
+  async function honest(c) {
+    if (honestOf.has(c.id)) return honestOf.get(c.id);
+    const L = C.league(await cells(c.world));
+    let r;
+    if (c.kind === "replay") r = C.claim(C.fresh(C.LEGENDS + 1), C.matrix(L, c.members), 0, c.steps, c.every);
+    else {
+      const start = C.decode(Buffer.from(await qs(REALM, `StartHex(${c.id})`), "hex"));
+      r = C.claim(start, C.matrix(L, c.members), c.base, c.steps, c.every);
+    }
+    honestOf.set(c.id, r);
+    return r;
+  }
+
+  // ---- transactions (treasury key)
+  async function tx(func, args, { send = 0, max = POST_GAS } = {}) {
+    const key = await h.getTreasury();
+    return h.locked(key.name, () => h.call(key, func, args, { pkg: REALM, max, send, deposit: 2_000_000 })); // a ceiling: the chain charges what is stored
+  }
+  async function challenge(c, interval, honestRun, claimed, why) {
+    const args = [String(c.id), String(interval), C.hex(honestRun.states[interval]), C.csv(C.proof(claimed, interval)), C.hex(claimed[interval + 1]), C.csv(C.proof(claimed, interval + 1))];
+    const r = await tx("Check", args, { max: CHECK_GAS });
+    note({ what: why, id: c.id, topic: c.topic, interval, height: r.height, gasUsed: r.gasUsed, hash: r.hash, result: r.result });
+    return r;
+  }
+
+  // ---- the watcher
+  async function watchOne(c) {
+    if (c.status !== "open" || verdict.has(c.id)) return;
+    const claimed = await leaves(c);
+    if (!claimed) return; // the indexer has not seen the post yet: next round
+    let hr;
+    try { hr = await honest(c); } catch (e) { note({ what: "watcher", id: c.id, error: "could not recompute: " + String(e.message || e).slice(0, 200) }); return; }
+    const bad = C.firstWrong(hr.leaves, claimed);
+    if (bad === -1) { verdict.set(c.id, { result: "right", at: new Date().toISOString() }); return; }
+    verdict.set(c.id, { result: "wrong", interval: bad, at: new Date().toISOString() });
+    note({ what: "watcher found a wrong claim", id: c.id, topic: c.topic, interval: bad });
+    try { await challenge(c, bad, hr, claimed, "watcher"); }
+    catch (e) { verdict.delete(c.id); note({ what: "watcher", id: c.id, interval: bad, error: String(e.message || e).slice(0, 300) }); }
+  }
+  async function watch() { for (const c of st.claims) await watchOne(c); }
+
+  // ---- the releaser
+  async function release() {
+    const c = st.claims[st.released];
+    if (!c || st.height < c.until) return;
+    const r = await tx("Release", ["50"], { max: RELEASE_GAS });
+    note({ what: "release", id: c.id, height: r.height, gasUsed: r.gasUsed, hash: r.hash, result: r.result });
+  }
+
+  // ---- the poster: what the chain should have and has not. It builds a population run only on a parent
+  // the watcher has recomputed and found right, so a wrong claim (anyone's) is never extended by this server.
+  function missingReplays(world, L) {
+    const out = [];
+    for (let l = C.LEGENDS; l < L.done; l++) {
+      if (L.benched(l)) continue;
+      const last = [...st.claims].reverse().find((c) => c.topic === world + "/replay/" + l);
+      if (!live(last)) out.push(l);
+    }
+    return out;
+  }
+  function popTip(world) {
+    const latest = [];
+    for (const c of st.claims) if (c.world === world && c.kind === "population") latest[c.seq] = c;
+    let s = 0;
+    while (s < latest.length && live(latest[s])) s++;
+    return { seq: s, parent: s > 0 ? latest[s - 1] : null };
+  }
+  async function afford() {
+    if ((await h.balance((await h.getTreasury()).addr)) < RESERVE + BOND) throw new Error("the treasury is below its reserve for claims");
+  }
+  async function send(world, kind, run, label, entry) {
+    const t0 = Date.now();
+    const r = kind === "replay"
+      ? await tx("PostReplay", [world, entry, C.hex(run.final), C.csv(run.leaves), ""], { send: BOND })
+      : await tx("PostPopulation", [world, C.hex(run.final), C.csv(run.leaves), ""], { send: BOND });
+    note({ what: "post", world, kind, ...label, height: r.height, gasUsed: r.gasUsed, hash: r.hash, ms: Date.now() - t0 });
+    await refresh();
+    const mine = [...st.claims].reverse().find((c) => c.world === world && c.kind === kind && c.posted === r.height && c.final === C.hex(run.final));
+    if (mine) leavesOf.set(mine.id, run.leaves); // the leaves this server just posted (the indexer may lag)
+    return r;
+  }
+  // post: every claim world still lacks, in order (sequential transactions from one key)
+  let posting = Promise.resolve();
+  function post(world) { const p = posting.catch(() => {}).then(() => postNow(world)); posting = p; return p; }
+  async function postNow(world) {
+    const L = C.league(await cells(world));
+    let n = 0;
+    for (const l of missingReplays(world, L)) {
+      await afford();
+      await send(world, "replay", C.replay(L, l), { league: l }, L.members[l].id); n++;
+    }
+    for (let guard = 0; guard < 60; guard++) {
+      const { seq, parent } = popTip(world);
+      if (parent) await watchOne(parent);
+      if (parent && verdict.get(parent.id)?.result !== "right") break; // not recomputed yet, or wrong: next round
+      const par = parent && { seq: parent.seq, members: parent.members, next: parent.seq === 0 ? C.LEGENDS : parent.league + 1, base: parent.base, steps: parent.steps, final: Buffer.from(parent.final, "hex") };
+      const run = C.population(L, par);
+      if (!run) break;
+      await afford();
+      await send(world, "population", run, { seq, league: run.l });
+      n++;
+    }
+    return n;
+  }
+
+  let busy = null;
+  async function tick() {
+    if (busy) return busy;
+    busy = (async () => {
+      try {
+        await refresh();
+        if (!h.hasTreasury()) return;
+        if (WATCHING) await watch();
+        await release().catch((e) => note({ what: "release", error: String(e.message || e).slice(0, 300) }));
+        if (POSTING) for (const w of ["clean", "noisy"]) await post(w).catch((e) => note({ what: "post", world: w, error: String(e.message || e).slice(0, 300) }));
+        st.error = null;
+      } catch (e) { st.error = String(e.message || e).slice(0, 300); }
+    })().finally(() => { busy = null; });
+    return busy;
+  }
+  if (process.env.CLAIMS !== "off") { setTimeout(tick, 15_000); setInterval(tick, 30_000); }
+
+  // ---- a replay from its claim, in ecology/v2's JSON shape, for entries whose replay is a claim only
+  const replayMemo = new Map();
+  async function replayJSON(world, id) {
+    if (!st.claims.length) await refresh();
+    const cj = await cells(world), L = C.league(cj), l = cj.members.findIndex((m) => m.id === id);
+    if (l < C.LEGENDS) return null;
+    const c = [...st.claims].reverse().find((x) => x.topic === world + "/replay/" + l && live(x));
+    if (!c) return null;
+    if (replayMemo.has(c.id)) { const r = { ...replayMemo.get(c.id) }; r.claim = { ...r.claim, status: c.status }; return r; }
+    const legends = cj.members.slice(0, C.LEGENDS).map((m) => ({ id: m.id, name: m.name || m.id }));
+    const cell = (i, j) => L.cell(i, j);
+    const t = { id, name: c.name, opp: [...Array(C.LEGENDS).keys()], mine: [], theirs: [], moves: [], self: cell(l, l)[0], selfMoves: cell(l, l)[1] };
+    for (let j = 0; j < C.LEGENDS; j++) { t.mine.push(cell(l, j)[0]); t.theirs.push(cell(j, l)[0]); t.moves.push(cell(l, j)[1]); }
+    const r = JSON.parse(trialJSON(t, legendPayFromCells(cj), legends));
+    delete r.forecast; delete r.note;
+    const fin = C.decode(Buffer.from(c.final, "hex"));
+    const same = r.programs.every((p, k) => Number(C.fixed(fin.sh[k], 9)) === Number(p.share));
+    Object.assign(r, { league: l, finished: c.posted, claim: { id: c.id, status: c.status, posted: c.posted, until: c.until, realm: REALM, matchesClaim: same },
+      source: "the claim's final state is on chain (" + REALM + ", claim " + c.id + "); the 10-generation history rows are this server's run of the same arithmetic (tools/replay.mjs), which reaches the same final state" });
+    r.headline = runHeadline(r);
+    replayMemo.set(c.id, r);
+    return r;
+  }
+
+  // ---- "Check it yourself"
+  const day = { d: "", n: 0, ip: new Map() };
+  async function checkYourself(req, body) {
+    const ip = h.clientIp(req), d = new Date().toISOString().slice(0, 10);
+    if (day.d !== d) Object.assign(day, { d, n: 0, ip: new Map() });
+    if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key; call Check on " + REALM + " with gnokey"), { code: 503 });
+    if (day.n >= CHECKS_PER_DAY) throw Object.assign(new Error(`today's ${CHECKS_PER_DAY} checks are used up (testnet GNOT is limited); call Check on ${REALM} with gnokey`), { code: 429 });
+    if ((day.ip.get(ip) || 0) >= CHECKS_PER_IP) throw Object.assign(new Error(`you have run ${CHECKS_PER_IP} checks today (UTC); call Check on ${REALM} with gnokey for more`), { code: 429 });
+    const id = +body.id, interval = +body.interval;
+    if (!st.claims.length || id >= st.claims.length) await refresh();
+    const c = st.claims[id];
+    if (!Number.isInteger(id) || !c) throw Object.assign(new Error("no claim " + body.id), { code: 400 });
+    if (!Number.isInteger(interval) || interval < 0 || interval + 1 >= c.points) throw Object.assign(new Error(`claim ${id} has intervals 0 to ${c.points - 2}`), { code: 400 });
+    const claimed = await leaves(c);
+    if (!claimed) throw Object.assign(new Error("the claim's checkpoints are not readable yet (the indexer is behind); try again in a minute"), { code: 503 });
+    const hr = await honest(c);
+    if (!hr.leaves[interval].equals(claimed[interval])) {
+      const w = C.firstWrong(hr.leaves, claimed);
+      throw Object.assign(new Error(`the claim's checkpoint ${interval} is not what the arithmetic gives (its first wrong interval is ${w}), so no true state matches it; pick an interval up to ${w}`), { code: 400 });
+    }
+    day.n++; day.ip.set(ip, (day.ip.get(ip) || 0) + 1);
+    const r = await challenge(c, interval, hr, claimed, "check-yourself");
+    refresh().catch(() => {});
+    return { id, interval, result: r.result, height: r.height, gasUsed: r.gasUsed, hash: r.hash, generations: [c.base + C.at(interval, c.steps, c.every), c.base + C.at(interval + 1, c.steps, c.every)], realm: REALM };
+  }
+
+  const view = (c) => ({ id: c.id, topic: c.topic, world: c.world, kind: c.kind, entry: c.entry, name: c.name, league: c.league, seq: c.seq, status: c.status, note: c.note,
+    poster: c.poster, bond: c.bond, posted: c.posted, until: c.until, steps: c.steps, every: c.every, points: c.points, base: c.base, parent: c.parent, root: c.root,
+    struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
+    members: c.members.length, watcher: verdict.get(c.id) || null });
+  return {
+    tick, post, replayJSON, refresh, state: st,
+    _probe: async (c) => { const lv = await leaves(c), hr = await honest(c); return { leaves: lv && lv.length, firstWrong: lv ? C.firstWrong(hr.leaves, lv) : null }; },
+    handlers: {
+      "GET /api/eco/claims": async () => {
+        if (!st.claims.length || Date.now() - st.at > 15_000) await (busy || refresh()).catch(() => {});
+        return { realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), hashchain: HASHCHAIN, height: st.height, window: st.window, minBond: BOND, released: st.released,
+          claims: st.claims.map(view), log: log.slice(-60), error: st.error, checksLeftToday: Math.max(0, CHECKS_PER_DAY - (day.d === new Date().toISOString().slice(0, 10) ? day.n : 0)) };
+      },
+      "POST /api/eco/claims/check": async (req) => checkYourself(req, await h.body(req)),
+    },
+  };
+}

@@ -772,6 +772,7 @@ async function renderProgram(id) {
     genLabel: (g) => "Generation " + fmt(g) + (p.startGen ? " (" + after(g) + " after entry)" : "") });
   draw(); REDRAW.prog = draw;
   $("prog-cap").innerHTML = (MOCK ? "<b>Sample data</b>, not the chain. " : "On chain: read from the ecology realm (<code>ProgJSON</code>). ") + "Its share of the whole population since it entered, one point every " + fmt(STATE?.every || 10) + " generations" + (end - p.startGen > 60 ? "; square-root time, so the first generations get more width" : "") + ".";
+  if (!p.legend && p.extinctGen < 0) $("prog-cap").innerHTML += flatNote(p, pts);
   const row = (k, val, sub) => "<dt>" + k + "</dt><dd>" + val + (sub ? "<small>" + sub + "</small>" : "") + "</dd>";
   $("prog-facts").innerHTML =
     row("Entered", "generation " + fmt(p.startGen), p.enteredHeight ? "the league joined it at block " + fmt(p.enteredHeight) : "") +
@@ -786,6 +787,15 @@ async function renderProgram(id) {
   $("prog-league").innerHTML = s ? 'In <a href="#league">the league</a>: <b>' + ord(s.place) + " of " + lg.standings.length + "</b>, " + (s.score / s.moves).toFixed(3) + " points per move (" + fmt(s.score) + " points in " + fmt(s.moves) + " moves, " + s.games + " matches)." : "";
 }
 const REDRAW = {};
+// an entry whose share never moves between entries: say why, when the payoffs show it (every program alive, this
+// one included, scores 3 points a move against every other: the payoff of mutual cooperation)
+function flatNote(p, pts) {
+  const vs = pts.map((x) => x[1]), lo = Math.min(...vs), hi = Math.max(...vs);
+  if (!(hi - lo < 0.0006) || !MATRIX || !STATE) return "";
+  const three = 3 * MATRIX.payOne, alive = STATE.programs.filter((q) => q.extinctGen < 0).map((q) => MATRIX.ids.indexOf(q.id)).filter((i) => i >= 0);
+  if (!alive.every((a) => alive.every((b) => MATRIX.pay[a][b] === three))) return "";
+  return " <b>Why the line is flat:</b> every program still alive and this one cooperate with each other on every move (3 points a move each way), and a population of mutual cooperators is stationary: equal payoffs leave every share where it is. Its share steps down only when a later entry joins with 1%.";
+}
 function go(id) {
   history.pushState(null, "", link(id));
   Q = new URLSearchParams(location.search);
@@ -1055,6 +1065,65 @@ async function loadReplays() {
   $("replays-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: ecology/v2's <code>BoardJSON</code>. ") + fmt(b.entries.length) + " replay" + (b.entries.length === 1 ? "" : "s") + " finished" + (b.left ? ", " + fmt(b.left) + " generations queued" : "") + ". Each is " + fmt(b.gens) + " generations in " + (st.gensPerPlay >= b.gens ? "one transaction" : Math.ceil(b.gens / (st.gensPerPlay || 1)) + " transactions") + (b.page ? '. <a href="' + esc(b.page) + '">The same board on gnoweb</a>, drawn by the realm.' : ".");
 }
 
+
+// ---------- claims (checked/ecology): each run is a claim the chain checks on challenge ----------
+let CLAIMS = null;
+function claimStatus(c, height) {
+  const blk = (n) => "block " + fmt(n);
+  if (c.status === "struck") return '<span class="st struck">struck</span> at ' + blk(c.struckAt) + ", interval " + c.interval + " (generations " + fmt(c.base + c.interval * c.every) + " to " + fmt(c.base + Math.min((c.interval + 1) * c.every, c.steps)) + "), " + (c.struckAt - c.posted) + " blocks after it was posted";
+  if (c.status === "void") return '<span class="st void">void</span>: built on claim ' + c.voidBy + ", which was struck";
+  const ch = c.checks ? ", challenged " + c.checks + " time" + (c.checks > 1 ? "s" : "") + " and held" : "";
+  if (c.status === "open") return '<span class="st">in its window</span> until ' + blk(c.until) + " (" + fmt(Math.max(0, c.until - height)) + " blocks left)" + ch;
+  return '<span class="st">final</span> since ' + blk(c.until) + ch + (c.released ? ", bond returned" : "");
+}
+function claimWhat(c) {
+  const w = c.world === "noisy" ? "noisy world" : "clean world";
+  if (c.kind === "replay") return "Replay of 1980 with " + (c.entry ? '<a href="' + esc(link(c.entry)) + '" data-p="' + esc(c.entry) + '">' + esc(c.name) + "</a>" : esc(c.name)) + " (" + w + ")";
+  return "Shared population, run " + c.seq + " (" + w + "): generations " + fmt(c.base) + " to " + fmt(c.base + c.steps) + (c.league >= 0 ? ", " + esc(c.name) + " joins" : ", the founding run");
+}
+async function loadClaims() {
+  if (MOCK) { $("claims").hidden = true; return; }
+  let r;
+  try { r = await api("/api/eco/claims"); } catch (e) { $("claims-cap").textContent = "Could not read the claims: " + e.message; return; }
+  CLAIMS = r;
+  const cs = r.claims.slice().reverse(), n = (s) => r.claims.filter((c) => c.status === s).length;
+  let t = '<caption class="sr">Claims, newest first</caption><thead><tr><th class="n">#</th><th>Claim</th><th class="n hide-s">Posted</th><th>Status</th></tr></thead><tbody>';
+  for (const c of cs.slice(0, 80)) {
+    const test = /^TEST/.test(c.note || "");
+    t += '<tr class="' + (test ? "test" : "") + '"><td class="n">' + c.id + "</td><td>" + claimWhat(c) + (test ? '<span class="tag">' + esc(c.note) + "</span>" : "") +
+      '<span class="who">' + fmt(c.steps) + " generations, " + (c.points - 1) + " intervals of " + c.every + ", bond " + fmt(c.bond / 1e6, 0) + " GNOT</span></td>" +
+      '<td class="n hide-s">' + fmt(c.posted) + "</td><td>" + claimStatus(c, r.height) + "</td></tr>";
+  }
+  $("claims-table").innerHTML = t + "</tbody>";
+  const struck = r.claims.filter((c) => c.status === "struck");
+  const first = struck[0];
+  $("claims-lede").innerHTML = fmt(r.claims.length) + " claims: " + n("open") + " in their window, " + n("final") + " final, " + struck.length + " struck, " + n("void") + " void." +
+    (first ? " <b>Claim " + first.id + (/^TEST/.test(first.note) ? ", a deliberately wrong test claim the builder posted," : "") + " was struck " + (first.struckAt - first.posted) + " blocks after it was posted</b> (posted at block " + fmt(first.posted) + ", struck at block " + fmt(first.struckAt) + " by our watcher's challenge of interval " + first.interval + ")." : "");
+  const g = (k, w) => { const xs = r.log.filter((x) => x.what === k && x.gasUsed && (!w || x.kind === w)).map((x) => x.gasUsed); return xs.length ? fmt(Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 1e6)) + "M" : ""; };
+  const gp = g("post", "replay"), gq = g("post", "population");
+  $("claims-cap").innerHTML = "On chain: <code>ClaimsJSON</code> of " + esc(r.realm.replace(/^gno\.land\//, "")) + " at block " + fmt(r.height) + ". " +
+    (gp || gq ? "Gas per post in this server's recent log: " + [gp && gp + " for a replay", gq && gq + " for a population run"].filter(Boolean).join(", ") + ". " : "") +
+    '<a href="' + esc(r.page) + '">The claims on gnoweb</a>, drawn by the realm. ' + (r.checksLeftToday != null ? fmt(r.checksLeftToday) + " server-paid checks left today." : "");
+  const last = r.claims.at(-1);
+  if (last && !$("cy-id").value) { $("cy-id").value = String(last.id); $("cy-int").placeholder = "Interval (0 to " + (last.points - 2) + ")"; }
+}
+$("cy-id").addEventListener("input", () => { const c = CLAIMS?.claims[+$("cy-id").value]; if (c) $("cy-int").placeholder = "Interval (0 to " + (c.points - 2) + ")"; });
+$("cy-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const id = +$("cy-id").value, interval = +$("cy-int").value, c = CLAIMS?.claims[id];
+  if (!c) return say("cy-out", "There is no claim " + esc($("cy-id").value) + ".", "bad");
+  if (!Number.isInteger(interval) || interval < 0 || interval > c.points - 2) return say("cy-out", "Claim " + id + " has intervals 0 to " + (c.points - 2) + ".", "bad");
+  $("cy-go").disabled = true;
+  say("cy-out", "Sending the challenge: the chain re-runs generations " + fmt(c.base + interval * c.every) + " to " + fmt(c.base + Math.min((interval + 1) * c.every, c.steps)) + " of claim " + id + "…");
+  try {
+    const r = await api("/api/eco/claims/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, interval }) });
+    const words = { agreed: "<b>It holds.</b> The chain re-ran the interval from the proved checkpoint and reached the claimed next checkpoint.", struck: "<b>Struck.</b> The chain's result differs from the claimed checkpoint: the claim is struck and its bond paid to the challenger.", late: "<b>Wrong, already settled.</b> The interval is wrong, but the claim was already struck or its window had passed, so the challenge is only counted." };
+    say("cy-out", (words[r.result] || esc(r.result)) + " Generations " + fmt(r.generations[0]) + " to " + fmt(r.generations[1]) + ", block " + fmt(r.height) + ", " + fmt(r.gasUsed) + " gas. " + txLink(r.hash));
+    loadClaims();
+  } catch (e) { say("cy-out", esc(e.message), "bad"); }
+  finally { $("cy-go").disabled = false; }
+});
+
 // ---------- class rooms: one link per class; the ranking comes from the replays on chain ----------
 const ROOM = () => { const r = Q.get("room") || ""; return /^[a-z0-9-]{1,80}$/.test(r) ? r : ""; };
 const roomLink = (id) => location.origin + location.pathname + "?room=" + encodeURIComponent(id) + "#rooms";
@@ -1192,7 +1261,7 @@ async function followJob(job, path, expect, labels) {
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
       if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
-      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadRooms(); loadNoisy(); loadNoisyPop();
+      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop();
       if (path) go(path);
       return j;
     }

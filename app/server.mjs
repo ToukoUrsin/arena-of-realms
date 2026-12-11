@@ -11,17 +11,23 @@ import { wrap, slugify, normalizeBody, paramMismatch, WrapError } from "../tools
 import { writeStrategy, writerReady } from "./writer.mjs";
 import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
+import { claimsApi } from "./claims.mjs";
 
 const PORT = +process.env.PORT || 8080;
 // Entries made by us are labelled in every /api/eco answer (ours: true): the ones under the admin address, and the
 // builder's test entries made from guest keys (ref/builder-tests.json), which the chain counts as visitors'.
 const BUILDER_TESTS = new Set((() => { try { return JSON.parse(fs.readFileSync(new URL("../ref/builder-tests.json", import.meta.url), "utf8")).ids; } catch { return []; } })());
 const OUR_NS = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/";
+// two builder test entries were both named "Builder load test B" on chain; the page shows each with its realm's suffix
+const SAME_NAME = new Map([["gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df", "Builder load test B (27df)"],
+  ["gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71", "Builder load test B (7c71)"]]);
 function markOurs(x, d = 0) {
   if (!x || typeof x !== "object" || d > 6) return x;
   if (Array.isArray(x)) { for (const y of x) if (y && typeof y === "object") markOurs(y, d + 1); return x; }
-  const id = typeof x.id === "string" ? x.id : typeof x.path === "string" ? x.path : null;
+  const id = typeof x.id === "string" ? x.id : typeof x.path === "string" ? x.path : typeof x.entry === "string" ? x.entry : null;
   if (id && (BUILDER_TESTS.has(id) || (id.startsWith(OUR_NS) && !x.legend))) x.ours = true;
+  if (id && SAME_NAME.has(id) && x.name === "Builder load test B") x.name = SAME_NAME.get(id);
+  if (Array.isArray(x.ids) && Array.isArray(x.names)) x.ids.forEach((k, i) => { if (SAME_NAME.has(k) && x.names[i] === "Builder load test B") x.names[i] = SAME_NAME.get(k); });
   for (const k in x) if (x[k] && typeof x[k] === "object") markOurs(x[k], d + 1);
   return x;
 }
@@ -278,9 +284,10 @@ async function onRpc(build, input, home, simulateOnly = false) {
   throw last;
 }
 // simulate first to learn the gas, then send with 20% headroom (the fee is charged on gas wanted)
-async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0 } = {}) {
+async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0, send = 0 } = {}) {
   const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
   if (deposit) base.push("-max-deposit", deposit + "ugnot");
+  if (send) base.push("-send", send + "ugnot");
   for (const x of args) base.push("-args", x);
   const tail = (u) => ["-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name];
   const sim = parseTx(await onRpc((u) => [...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail(u)], PW + "\n", homeOf(key.name), true));
@@ -823,8 +830,11 @@ const handlers = {
     return { job: job.id, path: w.path, address: key.addr };
   },
 };
-// ---------- the ecology (app/eco.mjs): /api/eco/* ----------
-Object.assign(handlers, ecoApi({ abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, simulate, addpkg, isLive, fund, sweep, guest, balance, body,
+// ---------- the ecology (app/eco.mjs): /api/eco/*; its claims (app/claims.mjs): /api/eco/claims* ----------
+const claims = claimsApi({ abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, locked, call, balance, body, clientIp,
+  hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) });
+Object.assign(handlers, claims.handlers);
+Object.assign(handlers, ecoApi({ claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, simulate, addpkg, isLive, fund, sweep, guest, balance, body,
   cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));
 http.createServer(async (req, res) => {

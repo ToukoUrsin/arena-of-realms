@@ -159,6 +159,10 @@ func TestLeafAndNodeKnown(t *testing.T) {
 	if equal(Leaf(0, []byte("x")), Leaf(1, []byte("x"))) {
 		t.Fatal("a leaf does not depend on its index")
 	}
+	// every byte of the index counts (all 8 bytes of the big-endian index differ here)
+	if got := hex.EncodeToString(Leaf(0x0102030405060708, []byte("abc"))); got != "0d6ad0cc26eda4496d7ae5eb210ed8a20bdeb117c552f8c07bfd99eb4a67f5af" {
+		t.Fatalf("Leaf(0x0102030405060708, abc) = %s", got)
+	}
 }
 
 func TestPointsAt(t *testing.T) {

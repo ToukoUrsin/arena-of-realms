@@ -280,18 +280,53 @@ export function ecoApi(h) {
     }
     return W.qR("StateJSON()");
   }
+  // entries whose replay is a claim only (they finished their league after round 5, when ecology/v2 stopped
+  // being played) join the board in ecology/v2's order: end share, then the later extinction, then league order
+  async function withClaims(b, world) {
+    const have = new Set(b.entries.map((e) => e.id)), extra = [];
+    for (const c of h.claims.state.claims) {
+      if (c.world !== world || c.kind !== "replay" || c.status === "struck" || c.status === "void" || have.has(c.entry)) continue;
+      have.add(c.entry);
+      const r = await h.claims.replayJSON(world, c.entry).catch(() => null);
+      if (r) { const { programs, rows, ...e } = r; extra.push(e); }
+    }
+    if (!extra.length) return b;
+    const all = [...b.entries, ...extra], sh = (e) => Number(e.share);
+    all.sort((x, y) => sh(y) - sh(x) || ((x.extinctGen < 0) !== (y.extinctGen < 0) ? (x.extinctGen < 0 ? -1 : 1) : y.extinctGen - x.extinctGen) || x.league - y.league);
+    all.forEach((e, i) => (e.place = i + 1));
+    b.entries = all; b.fromClaims = extra.length;
+    return b;
+  }
   // one entry's replay from the chain, with its headline (the realm's own sentence) and why
   async function replayOf(id, W = CW) {
     let r;
     try { r = await W.qR("ReplayJSON(" + JSON.stringify(id) + ")"); }
-    catch (e) { if (/no run for/.test(String(e.message))) throw notFound("no replay for " + id + " yet: it runs once the program has played all its league matches (see /api/eco/" + (W.noisy ? "noisy/" : "") + "where?path=" + id + ")"); throw e; }
+    catch (e) {
+      if (!/no run for/.test(String(e.message))) throw e;
+      r = await h.claims.replayJSON(W.noisy ? "noisy" : "clean", id).catch(() => null);
+      if (!r) throw notFound("no replay for " + id + " yet: it runs once the program has played all its league matches (see /api/eco/" + (W.noisy ? "noisy/" : "") + "where?path=" + id + ")");
+    }
     r.headline = runHeadline(r);
-    r.page = h.gnoweb + "/r/" + W.R2.replace(/^gno\.land\/r\//, "") + ":entry/" + id;
+    r.page = r.claim ? h.gnoweb + "/r/" + r.claim.realm.replace(/^gno\.land\/r\//, "") : h.gnoweb + "/r/" + W.R2.replace(/^gno\.land\/r\//, "") + ":entry/" + id;
     if (r.done) {
       const cells = await cached(W.tag + "eco-cells", 30_000, () => W.qL("CellsJSON()")).catch(() => null);
       if (cells && cells.members[r.league] && cells.members[r.league].id === id) { r.why = why(memberPay(cells, r.league), r); r.why.from = "the league's stored matches (CellsJSON)"; }
     }
     return r;
+  }
+  // the entry's replay and the next shared-population run, posted as claims (app/claims.mjs)
+  async function postClaims(job, W) {
+    const world = W.noisy ? "noisy" : "clean";
+    const steps = [[W.key("replay"), W.label("Your replay of 1980 (the 15 programs of 1980 and yours, 1,000 generations), posted as a claim the chain checks on challenge")],
+      [W.key("ecology"), W.label("The shared population's next 1,000 generations with your entry, posted as a claim the chain checks on challenge")]];
+    if (job) for (const [k, label] of steps) h.step(job, k, { label });
+    const before = h.claims.state.len;
+    await h.claims.tick();
+    const mine = h.claims.state.claims.slice(before).filter((c) => c.world === world);
+    if (job) for (const [k] of steps) {
+      const c = mine.find((x) => (k === W.key("replay") ? x.kind === "replay" : x.kind === "population"));
+      h.step(job, k, c ? { status: "ok", claim: c.id, posted: c.posted, until: c.until } : { status: "ok" });
+    }
   }
   function playAll(job) {
     if (playState.busy) return playState.busy.then(() => (job ? playAll(job) : null));
@@ -301,10 +336,10 @@ export function ecoApi(h) {
       if (left < 1_500_000) throw Object.assign(new Error("today's testnet GNOT for playing the ecology is used up; anyone can call the league's and the ecology's Play with gnokey (see the README)"), { code: 429 });
       await playLeague(job, treasury);
       if (job) { const s = job.steps.find((x) => x.key === "play"); if (s && s.status === "running") h.step(job, "play", { status: "ok" }); }
-      const rs = await playReplay(job, treasury).catch((e) => { if (notDeployed(e) !== e) return null; throw e; });
-      if (job) { const s = job.steps.find((x) => x.key === "replay"); if (s && s.status === "running") h.step(job, "replay", { status: "ok", runs: rs && rs.runs }); }
-      const st = await playEcology(job, treasury);
-      if (job) { const s = job.steps.find((x) => x.key === "ecology"); if (s && s.status === "running") h.step(job, "ecology", { status: "ok", gen: st.gen }); }
+      // since round 5 the replays and the shared population are claims the chain checks on challenge
+      // (checked/ecology, app/claims.mjs); ecology/v2 and ecology/v1 keep their history and are not played
+      await postClaims(job, CW);
+      const st = await CW.qE("StateJSON()");
       // the clean world's result is on chain now: the page shows it while the noisy world plays
       if (job && job.onClean) await job.onClean().catch(() => {});
       // the noisy world: the same three steps on noisy/league, noisy/replay and noisy/ecology
@@ -312,10 +347,7 @@ export function ecoApi(h) {
         try {
           await playLeague(job, treasury, null, NW);
           for (const k of ["play", "replay", "ecology"]) if (job) { const s = job.steps.find((x) => x.key === NW.key(k)); if (s && s.status === "running") h.step(job, NW.key(k), { status: "ok" }); }
-          const nrs = await playReplay(job, treasury, NW);
-          if (job) { const s = job.steps.find((x) => x.key === NW.key("replay")); if (s && s.status === "running") h.step(job, NW.key("replay"), { status: "ok", runs: nrs && nrs.runs }); }
-          const nst = await playEcology(job, treasury, NW);
-          if (job) { const s = job.steps.find((x) => x.key === NW.key("ecology")); if (s && s.status === "running") h.step(job, NW.key("ecology"), { status: "ok", gen: nst.gen }); }
+          await postClaims(job, NW);
         } catch (e) { if (notDeployed(e) === e) throw e; }
       }
       playState.error = null;
@@ -327,10 +359,9 @@ export function ecoApi(h) {
     if (!h.hasTreasury() || process.env.ECO_TICK === "off" || playState.busy) return;
     try {
       const pendingIn = async (W) => {
-        const [left, st, rs] = await Promise.all([num(W.L, "Left()"), W.qE("StateJSON()"), W.qR("StateJSON()").catch(() => null)]);
+        const left = await num(W.L, "Left()");
         const stuck = await W.qL("StuckJSON()");
-        const replays = rs && rs.leagueDone >= 15 && (rs.left > 0 || rs.queued < rs.leagueDone);
-        return left > 0 || st.left > 0 || st.leagueDone > st.programs.length || stuck || replays;
+        return left > 0 || stuck; // the replays and the shared population are claims now (app/claims.mjs posts them)
       };
       if ((await pendingIn(CW)) || (NW.on && (await pendingIn(NW).catch(() => false)))) await playAll(null);
     } catch {}
@@ -694,6 +725,7 @@ export function ecoApi(h) {
     "eco-replays": [5000, async () => {
       const [b, st] = await Promise.all([qR("BoardJSON()"), qR("StateJSON()")]);
       for (const e of b.entries) e.headline = runHeadline(e);
+      await withClaims(b, "clean");
       return { ...b, state: st, ecology2: ECO2, page: h.gnoweb + "/r/" + ECO2.replace(/^gno\.land\/r\//, "") };
     }],
     ...(NW.on ? {
@@ -703,6 +735,7 @@ export function ecoApi(h) {
       "n-eco-replays": [5000, async () => {
         const [b, st] = await Promise.all([NW.qR("BoardJSON()"), NW.qR("StateJSON()")]);
         for (const e of b.entries) { e.headline = runHeadline(e); if (UNENTRY.has(e.id)) e.cleanId = UNENTRY.get(e.id); }
+        await withClaims(b, "noisy");
         return { ...b, state: st, replay: NREPLAY, page: h.gnoweb + "/r/" + NREPLAY.replace(/^gno\.land\/r\//, "") };
       }],
     } : {}),
