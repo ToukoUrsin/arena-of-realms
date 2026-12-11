@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T19:38:16.753Z",
+ "at": "2026-12-11T21:49:58.433Z",
  "gno": "v1.8.1",
  "mutation": [
   {
@@ -31,6 +31,26 @@
    "survived": 5,
    "equivalent": 5,
    "score": 0.939
+  },
+  {
+   "name": "p/claimcheck's claims (every function)",
+   "file": "p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck/claimcheck.gno",
+   "killed": 234,
+   "viable": 235,
+   "notViable": 39,
+   "survived": 1,
+   "equivalent": 1,
+   "score": 0.9957
+  },
+  {
+   "name": "p/claimcheck's Merkle tree (every function)",
+   "file": "p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck/merkle.gno",
+   "killed": 119,
+   "viable": 129,
+   "notViable": 1,
+   "survived": 10,
+   "equivalent": 10,
+   "score": 0.9225
   }
  ],
  "properties": "Property tests of p/replicator, each on 30 random populations of 2 to 30 programs (random shares and payoffs from a fixed SplitMix64 stream): through 150 generations, Admit and Drop the shares add up to exactly One (2^40 units) and none is above One (a negative share would wrap above it); over 300 generations a program that has died out never comes back; shuffling the programs' order shuffles the result to the unit (a case stops early if two programs tie for the largest share, which gets the rounding remainder; at most 7 of 30 may); Step equals the rule computed apart with schoolbook 128-bit arithmetic. Fixed and Percent match 378 vectors computed apart with JavaScript BigInt, and every guard panics with its own message at its edge.",

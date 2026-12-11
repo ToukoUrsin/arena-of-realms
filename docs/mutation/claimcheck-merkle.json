@@ -1,0 +1,2049 @@
+{
+ "summary": {
+  "file": "p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck/merkle.gno",
+  "funcs": [],
+  "pkg": "./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+  "gno": "v1.8.1",
+  "generated": 130,
+  "notViable": 1,
+  "viable": 129,
+  "killed": 119,
+  "timeouts": 11,
+  "survived": 10,
+  "score": 0.9225,
+  "testSeconds": 24.1,
+  "wallSeconds": 700,
+  "at": "2026-12-11T21:40:48.570Z"
+ },
+ "mutants": [
+  {
+   "id": 1,
+   "line": 9,
+   "func": "Leaf",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2271,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if c <= 0 {"
+  },
+  {
+   "id": 2,
+   "line": 9,
+   "func": "Leaf",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2257,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if c < 1 {"
+  },
+  {
+   "id": 3,
+   "line": 9,
+   "func": "Leaf",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2398,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if !(c < 0) {"
+  },
+  {
+   "id": 4,
+   "line": 10,
+   "func": "Leaf",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: negative checkpoint\")",
+   "to": "(deleted)",
+   "ms": 26024,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 5,
+   "line": 13,
+   "func": "Leaf",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 25915,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "b := make([]byte, 1, 41)"
+  },
+  {
+   "id": 6,
+   "line": 13,
+   "func": "Leaf",
+   "kind": "constant",
+   "from": "41",
+   "to": "42",
+   "ms": 25879,
+   "status": "survived",
+   "note": "",
+   "mutated": "b := make([]byte, 0, 42)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 7,
+   "line": 14,
+   "func": "Leaf",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 26051,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "b = append(b, 1)"
+  },
+  {
+   "id": 8,
+   "line": 14,
+   "func": "Leaf",
+   "kind": "statement",
+   "from": "b = append(b, 0)",
+   "to": "(deleted)",
+   "ms": 25871,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 9,
+   "line": 15,
+   "func": "Leaf",
+   "kind": "constant",
+   "from": "56",
+   "to": "57",
+   "ms": 25580,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "for s := 57; s >= 0; s -= 8 {"
+  },
+  {
+   "id": 10,
+   "line": 15,
+   "func": "Leaf",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25878,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "for s := 56; s > 0; s -= 8 {"
+  },
+  {
+   "id": 11,
+   "line": 15,
+   "func": "Leaf",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 25725,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "for s := 56; s >= 1; s -= 8 {"
+  },
+  {
+   "id": 12,
+   "line": 15,
+   "func": "Leaf",
+   "kind": "assignment",
+   "from": "-=",
+   "to": "+=",
+   "ms": 150064,
+   "status": "killed (timeout)",
+   "mutated": "for s := 56; s >= 0; s += 8 {"
+  },
+  {
+   "id": 13,
+   "line": 15,
+   "func": "Leaf",
+   "kind": "constant",
+   "from": "8",
+   "to": "9",
+   "ms": 28675,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "for s := 56; s >= 0; s -= 9 {"
+  },
+  {
+   "id": 14,
+   "line": 16,
+   "func": "Leaf",
+   "kind": "operator",
+   "from": ">>",
+   "to": "<<",
+   "ms": 28613,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "b = append(b, byte(uint64(c)<<uint(s)))"
+  },
+  {
+   "id": 15,
+   "line": 16,
+   "func": "Leaf",
+   "kind": "statement",
+   "from": "b = append(b, byte(uint64(c)>>uint(s)))",
+   "to": "(deleted)",
+   "ms": 27962,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 16,
+   "line": 18,
+   "func": "Leaf",
+   "kind": "statement",
+   "from": "b = append(b, h[:]...)",
+   "to": "(deleted)",
+   "ms": 1935,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.87s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 17,
+   "line": 31,
+   "func": "node",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 28145,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "b := make([]byte, 1, 65)"
+  },
+  {
+   "id": 18,
+   "line": 31,
+   "func": "node",
+   "kind": "constant",
+   "from": "65",
+   "to": "66",
+   "ms": 27895,
+   "status": "survived",
+   "note": "",
+   "mutated": "b := make([]byte, 0, 66)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 19,
+   "line": 32,
+   "func": "node",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 27726,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "b = append(b, 0)"
+  },
+  {
+   "id": 20,
+   "line": 32,
+   "func": "node",
+   "kind": "statement",
+   "from": "b = append(b, 1)",
+   "to": "(deleted)",
+   "ms": 25868,
+   "status": "killed",
+   "by": [
+    "TestLeafAndNodeKnown"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 21,
+   "line": 33,
+   "func": "node",
+   "kind": "statement",
+   "from": "b = append(b, l...)",
+   "to": "(deleted)",
+   "ms": 21231,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestCheckRejectsBadPaths",
+    "TestPropertyMerkleRandom"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 22,
+   "line": 34,
+   "func": "node",
+   "kind": "statement",
+   "from": "b = append(b, r...)",
+   "to": "(deleted)",
+   "ms": 21452,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestCheckRejectsBadPaths",
+    "TestPropertyMerkleRandom"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 23,
+   "line": 43,
+   "func": "Root",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 2266,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if len(leaves) != 0 {"
+  },
+  {
+   "id": 24,
+   "line": 43,
+   "func": "Root",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 22940,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if len(leaves) == 1 {"
+  },
+  {
+   "id": 25,
+   "line": 43,
+   "func": "Root",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2272,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if !(len(leaves) == 0) {"
+  },
+  {
+   "id": 26,
+   "line": 44,
+   "func": "Root",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: no leaves\")",
+   "to": "(deleted)",
+   "ms": 27590,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 27,
+   "line": 47,
+   "func": "Root",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 150034,
+   "status": "killed (timeout)",
+   "mutated": "for len(level) >= 1 {"
+  },
+  {
+   "id": 28,
+   "line": 47,
+   "func": "Root",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 150034,
+   "status": "killed (timeout)",
+   "mutated": "for len(level) > 0 {"
+  },
+  {
+   "id": 29,
+   "line": 48,
+   "func": "Root",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 150033,
+   "status": "killed (timeout)",
+   "mutated": "up := make([][]byte, 1, (len(level)+1)/2)"
+  },
+  {
+   "id": 30,
+   "line": 48,
+   "func": "Root",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 26058,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)-1)/2)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 31,
+   "line": 48,
+   "func": "Root",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 25583,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)+0)/2)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 32,
+   "line": 48,
+   "func": "Root",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 25674,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)+1)*2)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 33,
+   "line": 48,
+   "func": "Root",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 26514,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)+1)/3)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 34,
+   "line": 49,
+   "func": "Root",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2251,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "for i := 1; i < len(level); i += 2 {"
+  },
+  {
+   "id": 35,
+   "line": 49,
+   "func": "Root",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2160,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "for i := 0; i <= len(level); i += 2 {"
+  },
+  {
+   "id": 36,
+   "line": 49,
+   "func": "Root",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 2130,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "for i := 0; i < len(level); i -= 2 {"
+  },
+  {
+   "id": 37,
+   "line": 49,
+   "func": "Root",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 2210,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "for i := 0; i < len(level); i += 3 {"
+  },
+  {
+   "id": 38,
+   "line": 50,
+   "func": "Root",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2200,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if i-1 < len(level) {"
+  },
+  {
+   "id": 39,
+   "line": 50,
+   "func": "Root",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2240,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if i+0 < len(level) {"
+  },
+  {
+   "id": 40,
+   "line": 50,
+   "func": "Root",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2239,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if i+1 <= len(level) {"
+  },
+  {
+   "id": 41,
+   "line": 50,
+   "func": "Root",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2226,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if !(i+1 < len(level)) {"
+  },
+  {
+   "id": 42,
+   "line": 51,
+   "func": "Root",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2471,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "up = append(up, node(level[i], level[i-1]))"
+  },
+  {
+   "id": 43,
+   "line": 51,
+   "func": "Root",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2381,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "up = append(up, node(level[i], level[i+0]))"
+  },
+  {
+   "id": 44,
+   "line": 51,
+   "func": "Root",
+   "kind": "statement",
+   "from": "up = append(up, node(level[i], level[i+1]))",
+   "to": "(deleted)",
+   "ms": 2298,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 45,
+   "line": 53,
+   "func": "Root",
+   "kind": "statement",
+   "from": "up = append(up, level[i])",
+   "to": "(deleted)",
+   "ms": 2224,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 46,
+   "line": 56,
+   "func": "Root",
+   "kind": "statement",
+   "from": "level = up",
+   "to": "(deleted)",
+   "ms": 150118,
+   "status": "killed (timeout)",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 47,
+   "line": 58,
+   "func": "Root",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2092,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "return level[1]"
+  },
+  {
+   "id": 48,
+   "line": 64,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2265,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c <= 0 || c >= len(leaves) {"
+  },
+  {
+   "id": 49,
+   "line": 64,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2177,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c < 1 || c >= len(leaves) {"
+  },
+  {
+   "id": 50,
+   "line": 64,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25239,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if c < 0 && c >= len(leaves) {"
+  },
+  {
+   "id": 51,
+   "line": 64,
+   "func": "Proof",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25676,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if c < 0 || c > len(leaves) {"
+  },
+  {
+   "id": 52,
+   "line": 64,
+   "func": "Proof",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2124,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(c < 0 || c >= len(leaves)) {"
+  },
+  {
+   "id": 53,
+   "line": 65,
+   "func": "Proof",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: no such leaf\")",
+   "to": "(deleted)",
+   "ms": 25529,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 54,
+   "line": 69,
+   "func": "Proof",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 150048,
+   "status": "killed (timeout)",
+   "mutated": "for len(level) >= 1 {"
+  },
+  {
+   "id": 55,
+   "line": 69,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 150045,
+   "status": "killed (timeout)",
+   "mutated": "for len(level) > 0 {"
+  },
+  {
+   "id": 56,
+   "line": 70,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "%",
+   "to": "*",
+   "ms": 2203,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c*2 == 1 {"
+  },
+  {
+   "id": 57,
+   "line": 70,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 2251,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "if c%3 == 1 {"
+  },
+  {
+   "id": 58,
+   "line": 70,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 2230,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c%2 != 1 {"
+  },
+  {
+   "id": 59,
+   "line": 70,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2203,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c%2 == 0 {"
+  },
+  {
+   "id": 60,
+   "line": 70,
+   "func": "Proof",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2183,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(c%2 == 1) {"
+  },
+  {
+   "id": 61,
+   "line": 71,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 2279,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "p = append(p, level[c+1])"
+  },
+  {
+   "id": 62,
+   "line": 71,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2345,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "p = append(p, level[c-0])"
+  },
+  {
+   "id": 63,
+   "line": 71,
+   "func": "Proof",
+   "kind": "statement",
+   "from": "p = append(p, level[c-1])",
+   "to": "(deleted)",
+   "ms": 2528,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 64,
+   "line": 72,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2314,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "} else if c-1 < len(level) {"
+  },
+  {
+   "id": 65,
+   "line": 72,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2287,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "} else if c+0 < len(level) {"
+  },
+  {
+   "id": 66,
+   "line": 72,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2399,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "} else if c+1 <= len(level) {"
+  },
+  {
+   "id": 67,
+   "line": 72,
+   "func": "Proof",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2206,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "} else if !(c+1 < len(level)) {"
+  },
+  {
+   "id": 68,
+   "line": 73,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2226,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "p = append(p, level[c-1])"
+  },
+  {
+   "id": 69,
+   "line": 73,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2128,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "p = append(p, level[c+0])"
+  },
+  {
+   "id": 70,
+   "line": 73,
+   "func": "Proof",
+   "kind": "statement",
+   "from": "p = append(p, level[c+1])",
+   "to": "(deleted)",
+   "ms": 2188,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 71,
+   "line": 75,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 150040,
+   "status": "killed (timeout)",
+   "mutated": "up := make([][]byte, 1, (len(level)+1)/2)"
+  },
+  {
+   "id": 72,
+   "line": 75,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 26502,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)-1)/2)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 73,
+   "line": 75,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 26311,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)+0)/2)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 74,
+   "line": 75,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 26028,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)+1)*2)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 75,
+   "line": 75,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 26263,
+   "status": "survived",
+   "note": "",
+   "mutated": "up := make([][]byte, 0, (len(level)+1)/3)",
+   "reason": "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same"
+  },
+  {
+   "id": 76,
+   "line": 76,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2305,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for i := 1; i < len(level); i += 2 {"
+  },
+  {
+   "id": 77,
+   "line": 76,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2247,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for i := 0; i <= len(level); i += 2 {"
+  },
+  {
+   "id": 78,
+   "line": 76,
+   "func": "Proof",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 2286,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for i := 0; i < len(level); i -= 2 {"
+  },
+  {
+   "id": 79,
+   "line": 76,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 2231,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for i := 0; i < len(level); i += 3 {"
+  },
+  {
+   "id": 80,
+   "line": 77,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2261,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if i-1 < len(level) {"
+  },
+  {
+   "id": 81,
+   "line": 77,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2337,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if i+0 < len(level) {"
+  },
+  {
+   "id": 82,
+   "line": 77,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2189,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if i+1 <= len(level) {"
+  },
+  {
+   "id": 83,
+   "line": 77,
+   "func": "Proof",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2248,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(i+1 < len(level)) {"
+  },
+  {
+   "id": 84,
+   "line": 78,
+   "func": "Proof",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2147,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "up = append(up, node(level[i], level[i-1]))"
+  },
+  {
+   "id": 85,
+   "line": 78,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2259,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "up = append(up, node(level[i], level[i+0]))"
+  },
+  {
+   "id": 86,
+   "line": 78,
+   "func": "Proof",
+   "kind": "statement",
+   "from": "up = append(up, node(level[i], level[i+1]))",
+   "to": "(deleted)",
+   "ms": 2232,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 87,
+   "line": 80,
+   "func": "Proof",
+   "kind": "statement",
+   "from": "up = append(up, level[i])",
+   "to": "(deleted)",
+   "ms": 2243,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 88,
+   "line": 83,
+   "func": "Proof",
+   "kind": "statement",
+   "from": "level = up",
+   "to": "(deleted)",
+   "ms": 150033,
+   "status": "killed (timeout)",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 89,
+   "line": 84,
+   "func": "Proof",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 2257,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestRunnerIsUsed"
+   ],
+   "mutated": "c /= 3"
+  },
+  {
+   "id": 90,
+   "line": 92,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2225,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c <= 0 || c >= n || len(leaf) != 32 {"
+  },
+  {
+   "id": 91,
+   "line": 92,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2288,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c < 1 || c >= n || len(leaf) != 32 {"
+  },
+  {
+   "id": 92,
+   "line": 92,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 21755,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if c < 0 && c >= n || len(leaf) != 32 {"
+  },
+  {
+   "id": 93,
+   "line": 92,
+   "func": "Verify",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 21726,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if c < 0 || c > n || len(leaf) != 32 {"
+  },
+  {
+   "id": 94,
+   "line": 92,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 21889,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if c < 0 || c >= n && len(leaf) != 32 {"
+  },
+  {
+   "id": 95,
+   "line": 92,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 2270,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c < 0 || c >= n || len(leaf) == 32 {"
+  },
+  {
+   "id": 96,
+   "line": 92,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "32",
+   "to": "33",
+   "ms": 2122,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c < 0 || c >= n || len(leaf) != 33 {"
+  },
+  {
+   "id": 97,
+   "line": 92,
+   "func": "Verify",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2117,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(c < 0 || c >= n || len(leaf) != 32) {"
+  },
+  {
+   "id": 98,
+   "line": 95,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2185,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "h, k := leaf, 1"
+  },
+  {
+   "id": 99,
+   "line": 96,
+   "func": "Verify",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 150064,
+   "status": "killed (timeout)",
+   "mutated": "for size := n; size >= 1; size = (size + 1) / 2 {"
+  },
+  {
+   "id": 100,
+   "line": 96,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 150032,
+   "status": "killed (timeout)",
+   "mutated": "for size := n; size > 0; size = (size + 1) / 2 {"
+  },
+  {
+   "id": 101,
+   "line": 96,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2191,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for size := n; size > 1; size = (size - 1) / 2 {"
+  },
+  {
+   "id": 102,
+   "line": 96,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2171,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for size := n; size > 1; size = (size + 0) / 2 {"
+  },
+  {
+   "id": 103,
+   "line": 96,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 2102,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for size := n; size > 1; size = (size + 1) * 2 {"
+  },
+  {
+   "id": 104,
+   "line": 96,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 2152,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "for size := n; size > 1; size = (size + 1) / 3 {"
+  },
+  {
+   "id": 105,
+   "line": 97,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "%",
+   "to": "*",
+   "ms": 2082,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c*2 == 1 {"
+  },
+  {
+   "id": 106,
+   "line": 97,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 2295,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "if c%3 == 1 {"
+  },
+  {
+   "id": 107,
+   "line": 97,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 2426,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c%2 != 1 {"
+  },
+  {
+   "id": 108,
+   "line": 97,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2273,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if c%2 == 0 {"
+  },
+  {
+   "id": 109,
+   "line": 97,
+   "func": "Verify",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2261,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(c%2 == 1) {"
+  },
+  {
+   "id": 110,
+   "line": 98,
+   "func": "Verify",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 22128,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if k > len(proof) {"
+  },
+  {
+   "id": 111,
+   "line": 98,
+   "func": "Verify",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2160,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(k >= len(proof)) {"
+  },
+  {
+   "id": 112,
+   "line": 101,
+   "func": "Verify",
+   "kind": "statement",
+   "from": "h = node(proof[k], h)",
+   "to": "(deleted)",
+   "ms": 2125,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 113,
+   "line": 102,
+   "func": "Verify",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 2189,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "k--"
+  },
+  {
+   "id": 114,
+   "line": 102,
+   "func": "Verify",
+   "kind": "statement",
+   "from": "k++",
+   "to": "(deleted)",
+   "ms": 2178,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 115,
+   "line": 103,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2287,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "} else if c-1 < size {"
+  },
+  {
+   "id": 116,
+   "line": 103,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 2392,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "} else if c+0 < size {"
+  },
+  {
+   "id": 117,
+   "line": 103,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 2413,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "} else if c+1 <= size {"
+  },
+  {
+   "id": 118,
+   "line": 103,
+   "func": "Verify",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2223,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "} else if !(c+1 < size) {"
+  },
+  {
+   "id": 119,
+   "line": 104,
+   "func": "Verify",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 21443,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize"
+   ],
+   "mutated": "if k > len(proof) {"
+  },
+  {
+   "id": 120,
+   "line": 104,
+   "func": "Verify",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2227,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(k >= len(proof)) {"
+  },
+  {
+   "id": 121,
+   "line": 107,
+   "func": "Verify",
+   "kind": "statement",
+   "from": "h = node(h, proof[k])",
+   "to": "(deleted)",
+   "ms": 2322,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 122,
+   "line": 108,
+   "func": "Verify",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 2242,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "k--"
+  },
+  {
+   "id": 123,
+   "line": 108,
+   "func": "Verify",
+   "kind": "statement",
+   "from": "k++",
+   "to": "(deleted)",
+   "ms": 2261,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 124,
+   "line": 110,
+   "func": "Verify",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 2255,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestRunnerIsUsed"
+   ],
+   "mutated": "c /= 3"
+  },
+  {
+   "id": 125,
+   "line": 112,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 2057,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "return k != len(proof) && equal(h, root)"
+  },
+  {
+   "id": 126,
+   "line": 112,
+   "func": "Verify",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 21660,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestCheckRejectsBadPaths",
+    "TestPropertyMerkleRandom"
+   ],
+   "mutated": "return k == len(proof) || equal(h, root)"
+  },
+  {
+   "id": 127,
+   "line": 116,
+   "func": "equal",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 2191,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if len(a) == len(b) {"
+  },
+  {
+   "id": 128,
+   "line": 116,
+   "func": "equal",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2242,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if !(len(a) != len(b)) {"
+  },
+  {
+   "id": 129,
+   "line": 120,
+   "func": "equal",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 2245,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if a[i] == b[i] {"
+  },
+  {
+   "id": 130,
+   "line": 120,
+   "func": "equal",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2161,
+   "status": "killed",
+   "by": [
+    "TestMerkleEverySize",
+    "TestLeafAndNodeKnown",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if !(a[i] != b[i]) {"
+  }
+ ]
+}

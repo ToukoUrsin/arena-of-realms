@@ -10,9 +10,14 @@ const runs = [
   ["replicator.json", "p/replicator (every function)"],
   ["noisy-league.json", "the noisy league's match code"],
   ["ecoleague.json", "the clean league's match code"],
+  ["claimcheck-claimcheck.json", "p/claimcheck's claims (every function)"],
+  ["claimcheck-merkle.json", "p/claimcheck's Merkle tree (every function)"],
 ];
+const cap = "equivalent: only the starting capacity of a slice changes; append grows it as needed and the contents are the same";
 const grow = "equivalent: the row's bytes are only grown (or regrown with the same contents) at a different moment; every stored result reads the same";
 const REASONS = {
+  "claimcheck-claimcheck.json": { 13: "equivalent: when c * every equals steps, returning it or returning steps is the same number" },
+  "claimcheck-merkle.json": { 6: cap, 18: cap, 30: cap, 31: cap, 32: cap, 33: cap, 72: cap, 73: cap, 74: cap, 75: cap },
   "replicator.json": {
     77: "equivalent: with one program its share is One (Check), so One times (One-e) / One is exact and the sum is already One",
     95: "equivalent: t == One returned just above, so t <= One and t < One agree",

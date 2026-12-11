@@ -148,8 +148,8 @@ const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi",
 const LEG = ["#9fb4c4", "#cdbd9c", "#a9bfa8", "#d4b6a8", "#b7aecb", "#a0bfbe", "#d8c590", "#c0a9b7", "#b9c79f", "#c8aa9b", "#a3b2bb", "#d1c2aa", "#acb8a1", "#c6b2c2", "#b8b8ab"];
 const ENT = ["#c9c1b2", "#bdb4a4", "#d3cbbb"];
 const ACC = "#b4690e", HOT = "#6f6558";
-const ELABELS = { check: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls Enter: it joins the queues of the clean league and of the noisy world's league", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", replay: "Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, 1,000 generations", ecology: "The shared population runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched",
-  "noisy-draw": "Noisy world: the league draws the next program's seed", "noisy-play": "Noisy world: the league plays the joining program's matches (5 games per pair, 1% of moves misread)", "noisy-replay": "Noisy world: your replay of 1980 with 1% of moves misread, 1,000 generations", "noisy-ecology": "Noisy world: the shared noisy population runs the generations after the entry", "noisy-unstick": "Noisy world: a match cannot be played in one transaction: record its moves so the side at fault can be benched" };
+const ELABELS = { check: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls Enter: it joins the queues of the clean league and of the noisy world's league", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", replay: "Your replay of 1980 (the 15 programs of 1980 and yours from equal shares, 1,000 generations), posted as a claim the chain checks on challenge", ecology: "The shared population's next 1,000 generations with your entry, posted as a claim the chain checks on challenge", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched",
+  "noisy-draw": "Noisy world: the league draws the next program's seed", "noisy-play": "Noisy world: the league plays the joining program's matches (5 games per pair, 1% of moves misread)", "noisy-replay": "Noisy world: your replay of 1980 with 1% of moves misread, 1,000 generations, posted as a claim", "noisy-ecology": "Noisy world: the shared noisy population's next 1,000 generations, posted as a claim", "noisy-unstick": "Noisy world: a match cannot be played in one transaction: record its moves so the side at fault can be benched" };
 const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forecast off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", enter: "Your realm calls Enter: it joins both leagues (sign in Adena)", draw: ELABELS.draw, play: ELABELS.play, replay: ELABELS.replay, ecology: ELABELS.ecology,
   "noisy-draw": ELABELS["noisy-draw"], "noisy-play": ELABELS["noisy-play"], "noisy-replay": ELABELS["noisy-replay"], "noisy-ecology": ELABELS["noisy-ecology"] };
 
@@ -1201,7 +1201,7 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if (s.key === "replay" && j.replay) sub.push("on chain: <b>" + esc(j.replay.headline) + "</b>");
     if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
     // the clean world's result, on chain, as soon as it is there (the noisy world's steps run after it)
-    if (s.key === "ecology" && j.result && j.result.program) { const p = j.result.program; sub.push("<b>On chain, clean world: " + esc(p.name || "your program") + (p.extinctGen >= 0 ? " died out at generation " + fmt(p.extinctGen) : " has " + pct(p.share) + " of the shared population") + "</b>" + (j.done ? "" : " · the noisy world plays next") + (j.result.page ? ' · <a href="' + esc(j.result.page) + '" target="_blank" rel="noopener">its page on gnoweb</a>' : "")); }
+    if (s.key === "ecology" && j.result && j.result.program) { const p = j.result.program; sub.push("<b>On chain, clean world: " + esc(p.name || "your program") + (p.extinctGen >= 0 ? " died out at generation " + fmt(p.extinctGen) : " has " + pct(p.share) + " of the shared population") + "</b>" + (j.result.claim ? " (generation " + fmt(p.gen) + ", claim " + j.result.claim.id + " in checked/ecology, " + esc(j.result.claim.status) + ")" : "") + (j.done ? "" : " · the noisy world plays next") + (j.result.page ? ' · <a href="' + esc(j.result.page) + '" target="_blank" rel="noopener">its page on gnoweb</a>' : "")); }
     if (s.status === "waiting" && j.expect && j.expect[s.key] != null) sub.push("usually about " + j.expect[s.key] + " s");
     if (s.key === "live" && s.seconds) sub.push("enabled after " + s.seconds + " s");
     if (s.key === "unstick" && s.benched) sub.push("benched: " + esc(s.benched));
@@ -1343,7 +1343,7 @@ $("adena").addEventListener("click", async () => {
     }
     job.replay = await api("/api/eco/replay?id=" + encodeURIComponent(wr.path)).catch(() => null);
     renderJob(job, ol, null, ALABELS);
-    await loadPop(); leagueCache = null; loadLeague(); loadReplays(); loadNoisy(); loadNoisyPop();
+    await loadPop(); leagueCache = null; loadLeague(); loadReplays(); loadClaims(); loadNoisy(); loadNoisyPop();
     go(wr.path);
   } catch (e) {
     if (job.steps.some((s) => s.key === cur)) step(cur, { status: "failed", error: e.message });
@@ -1461,7 +1461,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   await loadPop();
   route(false);
   showMismatch();
-  loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
+  loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
     busy(true, "enter");

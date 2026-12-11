@@ -222,6 +222,19 @@ export function claimsApi(h) {
     return r;
   }
 
+  // ---- an entry's place in its world's shared population, from the latest population claim that holds it
+  async function programOf(world, id) {
+    if (!st.claims.length) await refresh();
+    const cj = await cells(world), l = cj.members.findIndex((m) => m.id === id);
+    if (l < 0) return null;
+    const c = [...st.claims].reverse().find((x) => x.world === world && x.kind === "population" && live(x) && x.members.includes(l));
+    if (!c) return null;
+    const k = c.members.indexOf(l), s = C.decode(Buffer.from(c.final, "hex"));
+    const named = st.claims.find((x) => x.world === world && x.league === l && x.name);
+    return { program: { id, name: (named && named.name) || id, share: C.fixed(s.sh[k], 9), peak: C.fixed(s.pk[k], 9), peakGen: s.pg[k], extinctGen: s.bl[k], gen: c.base + c.steps },
+      claim: { id: c.id, status: c.status, posted: c.posted, until: c.until, realm: REALM }, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, "") };
+  }
+
   // ---- "Check it yourself"
   const day = { d: "", n: 0, ip: new Map() };
   async function checkYourself(req, body) {
@@ -253,7 +266,7 @@ export function claimsApi(h) {
     struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
     members: c.members.length, watcher: verdict.get(c.id) || null });
   return {
-    tick, post, replayJSON, refresh, state: st,
+    tick, post, replayJSON, programOf, refresh, state: st,
     _probe: async (c) => { const lv = await leaves(c), hr = await honest(c); return { leaves: lv && lv.length, firstWrong: lv ? C.firstWrong(hr.leaves, lv) : null }; },
     handlers: {
       "GET /api/eco/claims": async () => {

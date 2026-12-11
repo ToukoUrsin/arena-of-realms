@@ -264,7 +264,7 @@ func TestCheckRejectsBadPaths(t *testing.T) {
 	mustPanic(t, "not the claim's checkpoint 1", func() {
 		b.Check(id, 1, states[2], Proof(leaves, 1), leaves[2], Proof(leaves, 2), counter{}, 6, bob)
 	})
-	mustPanic(t, "next is not", func() {
+	mustPanic(t, "next is not the claim's checkpoint 2", func() {
 		b.Check(id, 1, states[1], Proof(leaves, 1), leaves[3], Proof(leaves, 2), counter{}, 6, bob)
 	})
 	mustPanic(t, "is not between", func() { b.Check(id, 3, states[3], nil, nil, nil, counter{}, 6, bob) })
@@ -376,4 +376,59 @@ func TestJSONAndHexes(t *testing.T) {
 		t.Fatal("Hexes")
 	}
 	mustPanic(t, "bad hex", func() { Hexes("0g") })
+}
+
+// TestEdges: the edges of every rule (the mutation run's survivors in docs/mutation/claimcheck-claimcheck.json)
+func TestEdges(t *testing.T) {
+	// the smallest rules a Book accepts, and a claim of one step that uses all of them
+	e := NewBook(0, 1, 1, 2)
+	id, states, leaves := post(e, "t/1", counter{}, 1, 1, -1, 3)
+	if e.Get(id).Points != 2 || !check(e, id, 0, states, leaves, 3).Agreed || e.Status(id, 3) != Open || e.Status(id, 4) != Final {
+		t.Fatal("the smallest book")
+	}
+	mustPanic(t, "no claim 1", func() { e.Status(1, 0) })
+
+	b := NewBook(100, 10, 50, 64)
+	for _, topic := range []string{strings.Repeat("t", 100), "zAZ09"} {
+		post(b, topic, counter{}, 5, 5, -1, 1)
+	}
+	for _, topic := range []string{"+ab", "a@", "a[", "a{", "a`"} {
+		mustPanic(t, "a topic", func() { post(b, topic, counter{}, 5, 5, -1, 1) })
+	}
+	_, ls := claim(counter{}, put(0), 5, 5)
+	note := func(n string) Post {
+		return Post{Topic: "n/" + strings.Repeat("x", b.Len()), Note: n, Poster: alice, Bond: 100, Height: 1, Start: put(0), Final: put(15), Steps: 5, Every: 5, Leaves: ls, Parent: -1}
+	}
+	b.Post(note("tilde ~ and space"))
+	for _, n := range []string{"\"x", "del \x7f", "\x1f"} {
+		mustPanic(t, "a note", func() { b.Post(note(n)) })
+	}
+
+	// a chain 0 <- 1 <- 2 where 0 and 1 are both wrong: striking 0 voids 1 and 2 (by 0); striking 1 later
+	// leaves 2 void by 0, and 1's topic can be posted again
+	c := NewBook(100, 10, 50, 64)
+	a, sa, la := post(c, "c/0", counter{bug: 2}, 10, 5, -1, 120)
+	m, sm, lm := post(c, "c/1", counter{bug: 2}, 10, 5, a, 121)
+	g, _, _ := post(c, "c/2", counter{}, 10, 5, m, 122)
+	if j := c.JSON(a, 122); !strings.Contains(j, "\"interval\":-1,") || !strings.Contains(j, "\"posted\":120,") {
+		t.Fatal(j)
+	}
+	if v := check(c, a, 0, sa, la, 123); !v.Struck || len(v.Voided) != 2 {
+		t.Fatalf("strike 0: %+v", v)
+	}
+	if v := check(c, m, 0, sm, lm, 124); !v.Struck || len(v.Voided) != 0 || c.Get(g).VoidBy != 0 || c.Get(m).VoidBy != 0 {
+		t.Fatalf("strike 1: %+v, 2 void by %d", v, c.Get(g).VoidBy)
+	}
+	if again, _, _ := post(c, "c/2", counter{}, 10, 5, -1, 125); c.Latest("c/2") != again {
+		t.Fatal("a void claim's topic is free")
+	}
+	h, sh, lh := post(c, "c/3", counter{}, 10, 5, -1, 126)
+	check(c, h, 1, sh, lh, 131)
+	c.Release(h, 1000)
+	j := c.JSON(a, 200) + c.JSON(h, 1000)
+	for _, w := range []string{"\"struckAt\":123,", "\"lastCheck\":131,", "\"released\":1000,", "\"posted\":126,"} {
+		if !strings.Contains(j, w) {
+			t.Fatalf("JSON lacks %s: %s", w, j)
+		}
+	}
 }

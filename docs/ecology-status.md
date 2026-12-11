@@ -1,7 +1,56 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 19:39 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 21:55 UTC.
+
+## Round 5: claims the chain checks (2026-12-11)
+
+The chain now checks runs instead of re-running them. New packages, all deployed by tavern on onyx-1:
+
+| package | path | block | gas |
+|---|---|---|---|
+| optimistic checking of any deterministic step function | `gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck` | 1,790,661 | 24,147,489 |
+| the ecology as claims (replays of 1980, shared populations) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology` | 1,790,672 | 25,272,553 |
+| second consumer: iterated sha256 | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain` | 1,790,683 | 6,304,864 |
+
+- Design: leaf = sha256(0x00 ‖ u64 c ‖ sha256(state)), node = sha256(0x01 ‖ l ‖ r), an odd last node moves up. A claim
+  stores the root, start hash, final state, steps, interval, bond, parent. A challenge gives state c and its path and
+  leaf c+1 and its path; the chain re-runs at most k steps. Strike within 300 blocks: bond to the challenger, every
+  descendant void. `Release` returns bonds after the window. The leaves are in the post's args and its `ClaimPosted` event.
+- checked/ecology: replay of 1980 per entry (16 programs, 1,000 generations, checkpoint every 50, topic
+  `<world>/replay/<league index>`); shared population as a chain of claims from generation 0 (founding 1,000
+  generations, then 1,000 after each entry in league order, checkpoint every 25, topic `<world>/population/<seq>`,
+  parent = the previous run). The start state of every claim is derived on chain (equal shares, or the parent's final
+  with benched programs dropped and the next entry admitted at 1%). Bond at least 1 GNOT.
+- Server (`app/claims.mjs`, deployed on hk-gnome-tavern-eco): poster (treasury key, 1 GNOT bond, builds a population
+  claim only on a parent its watcher found right), watcher (re-computes every claim from CellsJSON and StartHex; leaves
+  from the tx indexer, else the block's ClaimPosted event; challenges the first wrong interval), releaser
+  (`Release(50)`), `GET /api/eco/claims`, `POST /api/eco/claims/check` (Check it yourself: 3 per IP and 40 a day).
+  The app's release job now posts claims; it no longer plays `ecology/v1`, `ecology/v2`, `noisy/ecology`, `noisy/replay`
+  (their history stays). Backfill: 36 replay claims (18 entries x 2 worlds) and 38 population claims, blocks 1,790,810
+  to 1,790,929, no failed transaction.
+- Live test of the watcher: tavern posted claim 0 (clean population run 0) with checkpoints 20 to 40 wrong, note
+  "TEST: deliberately wrong claim by the builder (checkpoint 20 on is wrong)", bond 2 GNOT, block 1,790,789 (61.2M gas),
+  and claim 1 on top of it (block 1,790,790, 67.9M gas, its own arithmetic right). The watcher found interval 19 and the
+  chain struck claim 0 at block 1,790,808 (tx Eli6laPiVlMKQYLlfLVT7OD/kX8Zu0Yi9BWcJ9TDeiw=, 69,950,004 gas); claim 1
+  became void in the same tx; the poster then re-posted run 0 honestly. Tool: `tools/claims-test-wrong.mjs`.
+- Check it yourself, live from the app (page at 390 px): claim 75 interval 7, block 1,790,964, 169,694,060 gas, agreed.
+- hashchain live: 10,000 hashes, a checkpoint every 100, posted at 1,790,999 (118,963,385 gas), interval 37 checked at
+  1,791,000 (21,719,332 gas, agreed). Tool: `tools/hashchain-demo.mjs`.
+- Gas per release, measured: the release of Third Strike Forgiver (blocks 1,789,917 to 1,790,000), 29 txs, 14.73B gas
+  = league matches 3.29B (ecoleague 0.47B, noisy league 2.83B) + Enter 0.03B + replays and populations 11.42B
+  (ecology/v1 4.03B, noisy/ecology 4.94B, v2 1.27B, noisy/replay 1.18B). Now: league 3.29B + Enter + 4 posts
+  (PostReplay at most 58.0M, PostPopulation at most 106.3M with 33 programs) = about 3.65B in 13 txs.
+  Check: 70.0M (25 generations of 15 programs) to 169.7M (25 generations of 33). Release (returns every bond that is due): 5.6M to 7.1M gas; the first at block 1,791,093.
+- Tests (gno 1.8.1, drun): claimcheck 12 unit + 2 property (300 random one-wrong-step runs: exactly the interval with the
+  bug strikes; random Merkle trees of 1 to 70 leaves), filetests eco14_checked (replay claims equal ecology/v2 for 16 of
+  16 programs; a wrong population claim struck at interval 39 and its child voided; release), eco15_claimsfixture,
+  cc1_hashchain. `node tools/claims-parity.mjs` (fixture) and `--live` (JS port equal to ecology/v2 and noisy/replay
+  on Onyx for all 18 entries in both worlds).
+- Mutation testing (`tools/mutate.mjs`, every function; the first runs' survivors that were not equivalent got new tests: `TestEdges` and a 64-bit index vector): p/claimcheck's claims code 234 of 235 viable mutants killed, its Merkle tree 119 of 129; the 11 survivors are equivalent (10 change only a slice's starting capacity, 1 returns the same number), each with its reason in `docs/mutation/`.
+- Round-4 fixes: page at 390 px no longer scrolls sideways (a long realm path in a caption; now wraps), the two
+  "Builder load test B" entries show their realm suffix (27df, 7c71), a flat entrant's chart says why (all programs
+  alive cooperate: 3 points a move each way, a stationary population), README's replicator gas line gives 16 and 31+.
 
 ## On chain (onyx-1)
 

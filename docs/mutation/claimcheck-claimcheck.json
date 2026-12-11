@@ -1,0 +1,4057 @@
+{
+ "summary": {
+  "file": "p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck/claimcheck.gno",
+  "funcs": [],
+  "pkg": "./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+  "gno": "v1.8.1",
+  "generated": 274,
+  "notViable": 39,
+  "viable": 235,
+  "killed": 234,
+  "timeouts": 1,
+  "survived": 1,
+  "score": 0.9957,
+  "testSeconds": 23.9,
+  "wallSeconds": 1254,
+  "at": "2026-12-11T21:49:58.433Z"
+ },
+ "mutants": [
+  {
+   "id": 1,
+   "line": 53,
+   "func": "Run",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 7903,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestRunnerIsUsed",
+    "TestEdges",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "for k := 1; k < n; k++ {"
+  },
+  {
+   "id": 2,
+   "line": 53,
+   "func": "Run",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 7997,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestRunnerIsUsed",
+    "TestEdges",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "for k := 0; k <= n; k++ {"
+  },
+  {
+   "id": 3,
+   "line": 53,
+   "func": "Run",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 150022,
+   "status": "killed (timeout)",
+   "mutated": "for k := 0; k < n; k-- {"
+  },
+  {
+   "id": 4,
+   "line": 54,
+   "func": "Run",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 7090,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestRunnerIsUsed"
+   ],
+   "mutated": "state = m.Step(i-k, state)"
+  },
+  {
+   "id": 5,
+   "line": 54,
+   "func": "Run",
+   "kind": "statement",
+   "from": "state = m.Step(i+k, state)",
+   "to": "(deleted)",
+   "ms": 6792,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 6,
+   "line": 62,
+   "func": "Points",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 6746,
+   "status": "killed",
+   "by": [
+    "TestPointsAt",
+    "TestHonestClaimAgreesEverywhere",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "return (steps-every-1)/every + 1"
+  },
+  {
+   "id": 7,
+   "line": 62,
+   "func": "Points",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 24807,
+   "status": "killed",
+   "by": [
+    "TestPointsAt",
+    "TestCheckRejectsBadPaths",
+    "TestPostRules",
+    "TestJSONAndHexes"
+   ],
+   "mutated": "return (steps+every+1)/every + 1"
+  },
+  {
+   "id": 8,
+   "line": 62,
+   "func": "Points",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 24476,
+   "status": "killed",
+   "by": [
+    "TestPointsAt",
+    "TestCheckRejectsBadPaths",
+    "TestPostRules",
+    "TestJSONAndHexes"
+   ],
+   "mutated": "return (steps+every-0)/every + 1"
+  },
+  {
+   "id": 9,
+   "line": 62,
+   "func": "Points",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 7058,
+   "status": "killed",
+   "by": [
+    "TestPointsAt",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "return (steps+every-1)*every + 1"
+  },
+  {
+   "id": 10,
+   "line": 62,
+   "func": "Points",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 6504,
+   "status": "killed",
+   "by": [
+    "TestPointsAt",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "return (steps+every-1)/every - 1"
+  },
+  {
+   "id": 11,
+   "line": 62,
+   "func": "Points",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 6632,
+   "status": "killed",
+   "by": [
+    "TestPointsAt",
+    "TestHonestClaimAgreesEverywhere",
+    "TestCheckRejectsBadPaths",
+    "TestPostRules"
+   ],
+   "mutated": "return (steps+every-1)/every + 0"
+  },
+  {
+   "id": 12,
+   "line": 67,
+   "func": "At",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 6860,
+   "status": "killed",
+   "by": [
+    "TestPointsAt",
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if s := c / every; s < steps {"
+  },
+  {
+   "id": 13,
+   "line": 67,
+   "func": "At",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 25695,
+   "status": "survived",
+   "note": "",
+   "mutated": "if s := c * every; s <= steps {",
+   "reason": "equivalent: when c * every equals steps, returning it or returning steps is the same number"
+  },
+  {
+   "id": 14,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 25892,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if minBond <= 0 || window < 1 || maxEvery < 1 || maxPoints < 2 {"
+  },
+  {
+   "id": 15,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 26410,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if minBond < 1 || window < 1 || maxEvery < 1 || maxPoints < 2 {"
+  },
+  {
+   "id": 16,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 26326,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if minBond < 0 && window < 1 || maxEvery < 1 || maxPoints < 2 {"
+  },
+  {
+   "id": 17,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 25940,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if minBond < 0 || window <= 1 || maxEvery < 1 || maxPoints < 2 {"
+  },
+  {
+   "id": 18,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 25858,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if minBond < 0 || window < 0 || maxEvery < 1 || maxPoints < 2 {"
+  },
+  {
+   "id": 19,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 26583,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if minBond < 0 || window < 1 && maxEvery < 1 || maxPoints < 2 {"
+  },
+  {
+   "id": 20,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 26386,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if minBond < 0 || window < 1 || maxEvery <= 1 || maxPoints < 2 {"
+  },
+  {
+   "id": 21,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 26857,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if minBond < 0 || window < 1 || maxEvery < 0 || maxPoints < 2 {"
+  },
+  {
+   "id": 22,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 26184,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if minBond < 0 || window < 1 || maxEvery < 1 && maxPoints < 2 {"
+  },
+  {
+   "id": 23,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 26641,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if minBond < 0 || window < 1 || maxEvery < 1 || maxPoints <= 2 {"
+  },
+  {
+   "id": 24,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 26494,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if minBond < 0 || window < 1 || maxEvery < 1 || maxPoints < 3 {"
+  },
+  {
+   "id": 25,
+   "line": 121,
+   "func": "NewBook",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6719,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(minBond < 0 || window < 1 || maxEvery < 1 || maxPoints < 2) {"
+  },
+  {
+   "id": 26,
+   "line": 122,
+   "func": "NewBook",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: bad book rules\")",
+   "to": "(deleted)",
+   "ms": 25582,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 27,
+   "line": 124,
+   "func": "NewBook",
+   "kind": "operator",
+   "from": "&",
+   "to": "|",
+   "ms": 73,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t0.00s | FAIL",
+   "mutated": "return |Book{MinBond: minBond, Window: window, MaxEvery: maxEvery, MaxPoint: maxPoints, topics: map[string]int{}}"
+  },
+  {
+   "id": 28,
+   "line": 148,
+   "func": "Post",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 25377,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if p.Bond <= b.MinBond {"
+  },
+  {
+   "id": 29,
+   "line": 148,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6746,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(p.Bond < b.MinBond) {"
+  },
+  {
+   "id": 30,
+   "line": 149,
+   "func": "Post",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 25556,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "panic(\"claimcheck: the bond is below \" + strconv.FormatInt(b.MinBond, 11) + \"ugnot\")"
+  },
+  {
+   "id": 31,
+   "line": 149,
+   "func": "Post",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1738,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.66s | FAIL",
+   "mutated": "panic(\"claimcheck: the bond is below \" + strconv.FormatInt(b.MinBond, 10) - \"ugnot\")"
+  },
+  {
+   "id": 32,
+   "line": 149,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: the bond is below \" + strconv.FormatInt(b",
+   "to": "(deleted)",
+   "ms": 25701,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 33,
+   "line": 151,
+   "func": "Post",
+   "kind": "constant",
+   "from": "100",
+   "to": "101",
+   "ms": 26590,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if !word(p.Topic, 101) {"
+  },
+  {
+   "id": 34,
+   "line": 151,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7095,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(!word(p.Topic, 100)) {"
+  },
+  {
+   "id": 35,
+   "line": 152,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: a topic is 1 to 100 of A-Z a-z 0-9 / . _ ",
+   "to": "(deleted)",
+   "ms": 26394,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 36,
+   "line": 154,
+   "func": "Post",
+   "kind": "constant",
+   "from": "200",
+   "to": "201",
+   "ms": 25762,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if !text(p.Note, 201) {"
+  },
+  {
+   "id": 37,
+   "line": 154,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7002,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(!text(p.Note, 200)) {"
+  },
+  {
+   "id": 38,
+   "line": 155,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: a note is at most 200 printable ASCII cha",
+   "to": "(deleted)",
+   "ms": 25301,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 39,
+   "line": 157,
+   "func": "Post",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 25244,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if p.Steps <= 1 || p.Every < 1 || p.Every > b.MaxEvery {"
+  },
+  {
+   "id": 40,
+   "line": 157,
+   "func": "Post",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 25098,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if p.Steps < 0 || p.Every < 1 || p.Every > b.MaxEvery {"
+  },
+  {
+   "id": 41,
+   "line": 157,
+   "func": "Post",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 24988,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if p.Steps < 1 && p.Every < 1 || p.Every > b.MaxEvery {"
+  },
+  {
+   "id": 42,
+   "line": 157,
+   "func": "Post",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 7076,
+   "status": "killed",
+   "by": [
+    "TestEdges",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "if p.Steps < 1 || p.Every <= 1 || p.Every > b.MaxEvery {"
+  },
+  {
+   "id": 43,
+   "line": 157,
+   "func": "Post",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 25505,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if p.Steps < 1 || p.Every < 0 || p.Every > b.MaxEvery {"
+  },
+  {
+   "id": 44,
+   "line": 157,
+   "func": "Post",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25575,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if p.Steps < 1 || p.Every < 1 && p.Every > b.MaxEvery {"
+  },
+  {
+   "id": 45,
+   "line": 157,
+   "func": "Post",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 6905,
+   "status": "killed",
+   "by": [
+    "TestEdges",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "if p.Steps < 1 || p.Every < 1 || p.Every >= b.MaxEvery {"
+  },
+  {
+   "id": 46,
+   "line": 157,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7001,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(p.Steps < 1 || p.Every < 1 || p.Every > b.MaxEvery) {"
+  },
+  {
+   "id": 47,
+   "line": 158,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: steps must be at least 1 and the interval",
+   "to": "(deleted)",
+   "ms": 25791,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 48,
+   "line": 161,
+   "func": "Post",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 25665,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if n >= b.MaxPoint {"
+  },
+  {
+   "id": 49,
+   "line": 161,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7025,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(n > b.MaxPoint) {"
+  },
+  {
+   "id": 50,
+   "line": 162,
+   "func": "Post",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1887,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.82s | FAIL",
+   "mutated": "panic(\"claimcheck: more than \" + strconv.Itoa(b.MaxPoint) - \" checkpoints\")"
+  },
+  {
+   "id": 51,
+   "line": 162,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: more than \" + strconv.Itoa(b.MaxPoint) + ",
+   "to": "(deleted)",
+   "ms": 25101,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 52,
+   "line": 164,
+   "func": "Post",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 6871,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if len(p.Leaves) == n {"
+  },
+  {
+   "id": 53,
+   "line": 164,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6824,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(len(p.Leaves) != n) {"
+  },
+  {
+   "id": 54,
+   "line": 165,
+   "func": "Post",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1745,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.68s | FAIL",
+   "mutated": "panic(\"claimcheck: \" + strconv.Itoa(n) - \" leaves expected, got \" + strconv.Itoa(len(p.Leaves)))"
+  },
+  {
+   "id": 55,
+   "line": 165,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: \" + strconv.Itoa(n) + \" leaves expected, ",
+   "to": "(deleted)",
+   "ms": 25077,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 56,
+   "line": 168,
+   "func": "Post",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 6866,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if len(l) == 32 {"
+  },
+  {
+   "id": 57,
+   "line": 168,
+   "func": "Post",
+   "kind": "constant",
+   "from": "32",
+   "to": "33",
+   "ms": 6640,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if len(l) != 33 {"
+  },
+  {
+   "id": 58,
+   "line": 168,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6550,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(len(l) != 32) {"
+  },
+  {
+   "id": 59,
+   "line": 169,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: a leaf is 32 bytes\")",
+   "to": "(deleted)",
+   "ms": 25919,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 60,
+   "line": 172,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 6787,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !equal(p.Leaves[1], Leaf(0, p.Start)) {"
+  },
+  {
+   "id": 61,
+   "line": 172,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 7004,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !equal(p.Leaves[0], Leaf(1, p.Start)) {"
+  },
+  {
+   "id": 62,
+   "line": 172,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7097,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(!equal(p.Leaves[0], Leaf(0, p.Start))) {"
+  },
+  {
+   "id": 63,
+   "line": 173,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: leaf 0 is not the start state\")",
+   "to": "(deleted)",
+   "ms": 25769,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 64,
+   "line": 175,
+   "func": "Post",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 6780,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !equal(p.Leaves[n+1], Leaf(n-1, p.Final)) {"
+  },
+  {
+   "id": 65,
+   "line": 175,
+   "func": "Post",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 6885,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !equal(p.Leaves[n-0], Leaf(n-1, p.Final)) {"
+  },
+  {
+   "id": 66,
+   "line": 175,
+   "func": "Post",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 7148,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !equal(p.Leaves[n-1], Leaf(n+1, p.Final)) {"
+  },
+  {
+   "id": 67,
+   "line": 175,
+   "func": "Post",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 7042,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !equal(p.Leaves[n-1], Leaf(n-0, p.Final)) {"
+  },
+  {
+   "id": 68,
+   "line": 175,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6793,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(!equal(p.Leaves[n-1], Leaf(n-1, p.Final))) {"
+  },
+  {
+   "id": 69,
+   "line": 176,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: the last leaf is not the final state\")",
+   "to": "(deleted)",
+   "ms": 25200,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 70,
+   "line": 178,
+   "func": "Post",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25246,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if p.Parent > 0 {"
+  },
+  {
+   "id": 71,
+   "line": 178,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 25608,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if p.Parent >= 1 {"
+  },
+  {
+   "id": 72,
+   "line": 178,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6927,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(p.Parent >= 0) {"
+  },
+  {
+   "id": 73,
+   "line": 179,
+   "func": "Post",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25552,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if p.Parent > len(b.claims) {"
+  },
+  {
+   "id": 74,
+   "line": 179,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 25890,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestPostRules",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "if !(p.Parent >= len(b.claims)) {"
+  },
+  {
+   "id": 75,
+   "line": 180,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: no such parent\")",
+   "to": "(deleted)",
+   "ms": 26022,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 76,
+   "line": 182,
+   "func": "Post",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 26737,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "if q := b.claims[p.Parent]; q.StruckAt == 0 || q.VoidBy >= 0 {"
+  },
+  {
+   "id": 77,
+   "line": 182,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 26916,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "if q := b.claims[p.Parent]; q.StruckAt != 1 || q.VoidBy >= 0 {"
+  },
+  {
+   "id": 78,
+   "line": 182,
+   "func": "Post",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 27243,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if q := b.claims[p.Parent]; q.StruckAt != 0 && q.VoidBy >= 0 {"
+  },
+  {
+   "id": 79,
+   "line": 182,
+   "func": "Post",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 27482,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if q := b.claims[p.Parent]; q.StruckAt != 0 || q.VoidBy > 0 {"
+  },
+  {
+   "id": 80,
+   "line": 182,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 27164,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "if q := b.claims[p.Parent]; q.StruckAt != 0 || q.VoidBy >= 1 {"
+  },
+  {
+   "id": 81,
+   "line": 183,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: the parent is struck or void\")",
+   "to": "(deleted)",
+   "ms": 27392,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 82,
+   "line": 185,
+   "func": "Post",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 7040,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "} else if p.Parent == -1 {"
+  },
+  {
+   "id": 83,
+   "line": 185,
+   "func": "Post",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 7094,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "} else if p.Parent != -0 {"
+  },
+  {
+   "id": 84,
+   "line": 185,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7278,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "} else if !(p.Parent != -1) {"
+  },
+  {
+   "id": 85,
+   "line": 186,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: no such parent\")",
+   "to": "(deleted)",
+   "ms": 27689,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 86,
+   "line": 189,
+   "func": "Post",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 27889,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestPostRules"
+   ],
+   "mutated": "if q := b.claims[last]; q.StruckAt != 0 && q.VoidBy < 0 {"
+  },
+  {
+   "id": 87,
+   "line": 189,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 28818,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if q := b.claims[last]; q.StruckAt == 1 && q.VoidBy < 0 {"
+  },
+  {
+   "id": 88,
+   "line": 189,
+   "func": "Post",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 28565,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if q := b.claims[last]; q.StruckAt == 0 || q.VoidBy < 0 {"
+  },
+  {
+   "id": 89,
+   "line": 189,
+   "func": "Post",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 29793,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if q := b.claims[last]; q.StruckAt == 0 && q.VoidBy <= 0 {"
+  },
+  {
+   "id": 90,
+   "line": 189,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 29403,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if q := b.claims[last]; q.StruckAt == 0 && q.VoidBy < 1 {"
+  },
+  {
+   "id": 91,
+   "line": 190,
+   "func": "Post",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2049,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.97s | FAIL",
+   "mutated": "panic(\"claimcheck: topic \" + p.Topic - \" already has claim \" + strconv.Itoa(last))"
+  },
+  {
+   "id": 92,
+   "line": 190,
+   "func": "Post",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: topic \" + p.Topic + \" already has claim \"",
+   "to": "(deleted)",
+   "ms": 28770,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 93,
+   "line": 197,
+   "func": "Post",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 28632,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "Parent: p.Parent, Interval: -0, VoidBy: -1,"
+  },
+  {
+   "id": 94,
+   "line": 197,
+   "func": "Post",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 7687,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestPostRules"
+   ],
+   "mutated": "Parent: p.Parent, Interval: -1, VoidBy: -0,"
+  },
+  {
+   "id": 95,
+   "line": 199,
+   "func": "Post",
+   "kind": "statement",
+   "from": "b.claims = append(b.claims, c)",
+   "to": "(deleted)",
+   "ms": 7862,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 96,
+   "line": 200,
+   "func": "Post",
+   "kind": "statement",
+   "from": "b.topics[p.Topic] = c.ID",
+   "to": "(deleted)",
+   "ms": 30564,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 97,
+   "line": 201,
+   "func": "Post",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 29860,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if p.Parent > 0 {"
+  },
+  {
+   "id": 98,
+   "line": 201,
+   "func": "Post",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 30135,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if p.Parent >= 1 {"
+  },
+  {
+   "id": 99,
+   "line": 201,
+   "func": "Post",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 8317,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(p.Parent >= 0) {"
+  },
+  {
+   "id": 100,
+   "line": 203,
+   "func": "Post",
+   "kind": "statement",
+   "from": "q.Children = append(q.Children, c.ID)",
+   "to": "(deleted)",
+   "ms": 2175,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t2.10s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 101,
+   "line": 227,
+   "func": "Check",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 8124,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if c <= 0 || c+1 >= cl.Points {"
+  },
+  {
+   "id": 102,
+   "line": 227,
+   "func": "Check",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 8268,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if c < 1 || c+1 >= cl.Points {"
+  },
+  {
+   "id": 103,
+   "line": 227,
+   "func": "Check",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 28254,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if c < 0 && c+1 >= cl.Points {"
+  },
+  {
+   "id": 104,
+   "line": 227,
+   "func": "Check",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 27983,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if c < 0 || c-1 >= cl.Points {"
+  },
+  {
+   "id": 105,
+   "line": 227,
+   "func": "Check",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 28055,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if c < 0 || c+0 >= cl.Points {"
+  },
+  {
+   "id": 106,
+   "line": 227,
+   "func": "Check",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 28268,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if c < 0 || c+1 > cl.Points {"
+  },
+  {
+   "id": 107,
+   "line": 227,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7310,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(c < 0 || c+1 >= cl.Points) {"
+  },
+  {
+   "id": 108,
+   "line": 228,
+   "func": "Check",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1937,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.87s | FAIL",
+   "mutated": "panic(\"claimcheck: interval \" + strconv.Itoa(c) - \" is not between two checkpoints of claim \" + strconv.Itoa(id))"
+  },
+  {
+   "id": 109,
+   "line": 228,
+   "func": "Check",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: interval \" + strconv.Itoa(c) + \" is not b",
+   "to": "(deleted)",
+   "ms": 27131,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 110,
+   "line": 230,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7378,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(!Verify(cl.Root, Leaf(c, state), c, cl.Points, proof)) {"
+  },
+  {
+   "id": 111,
+   "line": 231,
+   "func": "Check",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: the state is not the claim's checkpoint \"",
+   "to": "(deleted)",
+   "ms": 27679,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 112,
+   "line": 233,
+   "func": "Check",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 7331,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestRunnerIsUsed"
+   ],
+   "mutated": "if !Verify(cl.Root, next, c-1, cl.Points, nextProof) {"
+  },
+  {
+   "id": 113,
+   "line": 233,
+   "func": "Check",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 7473,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestRunnerIsUsed"
+   ],
+   "mutated": "if !Verify(cl.Root, next, c+0, cl.Points, nextProof) {"
+  },
+  {
+   "id": 114,
+   "line": 233,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7680,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(!Verify(cl.Root, next, c+1, cl.Points, nextProof)) {"
+  },
+  {
+   "id": 115,
+   "line": 234,
+   "func": "Check",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 27692,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "panic(\"claimcheck: next is not the claim's checkpoint \" + strconv.Itoa(c-1))"
+  },
+  {
+   "id": 116,
+   "line": 234,
+   "func": "Check",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 28280,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "panic(\"claimcheck: next is not the claim's checkpoint \" + strconv.Itoa(c+0))"
+  },
+  {
+   "id": 117,
+   "line": 234,
+   "func": "Check",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: next is not the claim's checkpoint \" + st",
+   "to": "(deleted)",
+   "ms": 28091,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 118,
+   "line": 236,
+   "func": "Check",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 7619,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestRunnerIsUsed",
+    "TestEdges"
+   ],
+   "mutated": "from, to := At(c, cl.Steps, cl.Every), At(c-1, cl.Steps, cl.Every)"
+  },
+  {
+   "id": 119,
+   "line": 236,
+   "func": "Check",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 7528,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestRunnerIsUsed",
+    "TestEdges"
+   ],
+   "mutated": "from, to := At(c, cl.Steps, cl.Every), At(c+0, cl.Steps, cl.Every)"
+  },
+  {
+   "id": 120,
+   "line": 237,
+   "func": "Check",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 7830,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestRunnerIsUsed",
+    "TestEdges"
+   ],
+   "mutated": "got := Run(m, from, to+from, clone(state))"
+  },
+  {
+   "id": 121,
+   "line": 238,
+   "func": "Check",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 7716,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestRunnerIsUsed"
+   ],
+   "mutated": "if equal(Leaf(c-1, got), next) {"
+  },
+  {
+   "id": 122,
+   "line": 238,
+   "func": "Check",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 7515,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestRunnerIsUsed",
+    "TestEdges"
+   ],
+   "mutated": "if equal(Leaf(c+0, got), next) {"
+  },
+  {
+   "id": 123,
+   "line": 238,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7792,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestRunnerIsUsed"
+   ],
+   "mutated": "if !(equal(Leaf(c+1, got), next)) {"
+  },
+  {
+   "id": 124,
+   "line": 239,
+   "func": "Check",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 28877,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "cl.Checks--"
+  },
+  {
+   "id": 125,
+   "line": 239,
+   "func": "Check",
+   "kind": "statement",
+   "from": "cl.Checks++",
+   "to": "(deleted)",
+   "ms": 28821,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 126,
+   "line": 240,
+   "func": "Check",
+   "kind": "statement",
+   "from": "cl.LastCheck = height",
+   "to": "(deleted)",
+   "ms": 29215,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 127,
+   "line": 243,
+   "func": "Check",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 7693,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "if cl.StruckAt == 0 || height >= cl.Posted+b.Window {"
+  },
+  {
+   "id": 128,
+   "line": 243,
+   "func": "Check",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 7620,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "if cl.StruckAt != 1 || height >= cl.Posted+b.Window {"
+  },
+  {
+   "id": 129,
+   "line": 243,
+   "func": "Check",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 28461,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if cl.StruckAt != 0 && height >= cl.Posted+b.Window {"
+  },
+  {
+   "id": 130,
+   "line": 243,
+   "func": "Check",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 27596,
+   "status": "killed",
+   "by": [
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "if cl.StruckAt != 0 || height > cl.Posted+b.Window {"
+  },
+  {
+   "id": 131,
+   "line": 243,
+   "func": "Check",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 7832,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "if cl.StruckAt != 0 || height >= cl.Posted-b.Window {"
+  },
+  {
+   "id": 132,
+   "line": 243,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 7842,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "if !(cl.StruckAt != 0 || height >= cl.Posted+b.Window) {"
+  },
+  {
+   "id": 133,
+   "line": 244,
+   "func": "Check",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 26771,
+   "status": "killed",
+   "by": [
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "cl.Late--"
+  },
+  {
+   "id": 134,
+   "line": 244,
+   "func": "Check",
+   "kind": "statement",
+   "from": "cl.Late++",
+   "to": "(deleted)",
+   "ms": 26489,
+   "status": "killed",
+   "by": [
+    "TestLateWrongIntervalIsNotStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 135,
+   "line": 247,
+   "func": "Check",
+   "kind": "statement",
+   "from": "cl.StruckAt, cl.Challenger, cl.Interval = height, who, c",
+   "to": "(deleted)",
+   "ms": 7038,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestJSONAndHexes",
+    "TestEdges",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 136,
+   "line": 249,
+   "func": "Check",
+   "kind": "statement",
+   "from": "v.Voided = b.void(cl, cl.ID, nil)",
+   "to": "(deleted)",
+   "ms": 25840,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 137,
+   "line": 257,
+   "func": "void",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 25975,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if d.VoidBy <= 0 && d.StruckAt == 0 {"
+  },
+  {
+   "id": 138,
+   "line": 257,
+   "func": "void",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 26175,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if d.VoidBy < 1 && d.StruckAt == 0 {"
+  },
+  {
+   "id": 139,
+   "line": 257,
+   "func": "void",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 26336,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if d.VoidBy < 0 || d.StruckAt == 0 {"
+  },
+  {
+   "id": 140,
+   "line": 257,
+   "func": "void",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 26737,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if d.VoidBy < 0 && d.StruckAt != 0 {"
+  },
+  {
+   "id": 141,
+   "line": 257,
+   "func": "void",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 26914,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if d.VoidBy < 0 && d.StruckAt == 1 {"
+  },
+  {
+   "id": 142,
+   "line": 257,
+   "func": "void",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 27161,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if !(d.VoidBy < 0 && d.StruckAt == 0) {"
+  },
+  {
+   "id": 143,
+   "line": 258,
+   "func": "void",
+   "kind": "statement",
+   "from": "d.VoidBy = s",
+   "to": "(deleted)",
+   "ms": 26938,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 144,
+   "line": 259,
+   "func": "void",
+   "kind": "statement",
+   "from": "out = append(out, k)",
+   "to": "(deleted)",
+   "ms": 25729,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 145,
+   "line": 261,
+   "func": "void",
+   "kind": "statement",
+   "from": "out = b.void(d, s, out)",
+   "to": "(deleted)",
+   "ms": 25731,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 146,
+   "line": 272,
+   "func": "Release",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 25569,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if cl.StruckAt == 0 {"
+  },
+  {
+   "id": 147,
+   "line": 272,
+   "func": "Release",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 25518,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if cl.StruckAt != 1 {"
+  },
+  {
+   "id": 148,
+   "line": 272,
+   "func": "Release",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 25679,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if !(cl.StruckAt != 0) {"
+  },
+  {
+   "id": 149,
+   "line": 273,
+   "func": "Release",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1828,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.76s | FAIL",
+   "mutated": "panic(\"claimcheck: claim \" + strconv.Itoa(id) - \" was struck; its bond went to the challenger\")"
+  },
+  {
+   "id": 150,
+   "line": 273,
+   "func": "Release",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: claim \" + strconv.Itoa(id) + \" was struck",
+   "to": "(deleted)",
+   "ms": 25662,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 151,
+   "line": 275,
+   "func": "Release",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 25617,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "if height <= cl.Posted+b.Window {"
+  },
+  {
+   "id": 152,
+   "line": 275,
+   "func": "Release",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 25657,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "if height < cl.Posted-b.Window {"
+  },
+  {
+   "id": 153,
+   "line": 275,
+   "func": "Release",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 25284,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if !(height < cl.Posted+b.Window) {"
+  },
+  {
+   "id": 154,
+   "line": 276,
+   "func": "Release",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1847,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.78s | FAIL",
+   "mutated": "panic(\"claimcheck: claim \" + strconv.Itoa(id) - \" is open until block \" + strconv.FormatInt(cl.Posted+b.Window, 10))"
+  },
+  {
+   "id": 155,
+   "line": 276,
+   "func": "Release",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 25442,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "panic(\"claimcheck: claim \" + strconv.Itoa(id) + \" is open until block \" + strconv.FormatInt(cl.Posted-b.Window, 10))"
+  },
+  {
+   "id": 156,
+   "line": 276,
+   "func": "Release",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 25768,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "panic(\"claimcheck: claim \" + strconv.Itoa(id) + \" is open until block \" + strconv.FormatInt(cl.Posted+b.Window, 11))"
+  },
+  {
+   "id": 157,
+   "line": 276,
+   "func": "Release",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: claim \" + strconv.Itoa(id) + \" is open un",
+   "to": "(deleted)",
+   "ms": 25732,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 158,
+   "line": 278,
+   "func": "Release",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 26997,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if cl.Released == 0 {"
+  },
+  {
+   "id": 159,
+   "line": 278,
+   "func": "Release",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 27179,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if cl.Released != 1 {"
+  },
+  {
+   "id": 160,
+   "line": 278,
+   "func": "Release",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 27239,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestEdges"
+   ],
+   "mutated": "if !(cl.Released != 0) {"
+  },
+  {
+   "id": 161,
+   "line": 279,
+   "func": "Release",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 2013,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.93s | FAIL",
+   "mutated": "panic(\"claimcheck: claim \" + strconv.Itoa(id) - \"'s bond went back already\")"
+  },
+  {
+   "id": 162,
+   "line": 279,
+   "func": "Release",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: claim \" + strconv.Itoa(id) + \"'s bond wen",
+   "to": "(deleted)",
+   "ms": 26850,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 163,
+   "line": 281,
+   "func": "Release",
+   "kind": "statement",
+   "from": "cl.Released = height",
+   "to": "(deleted)",
+   "ms": 25823,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 164,
+   "line": 289,
+   "func": "Status",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 6977,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes"
+   ],
+   "mutated": "case cl.StruckAt == 0:"
+  },
+  {
+   "id": 165,
+   "line": 289,
+   "func": "Status",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 6973,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestJSONAndHexes"
+   ],
+   "mutated": "case cl.StruckAt != 1:"
+  },
+  {
+   "id": 166,
+   "line": 291,
+   "func": "Status",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 24784,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "case cl.VoidBy > 0:"
+  },
+  {
+   "id": 167,
+   "line": 291,
+   "func": "Status",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 24731,
+   "status": "killed",
+   "by": [
+    "TestWrongClaimIsStruck"
+   ],
+   "mutated": "case cl.VoidBy >= 1:"
+  },
+  {
+   "id": 168,
+   "line": 293,
+   "func": "Status",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 6967,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestEdges",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "case height <= cl.Posted+b.Window:"
+  },
+  {
+   "id": 169,
+   "line": 293,
+   "func": "Status",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 25022,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestJSONAndHexes",
+    "TestEdges"
+   ],
+   "mutated": "case height < cl.Posted-b.Window:"
+  },
+  {
+   "id": 170,
+   "line": 300,
+   "func": "Len",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 60,
+   "status": "killed",
+   "by": [],
+   "mutated": "func (b /Book) Len() int { return len(b.claims) }"
+  },
+  {
+   "id": 171,
+   "line": 303,
+   "func": "Get",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 49,
+   "status": "killed",
+   "by": [],
+   "mutated": "func (b /Book) Get(id int) *Claim { return b.get(id) }"
+  },
+  {
+   "id": 172,
+   "line": 303,
+   "func": "Get",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 49,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t0.00s | FAIL",
+   "mutated": "func (b *Book) Get(id int) /Claim { return b.get(id) }"
+  },
+  {
+   "id": 173,
+   "line": 310,
+   "func": "Latest",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 24927,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "return +1"
+  },
+  {
+   "id": 174,
+   "line": 310,
+   "func": "Latest",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 25360,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "return -0"
+  },
+  {
+   "id": 175,
+   "line": 316,
+   "func": "Settled",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25368,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "if k > 0 && b.Status(k, height) == Final {"
+  },
+  {
+   "id": 176,
+   "line": 316,
+   "func": "Settled",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 25952,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "if k >= 1 && b.Status(k, height) == Final {"
+  },
+  {
+   "id": 177,
+   "line": 316,
+   "func": "Settled",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 25858,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "if k >= 0 || b.Status(k, height) == Final {"
+  },
+  {
+   "id": 178,
+   "line": 316,
+   "func": "Settled",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 26173,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "if k >= 0 && b.Status(k, height) != Final {"
+  },
+  {
+   "id": 179,
+   "line": 316,
+   "func": "Settled",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 26353,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "if !(k >= 0 && b.Status(k, height) == Final) {"
+  },
+  {
+   "id": 180,
+   "line": 319,
+   "func": "Settled",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 25893,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "return +1"
+  },
+  {
+   "id": 181,
+   "line": 319,
+   "func": "Settled",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 25710,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere"
+   ],
+   "mutated": "return -0"
+  },
+  {
+   "id": 182,
+   "line": 323,
+   "func": "get",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 6976,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if id <= 0 || id >= len(b.claims) {"
+  },
+  {
+   "id": 183,
+   "line": 323,
+   "func": "get",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 6814,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if id < 1 || id >= len(b.claims) {"
+  },
+  {
+   "id": 184,
+   "line": 323,
+   "func": "get",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25370,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths",
+    "TestEdges"
+   ],
+   "mutated": "if id < 0 && id >= len(b.claims) {"
+  },
+  {
+   "id": 185,
+   "line": 323,
+   "func": "get",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25499,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if id < 0 || id > len(b.claims) {"
+  },
+  {
+   "id": 186,
+   "line": 323,
+   "func": "get",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6865,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(id < 0 || id >= len(b.claims)) {"
+  },
+  {
+   "id": 187,
+   "line": 324,
+   "func": "get",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: no claim \" + strconv.Itoa(id))",
+   "to": "(deleted)",
+   "ms": 25258,
+   "status": "killed",
+   "by": [
+    "TestCheckRejectsBadPaths",
+    "TestEdges"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 188,
+   "line": 332,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1868,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.81s | FAIL",
+   "mutated": "s := \"{\\\"id\\\":\" + strconv.Itoa(c.ID) - \",\\\"topic\\\":\\\"\" + c.Topic + \"\\\",\\\"note\\\":\\\"\" + c.Note + \"\\\"\" +"
+  },
+  {
+   "id": 189,
+   "line": 332,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1780,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.72s | FAIL",
+   "mutated": "s := \"{\\\"id\\\":\" + strconv.Itoa(c.ID) + \",\\\"topic\\\":\\\"\" + c.Topic - \"\\\",\\\"note\\\":\\\"\" + c.Note + \"\\\"\" +"
+  },
+  {
+   "id": 190,
+   "line": 332,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1876,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.80s | FAIL",
+   "mutated": "s := \"{\\\"id\\\":\" + strconv.Itoa(c.ID) + \",\\\"topic\\\":\\\"\" + c.Topic + \"\\\",\\\"note\\\":\\\"\" + c.Note - \"\\\"\" +"
+  },
+  {
+   "id": 191,
+   "line": 333,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1849,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.77s | FAIL",
+   "mutated": "\",\\\"status\\\":\\\"\" + b.Status(id, height) - \"\\\",\\\"poster\\\":\\\"\" + string(c.Poster) + \"\\\",\\\"bond\\\":\" + strconv.FormatInt(c.Bond, 10) +"
+  },
+  {
+   "id": 192,
+   "line": 333,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1713,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.63s | FAIL",
+   "mutated": "\",\\\"status\\\":\\\"\" + b.Status(id, height) + \"\\\",\\\"poster\\\":\\\"\" + string(c.Poster) - \"\\\",\\\"bond\\\":\" + strconv.FormatInt(c.Bond, 10) +"
+  },
+  {
+   "id": 193,
+   "line": 333,
+   "func": "JSON",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 25226,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "\",\\\"status\\\":\\\"\" + b.Status(id, height) + \"\\\",\\\"poster\\\":\\\"\" + string(c.Poster) + \"\\\",\\\"bond\\\":\" + strconv.FormatInt(c.Bond, 11) +"
+  },
+  {
+   "id": 194,
+   "line": 333,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1832,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.77s | FAIL",
+   "mutated": "\",\\\"status\\\":\\\"\" + b.Status(id, height) + \"\\\",\\\"poster\\\":\\\"\" + string(c.Poster) + \"\\\",\\\"bond\\\":\" + strconv.FormatInt(c.Bond, 10) -"
+  },
+  {
+   "id": 195,
+   "line": 334,
+   "func": "JSON",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 25538,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "\",\\\"posted\\\":\" + strconv.FormatInt(c.Posted, 11) + \",\\\"until\\\":\" + strconv.FormatInt(c.Posted+b.Window, 10) +"
+  },
+  {
+   "id": 196,
+   "line": 334,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1859,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.79s | FAIL",
+   "mutated": "\",\\\"posted\\\":\" + strconv.FormatInt(c.Posted, 10) - \",\\\"until\\\":\" + strconv.FormatInt(c.Posted+b.Window, 10) +"
+  },
+  {
+   "id": 197,
+   "line": 334,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 25602,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "\",\\\"posted\\\":\" + strconv.FormatInt(c.Posted, 10) + \",\\\"until\\\":\" + strconv.FormatInt(c.Posted-b.Window, 10) +"
+  },
+  {
+   "id": 198,
+   "line": 334,
+   "func": "JSON",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 25455,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "\",\\\"posted\\\":\" + strconv.FormatInt(c.Posted, 10) + \",\\\"until\\\":\" + strconv.FormatInt(c.Posted+b.Window, 11) +"
+  },
+  {
+   "id": 199,
+   "line": 334,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1797,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.73s | FAIL",
+   "mutated": "\",\\\"posted\\\":\" + strconv.FormatInt(c.Posted, 10) + \",\\\"until\\\":\" + strconv.FormatInt(c.Posted+b.Window, 10) -"
+  },
+  {
+   "id": 200,
+   "line": 335,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1794,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.72s | FAIL",
+   "mutated": "\",\\\"steps\\\":\" + strconv.Itoa(c.Steps) - \",\\\"every\\\":\" + strconv.Itoa(c.Every) + \",\\\"points\\\":\" + strconv.Itoa(c.Points) +"
+  },
+  {
+   "id": 201,
+   "line": 335,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1709,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.64s | FAIL",
+   "mutated": "\",\\\"steps\\\":\" + strconv.Itoa(c.Steps) + \",\\\"every\\\":\" + strconv.Itoa(c.Every) - \",\\\"points\\\":\" + strconv.Itoa(c.Points) +"
+  },
+  {
+   "id": 202,
+   "line": 335,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1752,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.69s | FAIL",
+   "mutated": "\",\\\"steps\\\":\" + strconv.Itoa(c.Steps) + \",\\\"every\\\":\" + strconv.Itoa(c.Every) + \",\\\"points\\\":\" + strconv.Itoa(c.Points) -"
+  },
+  {
+   "id": 203,
+   "line": 336,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1714,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.64s | FAIL",
+   "mutated": "\",\\\"start\\\":\\\"\" + hex.EncodeToString(c.Start) - \"\\\",\\\"root\\\":\\\"\" + hex.EncodeToString(c.Root) + \"\\\"\" +"
+  },
+  {
+   "id": 204,
+   "line": 336,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1772,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.70s | FAIL",
+   "mutated": "\",\\\"start\\\":\\\"\" + hex.EncodeToString(c.Start) + \"\\\",\\\"root\\\":\\\"\" + hex.EncodeToString(c.Root) - \"\\\"\" +"
+  },
+  {
+   "id": 205,
+   "line": 337,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1779,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.70s | FAIL",
+   "mutated": "\",\\\"final\\\":\\\"\" + hex.EncodeToString(c.Final) - \"\\\",\\\"parent\\\":\" + strconv.Itoa(c.Parent) +"
+  },
+  {
+   "id": 206,
+   "line": 337,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1740,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.66s | FAIL",
+   "mutated": "\",\\\"final\\\":\\\"\" + hex.EncodeToString(c.Final) + \"\\\",\\\"parent\\\":\" + strconv.Itoa(c.Parent) -"
+  },
+  {
+   "id": 207,
+   "line": 338,
+   "func": "JSON",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 25867,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "\",\\\"struckAt\\\":\" + strconv.FormatInt(c.StruckAt, 11) + \",\\\"challenger\\\":\\\"\" + string(c.Challenger) + \"\\\"\" +"
+  },
+  {
+   "id": 208,
+   "line": 338,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1808,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.72s | FAIL",
+   "mutated": "\",\\\"struckAt\\\":\" + strconv.FormatInt(c.StruckAt, 10) - \",\\\"challenger\\\":\\\"\" + string(c.Challenger) + \"\\\"\" +"
+  },
+  {
+   "id": 209,
+   "line": 338,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1787,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.71s | FAIL",
+   "mutated": "\",\\\"struckAt\\\":\" + strconv.FormatInt(c.StruckAt, 10) + \",\\\"challenger\\\":\\\"\" + string(c.Challenger) - \"\\\"\" +"
+  },
+  {
+   "id": 210,
+   "line": 339,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1775,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.71s | FAIL",
+   "mutated": "\",\\\"interval\\\":\" + strconv.Itoa(c.Interval) - \",\\\"voidBy\\\":\" + strconv.Itoa(c.VoidBy) +"
+  },
+  {
+   "id": 211,
+   "line": 339,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1727,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.66s | FAIL",
+   "mutated": "\",\\\"interval\\\":\" + strconv.Itoa(c.Interval) + \",\\\"voidBy\\\":\" + strconv.Itoa(c.VoidBy) -"
+  },
+  {
+   "id": 212,
+   "line": 340,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1721,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.66s | FAIL",
+   "mutated": "\",\\\"checks\\\":\" + strconv.Itoa(c.Checks) - \",\\\"lastCheck\\\":\" + strconv.FormatInt(c.LastCheck, 10) +"
+  },
+  {
+   "id": 213,
+   "line": 340,
+   "func": "JSON",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 25844,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "\",\\\"checks\\\":\" + strconv.Itoa(c.Checks) + \",\\\"lastCheck\\\":\" + strconv.FormatInt(c.LastCheck, 11) +"
+  },
+  {
+   "id": 214,
+   "line": 340,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1715,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.64s | FAIL",
+   "mutated": "\",\\\"checks\\\":\" + strconv.Itoa(c.Checks) + \",\\\"lastCheck\\\":\" + strconv.FormatInt(c.LastCheck, 10) -"
+  },
+  {
+   "id": 215,
+   "line": 341,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1714,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.65s | FAIL",
+   "mutated": "\",\\\"late\\\":\" + strconv.Itoa(c.Late) - \",\\\"released\\\":\" + strconv.FormatInt(c.Released, 10) + \",\\\"children\\\":[\""
+  },
+  {
+   "id": 216,
+   "line": 341,
+   "func": "JSON",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 26562,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "\",\\\"late\\\":\" + strconv.Itoa(c.Late) + \",\\\"released\\\":\" + strconv.FormatInt(c.Released, 11) + \",\\\"children\\\":[\""
+  },
+  {
+   "id": 217,
+   "line": 341,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1805,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.74s | FAIL",
+   "mutated": "\",\\\"late\\\":\" + strconv.Itoa(c.Late) + \",\\\"released\\\":\" + strconv.FormatInt(c.Released, 10) - \",\\\"children\\\":[\""
+  },
+  {
+   "id": 218,
+   "line": 343,
+   "func": "JSON",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 26691,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if i >= 0 {"
+  },
+  {
+   "id": 219,
+   "line": 343,
+   "func": "JSON",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 28027,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if i > 1 {"
+  },
+  {
+   "id": 220,
+   "line": 343,
+   "func": "JSON",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 27980,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if !(i > 0) {"
+  },
+  {
+   "id": 221,
+   "line": 344,
+   "func": "JSON",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 1950,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.88s | FAIL",
+   "mutated": "s -= \",\""
+  },
+  {
+   "id": 222,
+   "line": 346,
+   "func": "JSON",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 1975,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.90s | FAIL",
+   "mutated": "s -= strconv.Itoa(k)"
+  },
+  {
+   "id": 223,
+   "line": 346,
+   "func": "JSON",
+   "kind": "statement",
+   "from": "s += strconv.Itoa(k)",
+   "to": "(deleted)",
+   "ms": 1946,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.87s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 224,
+   "line": 348,
+   "func": "JSON",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 1905,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.84s | FAIL",
+   "mutated": "return s - \"]}\""
+  },
+  {
+   "id": 225,
+   "line": 354,
+   "func": "Hexes",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 27466,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if s != \"\" {"
+  },
+  {
+   "id": 226,
+   "line": 354,
+   "func": "Hexes",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 27152,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if !(s == \"\") {"
+  },
+  {
+   "id": 227,
+   "line": 361,
+   "func": "Hexes",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 26106,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if err == nil {"
+  },
+  {
+   "id": 228,
+   "line": 361,
+   "func": "Hexes",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 26154,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "if !(err != nil) {"
+  },
+  {
+   "id": 229,
+   "line": 362,
+   "func": "Hexes",
+   "kind": "statement",
+   "from": "panic(\"claimcheck: bad hex: \" + err.Error())",
+   "to": "(deleted)",
+   "ms": 25335,
+   "status": "killed",
+   "by": [
+    "TestJSONAndHexes"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 230,
+   "line": 364,
+   "func": "Hexes",
+   "kind": "statement",
+   "from": "out[i] = b",
+   "to": "(deleted)",
+   "ms": 1804,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck \t1.74s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 231,
+   "line": 372,
+   "func": "word",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 6862,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if len(s) != 0 || len(s) > max {"
+  },
+  {
+   "id": 232,
+   "line": 372,
+   "func": "word",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 6973,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestPropertyOneWrongStep"
+   ],
+   "mutated": "if len(s) == 1 || len(s) > max {"
+  },
+  {
+   "id": 233,
+   "line": 372,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25921,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if len(s) == 0 && len(s) > max {"
+  },
+  {
+   "id": 234,
+   "line": 372,
+   "func": "word",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 25828,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if len(s) == 0 || len(s) >= max {"
+  },
+  {
+   "id": 235,
+   "line": 372,
+   "func": "word",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6961,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(len(s) == 0 || len(s) > max) {"
+  },
+  {
+   "id": 236,
+   "line": 375,
+   "func": "word",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 25653,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "for i := 1; i < len(s); i++ {"
+  },
+  {
+   "id": 237,
+   "line": 375,
+   "func": "word",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 6934,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "for i := 0; i <= len(s); i++ {"
+  },
+  {
+   "id": 238,
+   "line": 375,
+   "func": "word",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 6974,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "for i := 0; i < len(s); i-- {"
+  },
+  {
+   "id": 239,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25206,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if !(ch > 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 240,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 24956,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' || ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 241,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "<=",
+   "to": "<",
+   "ms": 25320,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch < 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 242,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 6587,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' && ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 243,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25588,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch > 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 244,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 25604,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' || ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 245,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "<=",
+   "to": "<",
+   "ms": 25606,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch < 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 246,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25357,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' && ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 247,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 25843,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch > '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 248,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 25675,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' || ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 249,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "<=",
+   "to": "<",
+   "ms": 25585,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch < '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 250,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25431,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' && ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 251,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 25633,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch != '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 252,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25913,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' && ch == '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 253,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 25620,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch != '.' || ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 254,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 26020,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' && ch == '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 255,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 24667,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch != '_' || ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 256,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25332,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' && ch == ':' || ch == '-') {"
+  },
+  {
+   "id": 257,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 25172,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch != ':' || ch == '-') {"
+  },
+  {
+   "id": 258,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 25092,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' && ch == '-') {"
+  },
+  {
+   "id": 259,
+   "line": 377,
+   "func": "word",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 25158,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch != '-') {"
+  },
+  {
+   "id": 260,
+   "line": 377,
+   "func": "word",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6710,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(!(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '/' || ch == '.' || ch == '_' || ch == ':' || ch == '-')) {"
+  },
+  {
+   "id": 261,
+   "line": 385,
+   "func": "text",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 25653,
+   "status": "killed",
+   "by": [
+    "TestPostRules"
+   ],
+   "mutated": "if len(s) >= max {"
+  },
+  {
+   "id": 262,
+   "line": 385,
+   "func": "text",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 6656,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "if !(len(s) > max) {"
+  },
+  {
+   "id": 263,
+   "line": 388,
+   "func": "text",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 25827,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "for i := 1; i < len(s); i++ {"
+  },
+  {
+   "id": 264,
+   "line": 388,
+   "func": "text",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 6860,
+   "status": "killed",
+   "by": [
+    "TestHonestClaimAgreesEverywhere",
+    "TestWrongClaimIsStruck",
+    "TestLateWrongIntervalIsNotStruck",
+    "TestCheckRejectsBadPaths"
+   ],
+   "mutated": "for i := 0; i <= len(s); i++ {"
+  },
+  {
+   "id": 265,
+   "line": 388,
+   "func": "text",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 26820,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "for i := 0; i < len(s); i-- {"
+  },
+  {
+   "id": 266,
+   "line": 389,
+   "func": "text",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 26545,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch <= 0x20 || ch > 0x7e || ch == '\"' || ch == '\\\\' {"
+  },
+  {
+   "id": 267,
+   "line": 389,
+   "func": "text",
+   "kind": "constant",
+   "from": "0x20",
+   "to": "0x21",
+   "ms": 26596,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x21 || ch > 0x7e || ch == '\"' || ch == '\\\\' {"
+  },
+  {
+   "id": 268,
+   "line": 389,
+   "func": "text",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 26767,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x20 && ch > 0x7e || ch == '\"' || ch == '\\\\' {"
+  },
+  {
+   "id": 269,
+   "line": 389,
+   "func": "text",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 27026,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x20 || ch >= 0x7e || ch == '\"' || ch == '\\\\' {"
+  },
+  {
+   "id": 270,
+   "line": 389,
+   "func": "text",
+   "kind": "constant",
+   "from": "0x7e",
+   "to": "0x7f",
+   "ms": 27052,
+   "status": "killed",
+   "by": [
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x20 || ch > 0x7f || ch == '\"' || ch == '\\\\' {"
+  },
+  {
+   "id": 271,
+   "line": 389,
+   "func": "text",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 26802,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x20 || ch > 0x7e && ch == '\"' || ch == '\\\\' {"
+  },
+  {
+   "id": 272,
+   "line": 389,
+   "func": "text",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 26808,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x20 || ch > 0x7e || ch != '\"' || ch == '\\\\' {"
+  },
+  {
+   "id": 273,
+   "line": 389,
+   "func": "text",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 26573,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x20 || ch > 0x7e || ch == '\"' && ch == '\\\\' {"
+  },
+  {
+   "id": 274,
+   "line": 389,
+   "func": "text",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 26395,
+   "status": "killed",
+   "by": [
+    "TestPostRules",
+    "TestEdges"
+   ],
+   "mutated": "if ch := s[i]; ch < 0x20 || ch > 0x7e || ch == '\"' || ch != '\\\\' {"
+  }
+ ]
+}

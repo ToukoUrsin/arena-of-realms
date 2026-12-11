@@ -650,7 +650,8 @@ export function ecoApi(h) {
     Object.defineProperty(job, "onClean", { enumerable: false, value: async () => {
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
-      job.result = p ? { ...p, page: page(w.path) } : null;
+      // an entry that joined after round 5 is in the claims, not in ecology/v1
+      job.result = p ? { ...p, page: page(w.path) } : await h.claims.programOf("clean", w.path).catch(() => null);
       job.cleanAt = Date.now();
     } });
     try {
@@ -694,13 +695,14 @@ export function ecoApi(h) {
       await playAll(job);
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
-      job.result = p ? { ...p, page: page(w.path) } : null;
+      // an entry that joined after round 5 is in the claims, not in ecology/v1
+      job.result = p ? { ...p, page: page(w.path) } : await h.claims.programOf("clean", w.path).catch(() => null);
       if (NW.on) {
         job.noisyReplay = await replayOf(w.path, NW).catch(() => null);
         const np = await NW.qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
-        job.noisyResult = np ? { ...np, page: h.gnoweb + "/r/" + NECO.replace(/^gno\.land\/r\//, "") + ":prog/" + w.path } : null;
+        job.noisyResult = np ? { ...np, page: h.gnoweb + "/r/" + NECO.replace(/^gno\.land\/r\//, "") + ":prog/" + w.path } : await h.claims.programOf("noisy", w.path).catch(() => null);
       }
-      if (!p && !job.replay) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
+      if (!job.result && !job.replay) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
       job.timing = { seconds: Math.round((Date.now() - job.t0) / 1000), steps: job.steps.map((s) => ({ key: s.key, seconds: s.t1 ? Math.round((s.t1 - s.t0) / 1000) : null })) };
       learnTimes(job);
       h.bust(); expire();

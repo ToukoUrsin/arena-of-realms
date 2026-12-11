@@ -8,6 +8,7 @@ In 1984 Robert Axelrod stopped reading his tournament as a league table and ran 
 - The population on gnoweb, drawn by the realm's own `Render`: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1
 - Every entry replayed in 1980, ranked: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2
 - The noisy world: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology (and `noisy/league`, `noisy/replay`)
+- The runs as claims the chain checks on challenge (since round 5): https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology (package `p/claimcheck`)
 - Add an ecology to your own realm in ten lines: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
@@ -29,6 +30,22 @@ Axelrod (1984, pp. 182–183) reran his first round with a 1% chance of misperce
 - The shared noisy population moves with each entry (1,000 generations after each): Tit for Two Tats 1% → 57.74%; Generous Tit for Tat 1% → 98.22%; Tit for Tat dies out at generation 3,979, Tit for Two Tats at 7,673. Two-Betrayal Strike 1% → 15.52%. At generation 13,000: Generous Tit for Tat 72.34%, Two-Betrayal Strike 18.19%, Forgiving Copycat 4.72%, and Odd Grudge (our live test through the app) 1% → 4.34%.
 - Each entry's replay of 1980, clean vs noisy: Tit for Tat ends with 12.8–16.0% in all 12 clean replays and below 0.01% in 4 of 12 noisy ones. Generous Tit for Tat: 1st with 14.19% clean, 1st with 99.998% noisy. Quarter Test: dies out clean, 1st with 83.86% noisy.
 - Parity: `ref/noisy_parity.py` re-derives every game length and misread from the revealed seeds and matches the chain's points and moves in 144 of 144 cells (115,574 moves, 1.01% misread). The noisy founding run matches Python axelrod to 1.0e-11 (11 units of 2^-40).
+
+## The chain checks instead of re-running (since 2026-12-11)
+
+Until round 5 the chain re-ran every entry's replay of 1980 (`ecology/v2`, 1.27B gas) and the shared population (`ecology/v1`, 4.03B gas for 1,000 generations of 33 programs in the last release), in both worlds. Now those runs are **claims the chain checks only when challenged** ([`p/claimcheck`](https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck)). The leagues still play every match on chain, since they call the entrants' realms.
+
+- **A claim** is a start state, a step count, the final state and the Merkle root of a checkpoint every k steps, posted with a bond (testnet GNOT). The leaves travel in the post transaction and a `ClaimPosted` event; the realm stores the root.
+- **A challenge names one interval.** The challenger gives the state at checkpoint c with its Merkle path and the claimed checkpoint c+1 with its path; the chain re-runs only those k steps and compares. If they differ within the window (300 blocks), the claim is struck, its bond goes to the challenger, and every claim built on it (by `Parent`) is marked void. No bisection game is needed: the challenger finds the first wrong checkpoint off chain, and the one before it is a true state.
+- **Any deterministic step function** can use it: a realm implements `Step(i int, state []byte) []byte` (and, optionally, `Run` for many steps at once).
+- **[`checked/ecology`](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology)** (block 1,790,672) is the ecology on it: the step is `p/replicator`'s, the payoffs are the league's stored matches, read when a challenge comes. Replays of 1980 are 1,000 generations with a checkpoint every 50; the shared population is a chain of claims from generation 0 (the founding run, then 1,000 generations after each entry), a checkpoint every 25, each built on the one before. `ecology/v1` and `v2` keep their history and are no longer played by the app.
+- **[`checked/hashchain`](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain)** (block 1,790,683), the second consumer, in 84 lines: iterated sha256. Live: 10,000 hashes posted at block 1,790,999 (119M gas), interval 37 checked at block 1,791,000 (21.7M gas, agreed).
+- **Our watcher** (`app/claims.mjs`) re-computes every claim, whoever posted it, from the league's stored matches and the start state the realm derives, and challenges the first wrong interval. Live test: the builder's key posted a deliberately wrong founding run, labelled `TEST` in its note (claim 0, block 1,790,789; checkpoint 20 on wrong), and a second test claim built on it (claim 1, block 1,790,790). The watcher challenged interval 19 (generations 475 to 500) and the chain struck claim 0 at block 1,790,808, 19 blocks later (69,950,004 gas); claim 1 became void in the same transaction.
+- **Check it yourself**: the app's claims section challenges any interval you pick, from the server's testnet key (a few per visitor a day).
+
+Gas per release (one entry, both worlds), measured on Onyx: before, the release of Third Strike Forgiver (blocks 1,789,917 to 1,790,000) used 29 transactions and 14.73B gas: 3.29B for the league matches, 11.42B for the replays and shared-population runs. Now the league matches stay, and the replays and population runs are 4 posts: at most 58M gas per replay claim and 106M per population claim (33 programs), so about 0.33B instead of 11.42B, and the release about 3.65B in 13 transactions instead of 14.73B in 29. A challenge costs 70M gas (an interval of 25 generations of 15 programs) to 170M (25 generations of 33 programs); a `Release` returning the bonds that are due costs 5.6M to 7.1M; there is none unless someone disagrees.
+
+**Tests** (gno 1.8.1): `p/claimcheck` 12 unit tests and 2 property tests (300 random claims with one wrong step: exactly the interval holding it strikes, and an honest claim agrees on every interval; random Merkle trees of 1 to 70 leaves); filetests `eco14_checked` (replay claims equal `ecology/v2` for 16 of 16 programs; a wrong population claim is struck and its child voided), `eco15_claimsfixture`, `cc1_hashchain`; `tools/claims-parity.mjs --live` (the server's JS equals `ecology/v2` and `noisy/replay` on Onyx for all 18 entries in both worlds). Mutation testing (`tools/mutate.mjs`, every function; the first runs' survivors that were not equivalent got new tests: `TestEdges` and a 64-bit index vector): p/claimcheck's claims code 234 of 235 viable mutants killed, its Merkle tree 119 of 129; the 11 survivors are equivalent (10 change only a slice's starting capacity, 1 returns the same number), each with its reason in `docs/mutation/`.
 
 ## How it works
 
@@ -61,11 +78,12 @@ Anyone can make a room (for example "ECON 101 week 5") on the app's Rooms sectio
 | league founding | 42 txs, at most 264M gas each |
 | `ecology/v2` `Play`: one entry's 1,000 generations | 1 tx; 1.23B to 1.27B gas on Onyx (6 logged); filetest: 1.24B for 999 generations |
 | noisy realms, gas per tx (cap 3B) | league `Play` ≤ 1.07B; ecology `Play` ≤ 820M; replay 1.09B–1.34B |
-| VM cost of the replicator | ~1.25M gas per generation of 16 programs |
+| VM cost of the replicator | ~1.25M gas per generation of 16 programs; ~3.8M per generation of 31 (ecology/v1, 3.83B for 1,000 generations) |
 | tests (on gno 1.8.1) | replicator 21 (9 + 4 property + 8 boundary), noisy league 12, ecoleague 7, rooms 2 + filetest, ecology 10, ecology/v2 3, rps 3, filetests eco1-eco11 (eco10-11: gas) |
-| mutation testing (tools/mutate.mjs; survivors' reasons in docs/mutation/) | p/replicator 160 of 166 mutants killed; noisy league match code 132 of 138; clean league match code 77 of 82; the 17 survivors are equivalent |
+| mutation testing (tools/mutate.mjs; survivors' reasons in docs/mutation/) | p/replicator 160 of 166 mutants killed; noisy league match code 132 of 138; clean league match code 77 of 82; p/claimcheck 234 of 235 and its Merkle tree 119 of 129; the 28 survivors are equivalent |
 | property tests of p/replicator | 30 random populations of 2 to 30 programs: shares sum to exactly 2^40 units, none above it; extinction never reverses; program order changes nothing; Step equals a schoolbook 128-bit rule |
 | gas of a Step that skips extinct programs (measured, not deployed) | 1,000 generations of the founding 15: 1,061,372,400 → 572,003,685 gas (46% less), same shares to the unit |
+| claims (round 5, Onyx) | post: 39.7M to 58.0M gas a replay, 61.2M to 106.3M a population run; challenge 21.7M (100 hashes) to 169.7M; release 5.6M to 7.1M |
 | two releases at once on the one shared-cpu-1x machine (live, 2026-12-11) | release 200 s (ETA 401 s), clean result after 90 s; the second check refused in 2.2 s with when to retry; home reads p50 475 ms, max 1.6 s, all 200 |
 
 ## Limits
