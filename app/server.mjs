@@ -153,7 +153,8 @@ function run(args, input, home = KEYHOME) {
   return new Promise((res, rej) => {
     const p = execFile(GNOKEY, [...args, "-home", home], { timeout: 90_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
       const out = String(stdout) + String(stderr);
-      if (err) return rej(new Error(out.trim().split("\n").slice(-3).join(" ") || err.message));
+      // keep the lines that say why (Data:, "deliver transaction failed", "exceeds") with the last three
+      if (err) { const ls = out.trim().split("\n"); return rej(new Error([...ls.filter((l) => /Data:|transaction failed|exceeds/.test(l)).slice(0, 3), ...ls.slice(-3)].join(" ") || err.message)); }
       res(out);
     });
     if (input != null) p.stdin.end(input);

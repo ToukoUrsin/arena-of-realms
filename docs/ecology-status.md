@@ -1,66 +1,56 @@
 # Ecology upgrade: status
 
-Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched).
-Nothing on Onyx has been changed by this branch. The realms the submitted app uses keep working as they are.
+Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11.
 
-## Blocker: testnet GNOT (checked 2026-12-11)
+## On chain (onyx-1)
 
-Balances on onyx-1 (bank/balances):
-
-| key | address | balance |
-|---|---|---|
-| tavern (admin and deploy key) | g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c | 0 |
-| tavern2 | g1qnmntc3ld8az3ndq0snvszmg62f5gktflfdf5y | 0 |
-| tavern-treasury | g147d0z668v6fdul728uj3zxv5ct6yvxuna84xfd | 0 |
-| legend-* keys, arena-test-alld, adena-e2e | | 0 |
-| arena-treasury | g18vm2deasghxn0xzzecqy6ge74fgyxq07qv22ec | 1.407658 GNOT |
-
-arena-treasury is the treasury of the submitted app (hk-gnome-tavern, guest path). It is not spent here,
-so the submitted version keeps working. No faucet route was tried (the faucet needs a CAPTCHA).
-
-**Exact need.** Send testnet GNOT to these addresses:
-
-| to | amount | for |
-|---|---|---|
-| tavern g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c | **20 GNOT** (minimum) | the 4 packages and both founding runs (table below) |
-| tavern g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c | +7 GNOT | 2 demo entries labelled as ours |
-| tavern-treasury g147d0z668v6fdul728uj3zxv5ct6yvxuna84xfd | +18 GNOT | treasury of the new app hk-gnome-tavern-eco: about 5 capped guest entries |
-
-The total for everything is 45 GNOT; 20 GNOT is enough to deploy and run the founding population.
-
-How the estimate is made: storage costs 100 ugnot per byte (the storageFee/storageDelta of every call in deploy-log.jsonl).
-A stored package takes about 1.27 times its source size (p/legends: 16,497 source bytes, 20,942 stored per vm/qstorage).
-Gas costs 1 ugnot per 1,000 gas wanted, and gas wanted is set at gas used ×1.1.
-
-| step | gas (measured in gno tests) | storage | GNOT |
+| package | path | added at block | status |
 |---|---|---|---|
-| addpkg p/replicator (6,935 B source) | ~25M | ~9 KB | 0.95 |
-| addpkg r/ecoleague/v1 (31,972 B) | ~30M | ~47 KB | 4.8 |
-| addpkg r/ecology/v1 (31,863 B) | ~30M | ~41 KB | 4.2 |
-| addpkg r/rps/v1 (7,354 B, init runs 400 generations) | ~60M | ~13 KB | 1.4 |
-| league founding: 30 Play txs (draws plus 105 matches) | 1.78B in total | ~6.5 KB | 2.6 |
-| ecology founding: 1,000 generations in 2 Play txs | 1.38B | ~30 KB | 4.5 |
-| margin for failed or retried txs | | | 1.5 |
-| **minimum** | | | **20** |
-| each further entry: addpkg (~0.5), Enter, draw and 15 matches (~0.8), 1,000 generations at n=16 (~1.6B gas, 1.8) | | | ~3.5 |
+| replicator maths | `gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator` | 1,771,525 | live |
+| league | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1` | 1,771,994 | live |
+| ecology | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1` | 1,772,043 | live |
+| rock-paper-scissors / hawk-dove importer | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/rps/v1` | 1,772,645 | live, Advance(1000) at 1,772,659 |
+| demo entry "Tit for Two Tats" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t` | 1,772,495 | entered |
+| demo entry "Always Defect" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld` | 1,772,515 | entered, extinct at generation 2,020 |
 
-Ready to run the moment the GNOT arrives (`tools/deploy-eco.mjs`, logging each spend to gno/deploy-log.jsonl).
+- League founding queue: 38 Play txs (blocks 1,772,370 to 1,772,489), the 15 programs of 1980, 120 matches.
+- Ecology founding run: 1,000 generations in 2 Play txs (blocks 1,772,491 and 1,772,493; 867.4M and 350.5M gas).
+  Winner: Tit for Tat (15.05%). Extinct (share below 1e-6): random at gen 21, anonymous 23, joss 24, tullock 25,
+  feld 30, downing 38, graaskamp 68. Eight survive.
+- Each demo entry: 1,000 more generations in 2 Play txs (766.8M to 805.2M and 492.9M to 621.1M gas).
+- Every transaction is in `gno/deploy-log.jsonl` (steps `eco:*`). Spent by tavern: 34.2 GNOT of 259.
 
-## Done (all tests run through drun, none on the box)
+Onyx runs the inert code-submission policy: a new package stays parked until the gpao approver enables it
+(https://gpas.onyx.testnets.gno.land shows its verdicts). Two things learned:
+1. The approver refuses a package whose storage deposit is above the submitter's `-max-deposit`
+   ("not enough gnot for storage"). ecoleague needs about 8.4 GNOT; tools/deploy-eco.mjs now caps at 40.
+2. init runs in the approver's enable transaction. rps/v1 first ran 400 generations in init; the approver
+   marked it "passed" but never enabled it. Resubmitted with no generations in init; it went live.
 
-- `p/<admin>/replicator`: exact integer replicator (shares in units of 2^-40, payoffs per move in units of 2^-20, 128-bit means). 8 tests pass, including vectors from Python (ref/replicator_vectors.json).
-- `r/<admin>/ecoleague/v1`: the league with no admin key. Seeds come from a separate draw tx, called only by a user, that uses the block after entry. Lengths 100-199 come from the seed. A program that panics is benched; a program that tries to write the arena's state is benched too.
-- `r/<admin>/ecology/v1`: the replicator population over the league's typed API, gas per Play bounded (Budget 160,000 = generations × n²), history every 10 generations, per-program results, and "who took its share". Render draws a stacked-area SVG; `:prog/<id>` draws one program's curve.
-- `r/<admin>/rps/v1`: a second tiny realm (rock-paper-scissors and hawk-dove) that imports the replicator package, with a test.
-- Filetests eco1-eco7: liveness (a trapping program is benched, so Play cannot stall), a writer, user-only calls, a full ecology run, gas at 1 and 101 generations, and a write to the league's state.
-- docs/ecology-api.md: the server endpoints (being built).
+## Parity with Python axelrod
 
-## Measured gas (gno 1.8.1 test VM)
+`ref/ecology_parity.json`: axelrod 4.14.0 `Ecosystem` on the chain's own founding matrix (MatrixJSON at
+block 1,772,498), 1,000 generations, run on drun. Max difference from the realm's exact shares:
+5.9e-10 (651 units of 2^-40). Same winner, same survivors, same extinction generations.
+`gno/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator/parity1980_test.gno` checks the package reproduces the realm's stored founding shares
+exactly and stays within 1e-9 of axelrod.
 
-- Ecology: ~1.38M gas per generation at n=15. One Play of up to 711 generations is ~1B gas, under the 3B block limit.
-- League founding: ~1.74-1.78B gas in total over 30 txs.
-- Render at 60 programs × 1,000 records: ~0.93B gas (qrender limit 3B). At 16 programs × 200 records: ~0.26B.
+## Tests (all through drun, none on the box)
 
-## Next
+`gno test` (gno 1.8.1): replicator (9 tests, incl. TestFounding1980Parity), ecology/v1 (10, incl. Render SVG
+and gas), rps/v1 (3, incl. Render SVG), filetests eco1_liveness (panicking member benched, league goes on),
+eco2_writer, eco3_notuser, eco4_ecology, eco5_gas1, eco6_gas101, eco7_rewriter, eco8_dryfixture: all pass.
+`tools/ecodry-check.mjs`: the off-chain dry run's forecast is byte-equal to the realm's Forecast.
+`tools/e2e-eco-local.sh` (gnodev): every /api/eco endpoint, a guest entry end to end, gnoweb pages
+(`ref/e2e-eco-local.json`).
 
-parity script on drun (ref/ecology_parity.json), server /api/eco/*, off-chain dry run, numbers.mjs, README limits, Fly app hk-gnome-tavern-eco, then deploy.
+## App
+
+https://hk-gnome-tavern-eco.fly.dev (fly.eco.toml: shared-cpu-1x, 512 MB, stops when idle, one machine;
+treasury tavern-treasury). The eco dry run needed 420-600 MB of resident memory; with GOMEMLIMIT=250MiB on
+the gno child it stays under 320 MB with the same result.
+
+## Left
+
+- Stretch (1987 GA): not started.

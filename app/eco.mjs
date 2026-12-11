@@ -66,7 +66,11 @@ export function ecoApi(h) {
       try {
         const tx = await h.locked(treasury.name, () => h.call(treasury, "Play", [String(playState.k)], { pkg: LEAGUE, max: PLAY_GAS, deposit: 3_000_000 }));
         logTx(job, key, "league.Play", tx);
-        if (job && key === "draw") h.step(job, "draw", { status: "ok" });
+        if (key === "draw") {
+          // its matches can be played from the next block on; a Play simulated in the draw's block plays nothing and would size the gas at that
+          for (let i = 0; i < 60 && (await h.height()) <= tx.height; i++) await new Promise((r) => setTimeout(r, 1000));
+          if (job) h.step(job, "draw", { status: "ok" });
+        }
       } catch (e) {
         const s = String(e.message || e);
         if (/out of gas/i.test(s) && playState.k > 1) { playState.k = Math.floor(playState.k / 2); continue; }
