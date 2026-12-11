@@ -43,6 +43,9 @@ const NOISY_ECO_PATH = `gno.land/r/${ADMIN}/noisy/ecology`;
 // SEEDS: how many forecast seeds the replay forecast runs; ECODRY_SHARED=0 skips the shared population's forecast
 const SEEDS = Math.max(1, Math.min(16, Number(process.env.ECODRY_SEEDS || 8)));
 const SHARED = process.env.ECODRY_SHARED !== "0";
+// NSEEDS: how many of those seeds the noisy world's forecast runs (its first NSEEDS; ECODRY_NOISY_SEEDS, at most SEEDS).
+// A noisy match is five games, so each noisy seed costs about five clean ones.
+const NSEEDS = Math.max(1, Math.min(SEEDS, Number(process.env.ECODRY_NOISY_SEEDS || SEEDS)));
 // ECODRY_VMCHECK=1: also run seed 0's replay with the realm's own TrialJSON and require tools/replay.mjs to give the same bytes
 const VMCHECK = process.env.ECODRY_VMCHECK === "1";
 // LEAN: without the shared population's forecast and the VM check, the dry run needs only the
@@ -751,8 +754,8 @@ func main(cur realm) {
 		println("@@trial")
 		println(trialJSON(t))
 	}
-${nz ? `	plans := []string{${Array.from({ length: SEEDS }, (_, k) => '"' + planOf(k) + '"').join(", ")}}
-	for k := 0; k < ${SEEDS}; k++ {
+${nz ? `	plans := []string{${Array.from({ length: NSEEDS }, (_, k) => '"' + planOf(k) + '"').join(", ")}}
+	for k := 0; k < ${NSEEDS}; k++ {
 		t := nleague.ForecastSeededV(${P}, k, "${codeKey}", ${nCells.members.length + 1}, ${nCells.done}, "${bench(nCells)}", plans[k])
 		println("@@ntrial")
 		println(ntrialJSON(t))
@@ -792,7 +795,7 @@ ${VMCHECK ? `		if k == 0 {
 ` : ""}	}
 ${nz ? `${SHARED ? `	println("@@nforecast")
 	println(necology.Forecast(${P}, 0))
-` : ""}	for k := 0; k < ${SEEDS}; k++ {
+` : ""}	for k := 0; k < ${NSEEDS}; k++ {
 		t := nleague.ForecastSeeded(${P}, k, "${codeKey}")
 		println("@@ntrial")
 		println(ntrialJSON(t))
@@ -870,7 +873,7 @@ try {
     if (SHARED) nForecast = JSON.parse(outp[outp.indexOf("@@nforecast") + 1]);
     const nt = outp.map((l, i) => (l === "@@ntrial" ? JSON.parse(outp[i + 1]) : null)).filter(Boolean)
       .map((t) => ({ id: t.id, name: t.name, self: t.self, selfMoves: t.selfMoves, opp: t.m.map((x) => x[0]), mine: t.m.map((x) => x[1]), theirs: t.m.map((x) => x[2]), moves: t.m.map((x) => x[3]) }));
-    if (nt.length !== SEEDS) throw new Error("noisy trials");
+    if (nt.length !== NSEEDS) throw new Error("noisy trials");
     const nl = legendPayFromCells(nCells);
     const nn = new Map(nEco.programs.map((p) => [p.league, p.name]));
     const nleg = nCells.members.slice(0, LEGENDS).map((m, k) => ({ id: m.id, name: nn.get(k) || m.id }));

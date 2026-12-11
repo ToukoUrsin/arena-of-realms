@@ -316,6 +316,8 @@ export function ecoApi(h) {
     }).then((s) => { lastState = { s, at: Date.now() }; return s; });
   }
   async function chainState() {
+    // a copy read in the last 75 s (the background read runs every minute) is used at once
+    if (lastState && Date.now() - lastState.at < 75_000) { freshState().catch(() => {}); return lastState.s; }
     const fresh = freshState();
     if (!lastState) return fresh;
     const last = lastState;
@@ -323,9 +325,9 @@ export function ecoApi(h) {
     const stale = () => ({ ...last.s, staleSince: new Date(last.at).toISOString() });
     return Promise.race([fresh.catch(stale), new Promise((ok) => setTimeout(() => ok(stale()), 8_000))]);
   }
-  // read it once after a boot, so the first visitor's dry run has a copy to fall back on, then every two
-  // minutes, so the copy a check falls back on when the RPC is slow is never older than that
-  if (ECODRY) { setTimeout(() => freshState().catch(() => {}), 3_000); setInterval(() => freshState().catch(() => {}), 120_000); }
+  // read it once after a boot, so the first visitor's dry run has a copy to fall back on, then every
+  // minute, so a check rarely waits for the RPC and the copy it falls back on is never old
+  if (ECODRY) { setTimeout(() => freshState().catch(() => {}), 3_000); setInterval(() => freshState().catch(() => {}), 60_000); }
   let active = 0;
   const line = [];
   const SLOTS = +process.env.ECODRY_SLOTS || 1;

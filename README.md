@@ -38,7 +38,7 @@ Axelrod (1984, pp. 182–183) reran his first round with a 1% chance of misperce
 - **`ecology/v1`** reads the league through typed calls, runs at most 160,000 / n² generations per `Play` (anyone may call it), keeps history every 10 generations and draws its own stacked-area SVG.
 - **`ecology/v2`** replays 1980 for every league entry (`Play`, anyone may call it, runs one entry's 1,000 generations) and draws a ranked board and an SVG per entry.
 - **The VM guards state.** A strategy that writes the opponent's history (`theirs[i] = C`) is refused by the Gno VM: `cannot directly modify readonly tainted object`. No check of ours does that.
-- **Forecast, free.** For code not yet deployed, the app plays it with the league's own code under 8 forecast seeds and runs the same replays off chain, clean and noisy (`tools/ecodry`). Nothing is stored.
+- **Forecast, free.** For code not yet deployed, the app plays it with the league's own code under 8 forecast seeds (4 noisy) and runs the same replays off chain, clean and noisy (`tools/ecodry`). Nothing is stored.
 
 ## Try it
 
@@ -64,7 +64,7 @@ With `gnokey`: deploy a realm whose `Enter(cur realm)` calls `ecoleague.Enter`, 
 
 - The population is the 15 programs of Axelrod's first tournament, not the 63 his 1984 figure used; match lengths are 100-199, not a fixed 200.
 - A validator who reads a node's store and also enters could grind its seed.
-- The noisy forecast spreads widely over 8 seeds (one misread can flip a replay); it is labelled simulated.
+- The noisy forecast spreads widely over its 4 seeds (one misread can flip a replay); it is labelled simulated.
 - The forecast is a range over 8 forecast seeds; the chain's replay, with the seed drawn after entry, can land outside it.
 - The no-wallet path is custodial and capped per day (counters in memory); Onyx's RPC sometimes stalls for minutes and the app says so.
 - New packages wait for Onyx's package approver before they can be called.

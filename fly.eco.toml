@@ -23,6 +23,8 @@ swap_size_mb = 1024
   # the forecast is the replay of 1980 over 8 seeds; the shared population's own Forecast (v1) is not run in a check
   ECODRY_SEEDS = "8"
   ECODRY_SHARED = "0"
+  # the noisy world's forecast runs the first 4 of the 8 seeds (a noisy match is five games)
+  ECODRY_NOISY_SEEDS = "4"
   ECODRY_SLOTS = "1"
   ECODRY_LINT_MS = "90000"
   ECODRY_CPU_MS = "150000"
