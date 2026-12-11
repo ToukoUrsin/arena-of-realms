@@ -81,6 +81,12 @@ const n = {
   yearsLate: 2026 - 1980,
   field: board.legends.length + 1,
 };
+async function pkgStatus(p) {
+  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qpkgmeta_json", data: Buffer.from(p).toString("base64") } }) });
+  const rb = (await r.json()).result.response.ResponseBase;
+  return rb.Error ? "unknown" : JSON.parse(Buffer.from(rb.Data, "base64").toString()).status;
+}
 // The ecology (branch ecology): chain state of r/ecology/v1, the parity file, the deploy log's eco steps.
 n.ecology = await (async () => {
   const ECO = ARENA.replace(/\/arena$/, "/ecology/v1");
@@ -100,7 +106,8 @@ n.ecology = await (async () => {
   const demos = eco.filter((l) => /^eco:demo:[a-z0-9]+:result$/.test(l.step));
   return {
     realm: ECO, deployed: true, parity,
-    addHeights: Object.fromEntries(adds.map((l) => [l.step.split(":")[2], l.height])),
+    // status from vm/qpkgmeta_json: "live", or "inert" while onyx-1's package approver has not enabled it
+    packages: Object.fromEntries(await Promise.all(adds.map(async (l) => [l.step.split(":")[2], { addHeight: l.height, status: await pkgStatus(l.args.split(" ")[1]) }]))),
     generations: st.gen, populationSize: st.programs.length, alive: st.programs.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length,
     every: st.every, entryShare: st.entryShare, extinctBelow: st.extinctBelow, budget: st.budget, maxGensPerPlay: st.maxGensPerPlay,
     founding: { programs: found.ids.length, gens: found.gens, winner: foundShares[0][0], winnerShare: Math.round(foundShares[0][1] * 1e4) / 1e4,

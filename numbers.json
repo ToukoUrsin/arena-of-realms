@@ -67,7 +67,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 29,
+ "challengers": 37,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -76,7 +76,7 @@
   "enterHeight": 1674288,
   "challengeHeight": 1674289
  },
- "testPackages": 61,
+ "testPackages": 70,
  "openRound": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
   "round": 1,
@@ -130,10 +130,10 @@
   "importedMatches": 325,
   "storageBytes": 79505,
   "depositGnot": 7.95,
-  "readAtHeight": 1686921,
-  "programs": 31,
-  "matches": 496,
-  "entries": 16,
+  "readAtHeight": 1683072,
+  "programs": 26,
+  "matches": 351,
+  "entries": 11,
   "firstJoin": {
    "id": "gno.land/r/g1v8zyvgcfxfnlv3fscav02shgyscldmaa4j4sfx/twostrikesd8cf",
    "name": "Two Strikes",
@@ -220,5 +220,117 @@
  },
  "year": 1980,
  "yearsLate": 46,
- "field": 16
+ "field": 16,
+ "ecology": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1",
+  "deployed": true,
+  "parity": {
+   "axelrod": "4.14.0",
+   "gens": 1000,
+   "maxAbsDiff": 5.924976342885913e-10,
+   "maxAbsDiffUnits": 651,
+   "unit": "2^-40",
+   "input": "onyx-1 gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1 at height 1772498"
+  },
+  "packages": {
+   "replicator": {
+    "addHeight": 1771525,
+    "status": "live"
+   },
+   "ecoleague": {
+    "addHeight": 1771994,
+    "status": "live"
+   },
+   "ecology": {
+    "addHeight": 1772043,
+    "status": "live"
+   },
+   "rps": {
+    "addHeight": 1772053,
+    "status": "inert"
+   }
+  },
+  "generations": 3000,
+  "populationSize": 17,
+  "alive": 9,
+  "every": 10,
+  "entryShare": 0.01,
+  "extinctBelow": 0.000001,
+  "budget": 160000,
+  "maxGensPerPlay": 553,
+  "founding": {
+   "programs": 15,
+   "gens": 1000,
+   "winner": "1980/tft",
+   "winnerShare": 0.1505,
+   "survivors": 8,
+   "extinct": [
+    {
+     "id": "1980/random",
+     "extinctGen": 21,
+     "taker": "1980/tft"
+    },
+    {
+     "id": "1980/anonymous",
+     "extinctGen": 23,
+     "taker": "1980/tft"
+    },
+    {
+     "id": "1980/joss",
+     "extinctGen": 24,
+     "taker": "1980/tft"
+    },
+    {
+     "id": "1980/tullock",
+     "extinctGen": 25,
+     "taker": "1980/tft"
+    },
+    {
+     "id": "1980/feld",
+     "extinctGen": 30,
+     "taker": "1980/tft"
+    },
+    {
+     "id": "1980/downing",
+     "extinctGen": 38,
+     "taker": "1980/tft"
+    },
+    {
+     "id": "1980/graaskamp",
+     "extinctGen": 68,
+     "taker": "1980/tft"
+    }
+   ]
+  },
+  "nowLeader": {
+   "id": "1980/tft",
+   "share": 0.1493
+  },
+  "ecologyTxs": 6,
+  "ecologyGasPerTx": {
+   "min": 350511095,
+   "max": 867432187,
+   "mean": 650644531
+  },
+  "leagueTxs": 42,
+  "leagueGasMax": 263798204,
+  "entries": [
+   {
+    "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t",
+    "ours": true,
+    "entryToResultSeconds": 79,
+    "share": 0.01,
+    "extinctGen": -1,
+    "taker": ""
+   },
+   {
+    "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld",
+    "ours": true,
+    "entryToResultSeconds": 93,
+    "share": 0,
+    "extinctGen": 2020,
+    "taker": "1980/tft"
+   }
+  ]
+ }
 }

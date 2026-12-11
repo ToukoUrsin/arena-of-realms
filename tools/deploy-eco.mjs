@@ -167,8 +167,11 @@ async function playEcology(tag) {
 }
 
 for (const name of REDO) for (const s of [...done.keys()]) if (s === "eco:addpkg:" + name || s.startsWith("eco:addpkg:" + name + ":") || s === name) done.delete(s);
-if (!ONLY || ONLY.has("addpkg"))
+if (!ONLY || ONLY.has("addpkg")) {
   for (const [name, pkg] of PKGS) await deployPkg("eco:addpkg:" + name, pkg, path.join(ROOT, "gno", pkg.replace(/^gno\.land\//, "")));
+  // rps runs no generations in init (init runs in the approver's enable tx); its first 1,000 here
+  if (qeval(PKGS[3][1] + ".Gens()") === 0) await tx("eco:rps:advance", "call", call(PKGS[3][1], "Advance", 1000));
+}
 if (!ONLY || ONLY.has("found")) {
   await playLeague("found");
   const st = await playEcology("found");

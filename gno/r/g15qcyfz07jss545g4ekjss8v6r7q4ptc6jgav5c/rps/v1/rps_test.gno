@@ -9,10 +9,11 @@ import (
 )
 
 func TestHawkDoveSettles(t *testing.T) {
-	if gens != 400 {
+	if gens != 0 {
 		t.Fatalf("init ran %d generations", gens)
 	}
 	run(1000)
+	run(400)
 	// V/C = 2/3 of the population
 	want := replicator.One * 2 / 3
 	d := int64(hd[0]) - int64(want)

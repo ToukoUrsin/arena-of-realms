@@ -51,7 +51,8 @@ func init() {
 	replicator.Check(rps, rpsPay)
 	replicator.Check(hd, hdPay)
 	rpsLog, hdLog = rec(rps), rec(hd[:1])
-	run(400)
+	// no generations here: on onyx-1 init runs in the package approver's enable
+	// transaction, so the first generations come from Advance
 }
 
 // Advance runs both games n more generations (at most PerCall, and no
