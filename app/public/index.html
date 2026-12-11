@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=50">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -37,6 +37,13 @@
         <figcaption id="prog-replay-cap"></figcaption>
       </figure>
       <p class="why" id="prog-replay-why"></p>
+      <div class="prog-noisy" id="prog-noisy" hidden>
+        <p class="verdict" id="prog-noisy-head"></p>
+        <figure class="fig">
+          <div class="chart" id="prog-noisy-chart"></div>
+          <figcaption id="prog-noisy-cap"></figcaption>
+        </figure>
+      </div>
       <h2 class="sub">In the shared population, where it entered with 1%</h2>
     </div>
     <p class="verdict" id="prog-verdict"></p>
@@ -55,9 +62,20 @@
   </section>
 
   <section class="hero" id="hero" aria-labelledby="headline">
-    <p class="now" id="now" aria-live="polite">Reading the population from the chain…</p>
-    <h1 id="headline">Axelrod's 1980 tournament, as a population that evolves on gno.land.</h1>
-    <p class="lede" id="lede"></p>
+    <p class="now" id="noisy-now">The noisy world, on gno.land</p>
+    <h1 id="headline">The noisy world: each move a program sees of its opponent is misread with probability 1%.</h1>
+    <p class="lede" id="noisy-lede">Axelrod (1984, pp. 182–183) reran his first round with 1% misperception: now and then a program sees a cooperation as a defection, or a defection as a cooperation. Here a second league plays every pair five games under that noise, on chain, and a shared noisy population and each entry's own noisy replay of 1980 evolve from its payoffs. <span id="noisy-facts"></span></p>
+    <p class="noisy-links" id="noisy-links"></p>
+    <div class="clean">
+      <p class="now" id="now" aria-live="polite">Reading the population from the chain…</p>
+      <p class="lede" id="lede"></p>
+    </div>
+  </section>
+
+  <section class="npop" id="noisy-pop" aria-labelledby="npop-title" hidden>
+    <h2 id="npop-title">The shared noisy population, on chain</h2>
+    <div class="chart big" id="npop-chart"></div>
+    <p class="cap" id="npop-cap"></p>
   </section>
 
   <section class="pop" id="population" aria-labelledby="pop-title">
@@ -151,12 +169,21 @@
           <p class="cap" id="fc-cap"></p>
           <p class="why" id="fc-why"></p>
           <details class="numbers" id="fc-matches-wrap"><summary id="fc-matches-sum"></summary><div class="tablewrap"><table class="tbl" id="fc-matches"></table></div></details>
+          <div class="fc-noisy" id="fc-noisy" hidden>
+            <p class="fc-verdict" id="fc-n-verdict"></p>
+            <figure class="fig">
+              <p class="chart-title" id="fc-n-t"></p>
+              <div class="chart" id="fc-n-stack"></div>
+            </figure>
+            <p class="cap" id="fc-n-cap"></p>
+          </div>
         </div>
       </li>
 
       <li class="stp" id="stp-enter">
         <h3><span class="n">3</span> Release it <small>on chain</small></h3>
-        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, with a daily limit for everyone together. With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, the league then plays its matches, the ecology/v2 realm replays 1980 with it, and the shared population runs the generations after its entry; the page shows what the chain recorded.</p>
+        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, for a few free no-wallet entries a day (the line below says how many you have left). With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, the league then plays its matches, the ecology/v2 realm replays 1980 with it, and the shared population runs the generations after its entry; the page shows what the chain recorded.</p>
+        <p class="out warn mismatch" id="mismatch" role="status" hidden></p>
         <p class="quota" id="quota" aria-live="polite" hidden></p>
         <div class="btnrow">
           <button type="button" class="primary" id="enter">Release it, no wallet</button>
@@ -180,6 +207,7 @@
     <div class="proof-grid">
       <div>
         <p class="parity" id="parity">Reading the founding run…</p>
+        <p class="parity" id="noisy-parity"></p>
         <details class="numbers" id="parity-wrap" hidden><summary>The fifteen shares at generation 1,000, side by side</summary><div class="tablewrap"><table class="tbl" id="parity-table"></table></div></details>
       </div>
       <div class="rule-box">
@@ -200,6 +228,6 @@
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=48" type="module"></script>
+<script src="app.js?v=50" type="module"></script>
 </body>
 </html>

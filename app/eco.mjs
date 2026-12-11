@@ -23,9 +23,9 @@ export function ecoApi(h) {
   const LEAGUE = process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`;
   const ECO2 = process.env.ECOLOGY2 || `gno.land/r/${ADMIN}/ecology/v2`;
   const ECODRY = process.env.ECODRY || "";
-  const ECO_NEED = +process.env.ECO_NEED || 8_000_000;        // what one guest entry may cost the treasury: matches, 1,000 generations in each realm, storage
+  const ECO_NEED = +process.env.ECO_NEED || 15_000_000;       // what one guest entry may cost the treasury in both worlds: matches, 1,000 generations in each realm, storage (the noisy world measured 4.1 to 5 GNOT per entry plus its replay's 1.3)
   const ECO_DAILY_ENTRIES = +process.env.ECO_DAILY_ENTRIES || 4, ECO_IP_ENTRIES = +process.env.ECO_IP_ENTRIES || 2;
-  const ECO_DAILY_BUDGET = +process.env.ECO_DAILY_BUDGET || 36_000_000; // ugnot the treasury may spend on the ecology per UTC day
+  const ECO_DAILY_BUDGET = +process.env.ECO_DAILY_BUDGET || 60_000_000; // ugnot the treasury may spend on the ecology per UTC day
   const PLAY_GAS = 2_900_000_000;
   const { abci, unq, bad, cached } = h;
   const q = async (pkg, expr) => {
@@ -34,12 +34,26 @@ export function ecoApi(h) {
     return JSON.parse(s);
   };
   const qE = (e) => q(ECO, e), qL = (e) => q(LEAGUE, e), qR = (e) => q(ECO2, e);
+  // the two worlds: the clean one (ecoleague/v1, ecology/v1, ecology/v2) and the noisy one
+  // (noisy/league, noisy/ecology, noisy/replay: 5 games per pair, 1% of moves misread)
+  const NLEAGUE = process.env.NOISY_LEAGUE || `gno.land/r/${ADMIN}/noisy/league`;
+  const NECO = process.env.NOISY_ECOLOGY || `gno.land/r/${ADMIN}/noisy/ecology`;
+  const NREPLAY = process.env.NOISY_REPLAY || `gno.land/r/${ADMIN}/noisy/replay`;
+  const CW = { noisy: false, on: true, L: LEAGUE, E: ECO, R2: ECO2, qL, qE, qR, tag: "", key: (k) => k, label: (s) => s };
+  const NW = { noisy: true, on: process.env.NOISY !== "off", L: NLEAGUE, E: NECO, R2: NREPLAY, qL: (e) => q(NLEAGUE, e), qE: (e) => q(NECO, e), qR: (e) => q(NREPLAY, e),
+    tag: "noisy:", key: (k) => "noisy-" + k, label: (s) => "Noisy world: " + s };
   const num = async (pkg, e) => +unq(await abci("vm/qeval", pkg + "." + e)).replace(/[^0-9-]/g, "") || 0;
   const notFound = (m) => Object.assign(new Error(m), { code: 404 });
   const notDeployed = (e) => /InvalidPkgPath|package not found|unknown realm|invalid package path/i.test(String(e.message || e))
     ? Object.assign(new Error("the ecology realms are not deployed on " + h.chain + " yet (docs/ecology-status.md)"), { code: 503 }) : e;
   const read = (fn) => fn().catch((e) => { throw notDeployed(e); });
   const page = (id) => h.gnoweb + "/r/" + ECO.replace(/^gno\.land\/r\//, "") + ":prog/" + id;
+  // the builder's re-entries in the noisy world of the clean league's first entries (ref/noisy/v1-entries.json)
+  const REENTRY = (() => { try { const o = JSON.parse(fs.readFileSync(new URL("../ref/noisy/v1-entries.json", import.meta.url), "utf8")).order; return new Map(o.map((p) => [p, `gno.land/r/${ADMIN}/noisy/e/${p.split("/").pop()}`])); } catch { return new Map(); } })();
+  const UNENTRY = new Map([...REENTRY].map(([a, b]) => [b, a]));
+  // the noisy world's two checks: the league's cells against ref/noisy_parity.py, the founding run against Python axelrod
+  const readRef = (f) => { try { return JSON.parse(fs.readFileSync(new URL("../ref/" + f, import.meta.url), "utf8")); } catch { return null; } };
+  const noisyParity = { cells: readRef("noisy_parity.json"), founding: readRef("noisy_eco_parity.json") };
   const parity = (() => { try { return JSON.parse(fs.readFileSync(new URL("../ref/ecology_parity.json", import.meta.url), "utf8")); } catch { return null; } })();
 
   // ---- the treasury's daily spend on the ecology, measured as its balance drop
@@ -52,141 +66,143 @@ export function ecoApi(h) {
   }
 
   // ---- playing: the league's queue, then the ecology's generations; one at a time
-  const playState = { busy: null, k: 40, error: null, txs: [] };
+  const playState = { busy: null, k: 40, nk: 40, error: null, txs: [] }; // k, nk: matches (clean) and games (noisy) per league Play
   function logTx(job, key, kind, tx) {
     const t = { kind, height: tx.height, gasUsed: tx.gasUsed, hash: tx.hash, storage: tx.storage };
     playState.txs.push(t); if (playState.txs.length > 60) playState.txs.shift();
     if (job) { const s = job.steps.find((x) => x.key === key); if (s) (s.txs ||= []).push(t); }
     return t;
   }
-  async function playLeague(job, treasury, until) {
+  async function playLeague(job, treasury, until, W = CW) {
     for (;;) {
-      const left = await num(LEAGUE, "Left()");
+      const left = await num(W.L, "Left()");
       if (!left || (until && until())) return;
-      const lg = await qL("LeagueJSON()"), head = lg.queue[0];
-      const key = head && !head.joining ? "draw" : "play";
-      if (job) h.step(job, key, { label: key === "draw" ? "The league draws the next program's seed (a transaction that runs no program's code)" : "The league plays the joining program's matches" });
+      const lg = await W.qL("LeagueJSON()"), head = lg.queue[0];
+      const kind = head && !head.joining ? "draw" : "play", key = W.key(kind);
+      if (job) h.step(job, key, { label: W.label(kind === "draw" ? "The league draws the next program's seed (a transaction that runs no program's code)" : "The league plays the joining program's matches" + (W.noisy ? " (5 games per pair, 1% of moves misread)" : "")) });
       try {
-        const tx = await h.locked(treasury.name, () => h.call(treasury, "Play", [String(playState.k)], { pkg: LEAGUE, max: PLAY_GAS, deposit: 3_000_000 }));
-        logTx(job, key, "league.Play", tx);
-        if (key === "draw") {
+        const tx = await h.locked(treasury.name, () => h.call(treasury, "Play", [String(W.noisy ? playState.nk : playState.k)], { pkg: W.L, max: PLAY_GAS, deposit: 3_000_000 }));
+        logTx(job, key, W.tag + "league.Play", tx);
+        if (kind === "draw") {
           // its matches can be played from the next block on; a Play simulated in the draw's block plays nothing and would size the gas at that
           for (let i = 0; i < 60 && (await h.height()) <= tx.height; i++) await new Promise((r) => setTimeout(r, 1000));
-          if (job) h.step(job, "draw", { status: "ok" });
+          if (job) h.step(job, key, { status: "ok" });
         }
       } catch (e) {
         const s = String(e.message || e);
-        if (/out of gas/i.test(s) && playState.k > 1) { playState.k = Math.floor(playState.k / 2); continue; }
+        const pk = W.noisy ? "nk" : "k";
+        if (/out of gas/i.test(s) && playState[pk] > 1) { playState[pk] = Math.floor(playState[pk] / 2); continue; }
         if (/out of gas/i.test(s) || /panic|tainted|readonly/i.test(s)) {
           // a match that cannot be played in one go: record what can be recorded, then bench by deadline
-          const r = await unstick(treasury, job);
-          if (r === "wait") throw Object.assign(new Error("a program in the league's queue crashed or ran out of gas in its match; its moves are recorded and it can be benched " + (await benchFromText()) + "; see /api/eco/stuck"), { code: 409 });
+          const r = await unstick(treasury, job, W);
+          if (r === "wait") throw Object.assign(new Error("a program in the league's queue crashed or ran out of gas in its match; its moves are recorded and it can be benched " + (await benchFromText(W)) + "; see /api/eco/" + (W.noisy ? "noisy/" : "") + "stuck"), { code: 409 });
           continue;
         }
         throw e;
       }
     }
   }
-  async function benchFromText() {
-    const s = await qL("StuckJSON()"); if (!s) return "soon";
+  async function benchFromText(W = CW) {
+    const s = await W.qL("StuckJSON()"); if (!s) return "soon";
     const b = Math.max(...s.benchFrom); return "from block " + b;
   }
   // unstick: Advance as far as both sides play together (found by free simulations), then
   // Probe each side one move at a time; the side that cannot move is benched after BenchAfter blocks.
-  async function unstick(treasury, job) {
-    if (job) h.step(job, "unstick", { label: "A match cannot be played in one transaction: record its moves (Advance, Probe) so the side at fault can be benched" });
+  async function unstick(treasury, job, W = CW) {
+    const uk = W.key("unstick");
+    if (job) h.step(job, uk, { label: W.label("A match cannot be played in one transaction: record its moves (Advance, Probe) so the side at fault can be benched") });
     for (let guard = 0; guard < 400; guard++) {
-      const s = await qL("StuckJSON()");
+      const s = await W.qL("StuckJSON()");
       if (!s) return "done";
       const hgt = await h.height();
       const due = s.benchFrom.map((b, side) => (b && hgt >= b ? side : -1)).filter((x) => x >= 0);
       if (due.length) {
-        const tx = await h.locked(treasury.name, () => h.call(treasury, "Bench", [String(due[0])], { pkg: LEAGUE, max: 200_000_000 }));
-        logTx(job, "unstick", "league.Bench", tx);
-        if (job) h.step(job, "unstick", { status: "ok", benched: due[0] === 1 ? s.joining : s.opponent });
+        const tx = await h.locked(treasury.name, () => h.call(treasury, "Bench", [String(due[0])], { pkg: W.L, max: 200_000_000 }));
+        logTx(job, uk, W.tag + "league.Bench", tx);
+        if (job) h.step(job, uk, { status: "ok", benched: due[0] === 1 ? s.joining : s.opponent });
         return "benched";
       }
       if (s.next[0] !== s.next[1] || s.next[0]) { // one side has moved and the other cannot: wait for the deadline
         const other = s.next[0] ? 1 : 0;
-        const ok = await h.simulate(treasury, "Probe", [String(other)], { pkg: LEAGUE, max: PLAY_GAS }).then(() => true, () => false);
+        const ok = await h.simulate(treasury, "Probe", [String(other)], { pkg: W.L, max: PLAY_GAS }).then(() => true, () => false);
         if (!ok) return "wait";
-        logTx(job, "unstick", "league.Probe", await h.locked(treasury.name, () => h.call(treasury, "Probe", [String(other)], { pkg: LEAGUE, max: PLAY_GAS })));
+        logTx(job, uk, W.tag + "league.Probe", await h.locked(treasury.name, () => h.call(treasury, "Probe", [String(other)], { pkg: W.L, max: PLAY_GAS })));
         continue;
       }
       // nothing pending: try a long Advance first (binary search by simulation), then Probe both sides
       let lo = s.recorded, hi = 199;
       while (lo + 1 < hi) {
         const mid = (lo + hi) >> 1;
-        const ok = await h.simulate(treasury, "Advance", [String(mid)], { pkg: LEAGUE, max: PLAY_GAS }).then(() => true, () => false);
+        const ok = await h.simulate(treasury, "Advance", [String(mid)], { pkg: W.L, max: PLAY_GAS }).then(() => true, () => false);
         if (ok) lo = mid; else hi = mid;
       }
-      if (lo > s.recorded) { logTx(job, "unstick", "league.Advance", await h.locked(treasury.name, () => h.call(treasury, "Advance", [String(lo)], { pkg: LEAGUE, max: PLAY_GAS }))); continue; }
+      if (lo > s.recorded) { logTx(job, uk, W.tag + "league.Advance", await h.locked(treasury.name, () => h.call(treasury, "Advance", [String(lo)], { pkg: W.L, max: PLAY_GAS }))); continue; }
       let moved = false;
       for (const side of [0, 1]) {
-        const ok = await h.simulate(treasury, "Probe", [String(side)], { pkg: LEAGUE, max: PLAY_GAS }).then(() => true, () => false);
-        if (ok) { logTx(job, "unstick", "league.Probe", await h.locked(treasury.name, () => h.call(treasury, "Probe", [String(side)], { pkg: LEAGUE, max: PLAY_GAS }))); moved = true; }
+        const ok = await h.simulate(treasury, "Probe", [String(side)], { pkg: W.L, max: PLAY_GAS }).then(() => true, () => false);
+        if (ok) { logTx(job, uk, W.tag + "league.Probe", await h.locked(treasury.name, () => h.call(treasury, "Probe", [String(side)], { pkg: W.L, max: PLAY_GAS }))); moved = true; }
       }
       if (!moved) return "wait"; // neither side can move: the joining program is benched after 2*BenchAfter blocks
     }
     return "wait";
   }
-  async function playEcology(job, treasury) {
+  async function playEcology(job, treasury, W = CW) {
     let fails = 0, sent = 0;
     for (let i = 0; i < 20; i++) {
-      const st = await qE("StateJSON()");
+      const st = await W.qE("StateJSON()");
       const pending = st.leagueDone > st.programs.length;
       if (!st.started && st.leagueDone < 15) return st;
       if (st.left <= 0 && !pending) return st;
       // the label counts the transactions this job actually sent, never a planned number
-      const gl = `The shared population runs ${st.runGens.toLocaleString("en")} generations after the entry`;
-      if (job && !sent) h.step(job, "ecology", { label: gl });
+      const gl = W.label(`The shared population runs ${st.runGens.toLocaleString("en")} generations after the entry`), ek = W.key("ecology");
+      if (job && !sent) h.step(job, ek, { label: gl });
       let tx;
-      try { tx = await h.locked(treasury.name, () => h.call(treasury, "Play", ["100000"], { pkg: ECO, max: PLAY_GAS, deposit: 6_000_000 })); }
+      try { tx = await h.locked(treasury.name, () => h.call(treasury, "Play", ["100000"], { pkg: W.E, max: PLAY_GAS, deposit: 6_000_000 })); }
       catch (e) {
         // the RPC or a broadcast can fail on its own; read the state again (the tx may have landed) and retry, twice
         if (++fails > 2 || /panic|insufficient/i.test(String(e.message))) throw e;
         await new Promise((r) => setTimeout(r, 6000));
         continue;
       }
-      logTx(job, "ecology", "ecology.Play", tx);
+      logTx(job, ek, W.tag + "ecology.Play", tx);
       sent++;
-      if (job) h.step(job, "ecology", { label: `${gl}, in ${sent} transaction${sent > 1 ? "s" : ""}` });
-      const after = await qE("StateJSON()");
+      if (job) h.step(job, ek, { label: `${gl}, in ${sent} transaction${sent > 1 ? "s" : ""}` });
+      const after = await W.qE("StateJSON()");
       if (after.left <= 0 && after.leagueDone <= after.programs.length) return after;
       if (after.gen === st.gen && after.programs.length === st.programs.length) return after; // nothing more to do (e.g. benched before joining)
     }
-    return qE("StateJSON()");
+    return W.qE("StateJSON()");
   }
   // the entry's own replay (ecology/v2): one Play runs one entry's 1,000 generations
-  async function playReplay(job, treasury) {
+  async function playReplay(job, treasury, W = CW) {
     let fails = 0;
     for (let i = 0; i < 40; i++) {
-      const st = await qR("StateJSON()");
+      const st = await W.qR("StateJSON()");
       if (st.leagueDone < 15 || (st.left <= 0 && st.queued >= st.leagueDone)) return st;
       const txs = Math.ceil(st.gens / st.gensPerPlay);
-      if (job) h.step(job, "replay", { label: `Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, ${st.gens.toLocaleString("en")} generations in ${txs} transaction${txs > 1 ? "s" : ""}` });
+      if (job) h.step(job, W.key("replay"), { label: W.label(`Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, ${st.gens.toLocaleString("en")} generations in ${txs} transaction${txs > 1 ? "s" : ""}`) });
       let tx;
-      try { tx = await h.locked(treasury.name, () => h.call(treasury, "Play", [String(st.gensPerPlay)], { pkg: ECO2, max: PLAY_GAS, deposit: 3_000_000 })); }
+      try { tx = await h.locked(treasury.name, () => h.call(treasury, "Play", [String(st.gensPerPlay)], { pkg: W.R2, max: PLAY_GAS, deposit: 10_000_000 })); } // a ceiling: the chain charges what is stored
       catch (e) {
         if (++fails > 2 || /panic|insufficient/i.test(String(e.message))) throw e;
         await new Promise((r) => setTimeout(r, 6000));
         continue;
       }
-      logTx(job, "replay", "replay.Play", tx);
-      const after = await qR("StateJSON()");
+      logTx(job, W.key("replay"), W.tag + "replay.Play", tx);
+      const after = await W.qR("StateJSON()");
       if (after.left === st.left && after.runs === st.runs && after.finished === st.finished) return after; // nothing ran
     }
-    return qR("StateJSON()");
+    return W.qR("StateJSON()");
   }
   // one entry's replay from the chain, with its headline (the realm's own sentence) and why
-  async function replayOf(id) {
+  async function replayOf(id, W = CW) {
     let r;
-    try { r = await qR("ReplayJSON(" + JSON.stringify(id) + ")"); }
-    catch (e) { if (/no run for/.test(String(e.message))) throw notFound("no replay for " + id + " yet: it runs once the program has played all its league matches (see /api/eco/where?path=" + id + ")"); throw e; }
+    try { r = await W.qR("ReplayJSON(" + JSON.stringify(id) + ")"); }
+    catch (e) { if (/no run for/.test(String(e.message))) throw notFound("no replay for " + id + " yet: it runs once the program has played all its league matches (see /api/eco/" + (W.noisy ? "noisy/" : "") + "where?path=" + id + ")"); throw e; }
     r.headline = runHeadline(r);
-    r.page = h.gnoweb + "/r/" + ECO2.replace(/^gno\.land\/r\//, "") + ":entry/" + id;
+    r.page = h.gnoweb + "/r/" + W.R2.replace(/^gno\.land\/r\//, "") + ":entry/" + id;
     if (r.done) {
-      const cells = await cached("eco-cells", 30_000, () => qL("CellsJSON()")).catch(() => null);
+      const cells = await cached(W.tag + "eco-cells", 30_000, () => W.qL("CellsJSON()")).catch(() => null);
       if (cells && cells.members[r.league] && cells.members[r.league].id === id) { r.why = why(memberPay(cells, r.league), r); r.why.from = "the league's stored matches (CellsJSON)"; }
     }
     return r;
@@ -203,6 +219,17 @@ export function ecoApi(h) {
       if (job) { const s = job.steps.find((x) => x.key === "replay"); if (s && s.status === "running") h.step(job, "replay", { status: "ok", runs: rs && rs.runs }); }
       const st = await playEcology(job, treasury);
       if (job) { const s = job.steps.find((x) => x.key === "ecology"); if (s && s.status === "running") h.step(job, "ecology", { status: "ok", gen: st.gen }); }
+      // the noisy world: the same three steps on noisy/league, noisy/replay and noisy/ecology
+      if (NW.on) {
+        try {
+          await playLeague(job, treasury, null, NW);
+          for (const k of ["play", "replay", "ecology"]) if (job) { const s = job.steps.find((x) => x.key === NW.key(k)); if (s && s.status === "running") h.step(job, NW.key(k), { status: "ok" }); }
+          const nrs = await playReplay(job, treasury, NW);
+          if (job) { const s = job.steps.find((x) => x.key === NW.key("replay")); if (s && s.status === "running") h.step(job, NW.key("replay"), { status: "ok", runs: nrs && nrs.runs }); }
+          const nst = await playEcology(job, treasury, NW);
+          if (job) { const s = job.steps.find((x) => x.key === NW.key("ecology")); if (s && s.status === "running") h.step(job, NW.key("ecology"), { status: "ok", gen: nst.gen }); }
+        } catch (e) { if (notDeployed(e) === e) throw e; }
+      }
       playState.error = null;
       return st;
     })().catch((e) => { playState.error = String(e.message || e).slice(0, 300); throw e; }).finally(() => { playState.busy = null; });
@@ -211,10 +238,13 @@ export function ecoApi(h) {
   async function tick() {
     if (!h.hasTreasury() || process.env.ECO_TICK === "off" || playState.busy) return;
     try {
-      const [left, st, rs] = await Promise.all([num(LEAGUE, "Left()"), qE("StateJSON()"), qR("StateJSON()").catch(() => null)]);
-      const stuck = await qL("StuckJSON()");
-      const replays = rs && rs.leagueDone >= 15 && (rs.left > 0 || rs.queued < rs.leagueDone);
-      if (left > 0 || st.left > 0 || st.leagueDone > st.programs.length || stuck || replays) await playAll(null);
+      const pendingIn = async (W) => {
+        const [left, st, rs] = await Promise.all([num(W.L, "Left()"), W.qE("StateJSON()"), W.qR("StateJSON()").catch(() => null)]);
+        const stuck = await W.qL("StuckJSON()");
+        const replays = rs && rs.leagueDone >= 15 && (rs.left > 0 || rs.queued < rs.leagueDone);
+        return left > 0 || st.left > 0 || st.leagueDone > st.programs.length || stuck || replays;
+      };
+      if ((await pendingIn(CW)) || (NW.on && (await pendingIn(NW).catch(() => false)))) await playAll(null);
     } catch {}
   }
   if (h.hasTreasury() && process.env.ECO_TICK !== "off") { setTimeout(tick, 25_000); setInterval(tick, 3 * 60_000); }
@@ -261,7 +291,19 @@ export function ecoApi(h) {
       if (hgt != null && state.programs.some((p) => p.enteredHeight > hgt)) hgt = null;
       const realms = [];
       for (const m of cells.members) if (!m.id.startsWith("1980/")) realms.push({ path: m.id, dir: await realmDir(m.id) });
-      return { cells, state, realms, readHeight: hgt };
+      // the noisy world, when it is deployed and has started; a check forecasts both worlds
+      let noisy = null;
+      if (NW.on) {
+        try {
+          const [nc, ns] = await Promise.all([NW.qL("CellsJSON()"), NW.qE("StateJSON()")]);
+          if (ns && ns.started && ns.programs.every((p) => p.legend || (nc.members[p.league] && nc.members[p.league].id === p.id))) {
+            const nr = [];
+            for (const m of nc.members) if (!m.id.startsWith("1980/")) nr.push({ path: m.id, dir: await realmDir(m.id) });
+            noisy = { cells: nc, state: ns, realms: nr };
+          }
+        } catch {}
+      }
+      return { cells, state, realms, readHeight: hgt, noisy };
     }).then((s) => { lastState = { s, at: Date.now() }; return s; });
   }
   async function chainState() {
@@ -302,7 +344,7 @@ export function ecoApi(h) {
     }
     if (!lr || !lr.ok) return lr;
     const st = await read(chainState);
-    const key = hashOf([a.name, a.slug, a.author, a.body, st.cells, st.state]);
+    const key = hashOf([a.name, a.slug, a.author, a.body, st.cells, st.state, st.noisy && st.noisy.cells, st.noisy && st.noisy.state]);
     const note = (r) => (st.staleSince && r && r.chain ? { ...r, chain: { ...r.chain, staleSince: st.staleSince, staleHeight: st.readHeight || null } } : r);
     if (dryDone.has(key)) { const r = dryDone.get(key); dryDone.delete(key); dryDone.set(key, r); return note({ ...r, cached: true }); }
     if (dryRunning.has(key)) return dryRunning.get(key).then(note);
@@ -341,7 +383,7 @@ export function ecoApi(h) {
     return { name, body };
   }
   const slugFor = (name) => h.slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
-  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, cached: r.cached || undefined, replay: r.replay, forecast: r.forecast, gas: r.gas, chain: r.chain });
+  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, cached: r.cached || undefined, replay: r.replay, forecast: r.forecast, noisy: r.noisy || undefined, gas: r.gas, chain: r.chain });
   // the forecast as the job log keeps it: the headline and the ranges, not the curves
   const brief = (x) => (x ? { headline: x.headline, seeds: x.seeds, rank: x.rank, share: x.share, extinct: x.extinct, note: x.note } : undefined);
 
@@ -351,8 +393,8 @@ export function ecoApi(h) {
       h.step(job, "check", { label: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast." + paceNote() });
       const r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body });
       if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
-      h.step(job, "check", { status: "ok", replay: brief(r.replay), forecast: r.forecast || undefined });
-      job.forecast = r.forecast; job.replayForecast = brief(r.replay);
+      h.step(job, "check", { status: "ok", replay: brief(r.replay), forecast: r.forecast || undefined, noisyReplay: r.noisy ? brief(r.noisy.replay) : undefined });
+      job.forecast = r.forecast; job.replayForecast = brief(r.replay); job.noisyReplayForecast = r.noisy ? brief(r.noisy.replay) : null;
       const treasury = await h.getTreasury();
       const { bal, left } = await budgetLeft();
       if (bal < ECO_NEED + h.reserve || left < ECO_NEED) {
@@ -374,13 +416,18 @@ export function ecoApi(h) {
       }
       h.step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
       h.sweep(key).catch(() => {});
-      h.step(job, "enter", { label: "Your realm calls ecoleague.Enter: it joins the league's queue" });
+      h.step(job, "enter", { label: "Your realm calls Enter: it joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league)" });
       const tx2 = await h.locked(treasury.name, () => h.call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
       h.step(job, "enter", { status: "ok", tx: tx2 });
       await playAll(job);
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
       job.result = p ? { ...p, page: page(w.path) } : null;
+      if (NW.on) {
+        job.noisyReplay = await replayOf(w.path, NW).catch(() => null);
+        const np = await NW.qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
+        job.noisyResult = np ? { ...np, page: h.gnoweb + "/r/" + NECO.replace(/^gno\.land\/r\//, "") + ":prog/" + w.path } : null;
+      }
       if (!p && !job.replay) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
       job.timing = { seconds: Math.round((Date.now() - job.t0) / 1000), steps: job.steps.map((s) => ({ key: s.key, seconds: s.t1 ? Math.round((s.t1 - s.t0) / 1000) : null })) };
       h.bust();
@@ -451,15 +498,19 @@ export function ecoApi(h) {
       const r = await ecodry({ name, slug, author: b.author, body });
       if (!r.ok) return short(r);
       return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })).sort((a, c) => (a.name < c.name ? -1 : 1)),
-        replay: r.replay, forecast: r.forecast, league: LEAGUE, ecology: ECO, ecology2: ECO2, chain: h.chain, rpc: h.rpc };
+        replay: r.replay, forecast: r.forecast, noisy: r.noisy || undefined, league: LEAGUE, ecology: ECO, ecology2: ECO2, noisyLeague: NLEAGUE, noisyEcology: NECO, noisyReplay: NREPLAY, chain: h.chain, rpc: h.rpc };
     },
     // what is left today (UTC) of the no-wallet ecology entries, for everyone and for this visitor
     "GET /api/eco/quota": async (req) => {
-      if (!h.hasTreasury()) return { left: 0, perDay: ECO_DAILY_ENTRIES, visitorLeft: 0, perVisitor: ECO_IP_ENTRIES, treasury: false };
+      if (!h.hasTreasury()) return { left: 0, perDay: ECO_DAILY_ENTRIES, visitorLeft: 0, perVisitor: ECO_IP_ENTRIES, treasury: false, why: "treasury" };
       const b = await budgetLeft();
       const used = ipEntries.get(h.clientIp(req)) || 0;
-      const left = b.bal >= ECO_NEED + h.reserve && b.left >= ECO_NEED ? Math.max(0, ECO_DAILY_ENTRIES - entriesToday) : 0;
-      return { left, perDay: ECO_DAILY_ENTRIES, visitorLeft: Math.min(left, Math.max(0, ECO_IP_ENTRIES - used)), perVisitor: ECO_IP_ENTRIES, treasury: true };
+      const funded = b.bal >= ECO_NEED + h.reserve && b.left >= ECO_NEED;
+      const left = funded ? Math.max(0, ECO_DAILY_ENTRIES - entriesToday) : 0;
+      const visitorLeft = Math.min(left, Math.max(0, ECO_IP_ENTRIES - used));
+      // why: when visitorLeft is 0, the reason the page states (the same checks POST /api/eco/enter and the job make)
+      const why = visitorLeft ? "" : !funded ? "budget" : used >= ECO_IP_ENTRIES ? "visitor" : "day";
+      return { left, perDay: ECO_DAILY_ENTRIES, visitorLeft, perVisitor: ECO_IP_ENTRIES, treasury: true, why };
     },
     "POST /api/eco/enter": async (req, res) => {
       const b = await h.body(req);
@@ -488,6 +539,57 @@ export function ecoApi(h) {
       playAll(job).then((st) => { job.result = st ? { gen: st.gen, left: st.left, programs: st.programs.length } : null; job.done = true; h.bust(); },
         (e) => { const s = job.steps.find((x) => x.status === "running"); const msg = typeof e.code === "number" ? e.message : h.chainError(e); if (s) h.step(job, s.key, { status: "failed", error: msg }); job.error = msg; job.done = true; });
       return { job: job.id };
+    },
+    // ---- the noisy world: the same reads on noisy/league, noisy/ecology and noisy/replay
+    "GET /api/eco/noisy/state": async () => cached("n-eco-state", 4000, () => read(async () => ({ ...(await NW.qE("StateJSON()")), ecology: NECO, league: NLEAGUE, replay: NREPLAY, noise: "1% of moves misread, 5 games per pair", playing: !!playState.busy, playError: playState.error }))),
+    "GET /api/eco/noisy/history": async (req, res, url) => {
+      const s = +(url.searchParams.get("stride") || 1);
+      if (!Number.isInteger(s) || s < 1 || s > 10000) throw bad("stride is a whole number from 1 to 10000");
+      return cached("n-eco-hist" + s, 10_000, () => read(() => NW.qE("HistoryJSON(" + s + ")")));
+    },
+    "GET /api/eco/noisy/program": async (req, res, url) => {
+      const id = url.searchParams.get("id") || "";
+      if (!ID_RE.test(id)) throw bad("bad program id: 1980/<name> or a realm path");
+      return cached("n-eco-prog" + id, 5000, () => read(async () => {
+        const st = await NW.qE("StateJSON()");
+        if (!st.programs.some((p) => p.id === id)) throw notFound("no program " + id + " in the noisy population (yet)");
+        return { ...(await NW.qE("ProgJSON(" + JSON.stringify(id) + ")")), page: h.gnoweb + "/r/" + NECO.replace(/^gno\.land\/r\//, "") + ":prog/" + id };
+      }));
+    },
+    "GET /api/eco/noisy/replays": async () => cached("n-eco-replays", 5000, () => read(async () => {
+      const [b, st] = await Promise.all([NW.qR("BoardJSON()"), NW.qR("StateJSON()")]);
+      for (const e of b.entries) { e.headline = runHeadline(e); if (UNENTRY.has(e.id)) e.cleanId = UNENTRY.get(e.id); }
+      return { ...b, state: st, replay: NREPLAY, page: h.gnoweb + "/r/" + NREPLAY.replace(/^gno\.land\/r\//, "") };
+    })),
+    "GET /api/eco/noisy/replay": async (req, res, url) => {
+      const id = url.searchParams.get("id") || "";
+      if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
+      return cached("n-eco-replay" + id, 10_000, () => read(() => replayOf(id, NW)));
+    },
+    "GET /api/eco/noisy/parity": async () => {
+      const c = noisyParity.cells, f = noisyParity.founding;
+      if (!c && !f) throw notFound("this server has no noisy parity files (ref/noisy_parity.json, ref/noisy_eco_parity.json)");
+      return { cells: c && { ...c, differing: c.differing.slice(0, 20) }, founding: f && { ...f, perProgram: undefined } };
+    },
+    "GET /api/eco/noisy/league": async () => cached("n-eco-league", 4000, () => read(() => NW.qL("LeagueJSON()"))),
+    "GET /api/eco/noisy/stuck": async () => cached("n-eco-stuck", 4000, () => read(async () => ({ stuck: await NW.qL("StuckJSON()") }))),
+    // one match of the noisy league, game by game, with the moves each side misread (lower case)
+    "GET /api/eco/noisy/match": async (req, res, url) => {
+      const a = url.searchParams.get("a") || "", b = url.searchParams.get("b") || "";
+      if (!ID_RE.test(a) || !ID_RE.test(b)) throw bad("a and b are program ids");
+      return cached("n-eco-match" + a + "|" + b, 60_000, () => read(() => NW.qL("MatchJSON(" + JSON.stringify(a) + "," + JSON.stringify(b) + ")")));
+    },
+    // one program in both worlds: its replay of 1980 clean (ecology/v2) and noisy (noisy/replay).
+    // An entry of the clean league before the noisy world existed has its noisy counterpart in the
+    // builder's re-entry gno.land/r/<admin>/noisy/e/<slug> (the same code, entering the noisy league).
+    "GET /api/eco/worlds": async (req, res, url) => {
+      const id = url.searchParams.get("id") || "";
+      if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
+      return cached("eco-worlds" + id, 10_000, () => read(async () => {
+        const nid = REENTRY.get(id) || id;
+        const [clean, noisy] = await Promise.all([replayOf(id).catch(() => null), replayOf(nid, NW).catch(() => null)]);
+        return { id, noisyId: nid, reentry: nid !== id, clean, noisy };
+      }));
     },
     "GET /api/eco/where": async (req, res, url) => {
       const p = url.searchParams.get("path") || "";

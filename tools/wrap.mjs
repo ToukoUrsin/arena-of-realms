@@ -20,10 +20,12 @@ export const ARENA_PATH = `gno.land/r/${ADMIN}/arena`;
 export const SECOND_PATH = `gno.land/r/${ADMIN}/second`;
 export const LEGENDS_PATH = `gno.land/p/${ADMIN}/legends`;
 export const ECOLEAGUE_PATH = `gno.land/r/${ADMIN}/ecoleague/v1`;
+// the noisy world's league: the same matches with 1% of moves misread, five games per pair
+export const NOISY_PATH = `gno.land/r/${ADMIN}/noisy/league`;
 export const MAX_BODY = 6000;
 
 const KEYWORDS = new Set(("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var " +
-  "realm cross crossing pd arena ecoleague main init move enter").split(" "));
+  "realm cross crossing pd arena ecoleague noisy main init move enter").split(" "));
 const ADDR_RE = /^g1[02-9ac-hj-np-z]{38}$/;
 const SLUG_RE = /^[a-z][a-z0-9]{1,29}$/;
 
@@ -144,8 +146,9 @@ function checkName(name) {
 }
 
 // wrap returns the package path and files of the strategy realm. With eco: true
-// its Enter enters the ecology's league (ecoleague/v1) instead of the arena and
-// the open field; the strategy code is the same.
+// its Enter enters the ecology's league (ecoleague/v1) and the noisy world's
+// league (noisy/league) instead of the arena and the open field; the strategy
+// code is the same.
 export function wrap({ name, slug, author, body, eco = false }) {
   const n = checkName(name);
   const s = slug == null || slug === "" ? slugify(n) : String(slug);
@@ -164,7 +167,7 @@ export function wrap({ name, slug, author, body, eco = false }) {
     ``,
     `import (`,
     `\t"${PD_PATH}"`,
-    ...(eco ? [`\t"${ECOLEAGUE_PATH}"`] : [`\t"${ARENA_PATH}"`, `\t"${SECOND_PATH}"`]),
+    ...(eco ? [`\t"${ECOLEAGUE_PATH}"`, `\tnoisy "${NOISY_PATH}"`] : [`\t"${ARENA_PATH}"`, `\t"${SECOND_PATH}"`]),
     `)`,
     ``,
     `// C and D are the two moves: cooperate and defect.`,
@@ -258,10 +261,12 @@ export function wrap({ name, slug, author, body, eco = false }) {
     `}`,
     ``,
     ...(eco ? [
-      `// Enter puts this strategy in the queue of the ecology's league. Anyone`,
-      `// then calls the league's Play: it draws this program's seed, plays its`,
-      `// matches, and the ecology lets it in at a 1% share.`,
+      `// Enter puts this strategy in the queue of the ecology's league and of the`,
+      `// noisy world's league. Anyone then calls each league's Play: it draws this`,
+      `// program's seed, plays its matches, and each world's ecology lets it in at`,
+      `// a 1% share. It returns the program's place in the clean league.`,
       `func Enter(cur realm) int {`,
+      `\tnoisy.Enter(cross(cur), strategy{})`,
       `\treturn ecoleague.Enter(cross(cur), strategy{})`,
       `}`,
     ] : [

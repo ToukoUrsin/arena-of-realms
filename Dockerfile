@@ -13,6 +13,8 @@ COPY tools ./tools
 COPY app ./app
 COPY ref/sample30.json ./ref/sample30.json
 COPY ref/ecology_parity.json ./ref/ecology_parity.json
+COPY ref/noisy/v1-entries.json ./ref/noisy/v1-entries.json
+COPY ref/noisy_parity.json ref/noisy_eco_parity.json ./ref/
 COPY ref/eco-state ./ref/eco-state
 COPY numbers.json ./numbers.json
 ENV NODE_ENV=production PORT=8080 GNO=/usr/local/bin/gno GNOROOT=/opt/gnoroot DRYRUN=/srv/tools/dryrun

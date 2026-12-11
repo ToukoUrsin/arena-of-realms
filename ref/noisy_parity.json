@@ -1,0 +1,25 @@
+{
+ "source": "onyx-1 gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/league at height 1782570",
+ "members": 26,
+ "ported": [
+  "1980/davis",
+  "1980/grudger",
+  "1980/shubik",
+  "1980/tft",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/ecoalld",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/ecotf2t",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/forgivingcopycat0b3c",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/generoustitfortatb724",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/patientechodfb7",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/threestrikecopy020b",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/twobetrayalforgiver8fa3",
+  "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/twobetrayalstrike4780"
+ ],
+ "cellsChecked": 144,
+ "cellsDiffering": 0,
+ "differing": [],
+ "movesReplayed": 115574,
+ "misreadsDrawn": 1163,
+ "misreadRate": 0.010062816896533823,
+ "rule": "points and moves of every ported pair, summed over 5 games, equal the chain's cell exactly"
+}

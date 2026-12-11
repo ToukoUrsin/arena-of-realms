@@ -61,6 +61,11 @@ button { font: inherit; }
 .hero h1 { font: 800 clamp(1.9rem, 3.3vw, 2.7rem)/1.06 var(--sans); letter-spacing: -0.025em; margin: 0; max-width: 30ch; text-wrap: balance; }
 .lede { font: 400 1.18rem/1.5 var(--serif); margin: 10px 0 0; max-width: 66ch; color: var(--ink); }
 .lede:empty { display: none; }
+.noisy-links { font: 400 0.9rem/1.5 var(--sans); color: var(--ink-2); margin: 8px 0 0; max-width: 78ch; }
+.noisy-links:empty { display: none; }
+.hero .clean { margin: 22px 0 0; padding: 14px 0 0; border-top: 1px solid var(--rule-2); }
+.hero .clean .lede { font-size: 1.02rem; color: var(--ink-2); margin-top: 0; }
+.hero .clean .lede b { color: var(--ink); font-weight: 600; }
 .intro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px 48px; margin: 26px 0 0; padding: 22px 0 0; border-top: 1px solid var(--rule-2); align-items: start; }
 .cta-h { font: 800 1.35rem/1.15 var(--sans); letter-spacing: -0.015em; margin: 0 0 14px; max-width: 22ch; }
 .cta p { margin: 0; }
@@ -137,6 +142,7 @@ details.numbers > summary:hover { color: var(--coop); }
 .tbl .dead { color: var(--ink-2); }
 .tag { display: inline-block; font: 600 0.66rem/1 var(--sans); letter-spacing: 0.02em; padding: 3px 5px; border-radius: 3px; background: var(--plate); color: var(--ink-2); margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
 .tag.acc { background: var(--you-wash); color: var(--you-ink); }
+.tbl .show-s { display: none; }
 
 /* ---------- program view ---------- */
 .prog { padding: 0 0 36px; margin: 0 0 36px; border-bottom: 2px solid var(--ink); }
@@ -208,6 +214,10 @@ button:disabled { opacity: 0.55; cursor: progress; }
 .out.bad { color: var(--defect); white-space: pre-wrap; }
 .out.warn b:first-child { color: var(--defect); }
 .quota { font: 600 0.86rem/1.45 var(--sans); color: var(--ink-2); margin: 0 0 10px; }
+.out.mismatch { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--defect); background: color-mix(in srgb, var(--you-wash) 60%, transparent); }
+input[aria-invalid="true"] { border-color: var(--defect); box-shadow: 0 0 0 1px var(--defect); }
+.jobtotal { font: 400 0.84rem/1.45 var(--mono); color: var(--ink-2); margin: 8px 0 0; max-width: 820px; }
+.jobtotal b { color: var(--ink); font-weight: 600; }
 .btnrow { display: flex; flex-wrap: wrap; gap: 10px; }
 .jobsteps { list-style: none; margin: 14px 0 0; padding: 0; font: 400 0.92rem/1.45 var(--serif); counter-reset: s; border-top: 1px solid var(--rule); max-width: 820px; }
 .jobsteps li { display: grid; grid-template-columns: 1.7em 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px dotted var(--rule-2); counter-increment: s; }
@@ -289,6 +299,11 @@ tr.acc .bar i { background: var(--you); }
   .namerow { flex-wrap: wrap; }
   .btnrow > * { flex: 1 1 100%; }
   .tbl .hide-s { display: none; }
+  .tbl .show-s { display: block; }
+  /* the league fits a 390 px screen: place, program (its matches and moves stacked under its name), points per move */
+  #league-table td:nth-child(2) { overflow-wrap: anywhere; }
+  #league-table .tag { white-space: normal; }
+  #league-table th, #league-table td { padding-right: 8px; }
   .foot-in { padding: 16px 16px 32px; }
   .release, .league, .proof, .replays { margin-top: 48px; }
 }

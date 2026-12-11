@@ -27,7 +27,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { wrap, normalizeBody, WrapError, ADMIN, ECOLEAGUE_PATH } from "./wrap.mjs";
+import { wrap, normalizeBody, WrapError, ADMIN, ECOLEAGUE_PATH, NOISY_PATH } from "./wrap.mjs";
+import crypto from "node:crypto";
 import { trialJSON as replayJSON, legendPayFromCells, LEGENDS, trialPay, forecastHeadline, why } from "./replay.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,6 +39,7 @@ const CPU_LIMIT_MS = Number(process.env.ECODRY_CPU_MS || 60_000);
 const QEVAL_GAS = 3_000_000_000; // vm/qeval's gas limit on Onyx
 const ECOLOGY_PATH = `gno.land/r/${ADMIN}/ecology/v1`;
 const REPLAY_PATH = `gno.land/r/${ADMIN}/ecology/v2`;
+const NOISY_ECO_PATH = `gno.land/r/${ADMIN}/noisy/ecology`;
 // SEEDS: how many forecast seeds the replay forecast runs; ECODRY_SHARED=0 skips the shared population's forecast
 const SEEDS = Math.max(1, Math.min(16, Number(process.env.ECODRY_SEEDS || 8)));
 const SHARED = process.env.ECODRY_SHARED !== "0";
@@ -225,6 +227,17 @@ import "gno.land/p/${ADMIN}/pd"
 // Enter has the league's signature.
 func Enter(cur realm, s pd.Strategy) int { return 0 }
 `);
+  const nstub = path.join(lws, relOf(NOISY_PATH));
+  fs.mkdirSync(nstub, { recursive: true });
+  fs.copyFileSync(path.join(GNODIR, relOf(NOISY_PATH), "gnomod.toml"), path.join(nstub, "gnomod.toml"));
+  fs.writeFileSync(path.join(nstub, "league.gno"), `// Package league here is tools/ecodry's type-check stub of the noisy world's league.
+package league
+
+import "gno.land/p/${ADMIN}/pd"
+
+// Enter has the league's signature.
+func Enter(cur realm, s pd.Strategy) int { return 0 }
+`);
 }
 const lsdir = path.join(lws, relOf(w.path));
 fs.mkdirSync(lsdir, { recursive: true });
@@ -252,6 +265,31 @@ if (cellsJ.members.some((m) => m.id === w.path)) finish({ ok: false, stage: "inp
 const realmOf = new Map((st.realms || []).map((r) => [r.path, r.dir]));
 const entries = cellsJ.members.filter((m) => !m.id.startsWith("1980/"));
 for (const m of entries) if (!realmOf.has(m.id)) finish({ ok: false, stage: "setup", error: "no source for the entry " + m.id });
+// The noisy world (st.noisy: the same three fields for noisy/league and noisy/ecology), when it has
+// started. A strategy written here enters both leagues; the entries of each league enter in an
+// order that keeps both leagues' chain orders (entries of one league only, then those of both).
+const nz = st.noisy && st.noisy.cells && st.noisy.state && st.noisy.state.started ? st.noisy : null;
+const nCells = nz ? nz.cells : null, nEco = nz ? nz.state : null;
+for (const r of (nz && nz.realms) || []) realmOf.set(r.path, r.dir);
+const nEntries = nz ? nCells.members.filter((m) => !m.id.startsWith("1980/")) : [];
+for (const m of nEntries) if (!realmOf.has(m.id)) finish({ ok: false, stage: "setup", error: "no source for the noisy world's entry " + m.id });
+if (nz && nCells.members.some((m) => m.id === w.path)) finish({ ok: false, stage: "input", field: "slug", error: w.path + " has already entered the noisy league" });
+function mergeOrder(a, b) {
+  const inA = new Set(a), inB = new Set(b), out = [];
+  let i = 0, j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && !inB.has(a[i])) out.push(a[i++]);
+    else if (j < b.length && !inA.has(b[j])) out.push(b[j++]);
+    else if (i < a.length && j < b.length && a[i] === b[j]) { out.push(a[i]); i++; j++; }
+    else return null;
+  }
+  return out;
+}
+const enterOrder = mergeOrder(entries.map((m) => m.id), nEntries.map((m) => m.id));
+if (!enterOrder) finish({ ok: false, stage: "setup", error: "the clean and the noisy league list their shared entries in different orders; try again in a minute" });
+// The forecast seeds depend on the code only (the normalized body), not on the name, slug or author,
+// so the Forecast button and the release of the same code give the same 8-seed range.
+const codeKey = crypto.createHash("sha256").update(normalizeBody(opt["body-file"] ? fs.readFileSync(opt["body-file"], "utf8") : opt.body)).digest("hex").slice(0, 32);
 
 // ---- the temporary workspace
 ws = path.join(tmp, "ws");
@@ -261,14 +299,14 @@ function copyPkg(src, dst) {
 }
 fs.mkdirSync(ws, { recursive: true });
 fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(ws, "gnowork.toml"));
-for (const m of entries) copyPkg(realmOf.get(m.id), path.join(ws, relOf(m.id)));
+for (const id of enterOrder) copyPkg(realmOf.get(id), path.join(ws, relOf(id)));
 // The league imports the old open field (r/second, which imports r/arena) only for Forecast of an
 // old entry. The dry-run program has entered the league, so Forecast never reaches second; loading
 // second and arena is more than half of the processor time of the whole dry run. So unless an entry
 // imports them itself, second is a stub here with the two functions the league names.
 const oldField = new RegExp('"gno\\.land/r/' + ADMIN + '/(second|arena)"');
 const needOld = entries.some((m) => fs.readdirSync(path.join(ws, relOf(m.id))).some((f) => f.endsWith(".gno") && oldField.test(fs.readFileSync(path.join(ws, relOf(m.id), f), "utf8"))));
-for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/ecoleague/v1", "r/" + ADMIN + "/ecology/v1", ...(VMCHECK ? ["r/" + ADMIN + "/ecology/v2"] : []), ...(needOld ? ["r/" + ADMIN + "/arena", "r/" + ADMIN + "/second"] : [])])
+for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/ecoleague/v1", "r/" + ADMIN + "/ecology/v1", relOf(NOISY_PATH), ...(nz ? [relOf(NOISY_ECO_PATH)] : []), ...(VMCHECK ? ["r/" + ADMIN + "/ecology/v2"] : []), ...(needOld ? ["r/" + ADMIN + "/arena", "r/" + ADMIN + "/second"] : [])])
   copyPkg(path.join(GNODIR, p), path.join(ws, p));
 if (!needOld) {
   const sd = path.join(ws, "r", ADMIN, "second");
@@ -336,14 +374,11 @@ import "strconv"
 
 // ForecastSeeded exists only in tools/ecodry's temporary copy of the league: the
 // program's matches against the 15 programs of 1980 and itself, as Forecast plays
-// them, with forecast seed k: k = 0 is Forecast's own seed, sha256("forecast|" + path);
-// k > 0 is sha256("forecast|" + k + "|" + path). None is the seed the league will draw.
-func ForecastSeeded(path string, k int) Trial {
-	tag := "forecast|" + path
-	if k > 0 {
-		tag = "forecast|" + strconv.Itoa(k) + "|" + path
-	}
-	seed := hash(tag)
+// them, with forecast seed k: sha256("forecast|" + k + "|" + code), where code is a
+// hash of the strategy's body alone, so the same code gets the same seeds whatever
+// its name or address. None is the seed the league will draw.
+func ForecastSeeded(path string, k int, code string) Trial {
+	seed := hash("forecast|" + strconv.Itoa(k) + "|" + code)
 	v := len(members)
 	i, ok := pos[path]
 	if !ok {
@@ -405,9 +440,84 @@ func DryRunLoad(cur realm, g int, spec, sh string) {
 	gen, target = g, g
 }
 `);
+if (nz) {
+  fs.writeFileSync(path.join(ws, relOf(NOISY_PATH), "zz_dryrun.gno"), `package league
+
+import (
+	"encoding/hex"
+	"strconv"
+	"strings"
+)
+
+// DryRunLoad exists only in tools/ecodry's temporary copy of the noisy league,
+// as in the clean league's copy: members' heights and the stored results.
+func DryRunLoad(cur realm, d int, spec, cellHex string) {
+	rows := strings.Split(spec, ";")
+	if len(rows) != len(members)-1 {
+		panic("dry run: " + strconv.Itoa(len(members)-1) + " members entered the noisy league, the chain has " + strconv.Itoa(len(rows)))
+	}
+	for i, r := range rows {
+		f := strings.Split(r, "|")
+		m := members[i]
+		if m.ID != f[0] {
+			panic("dry run: noisy member " + strconv.Itoa(i) + " is " + m.ID + ", on chain it is " + f[0])
+		}
+		m.Drawn, m.Joined, m.Benched = num(f[1]), num(f[2]), num(f[3])
+	}
+	cs := strings.Split(cellHex, ";")
+	for i := 0; i < d; i++ {
+		b, err := hex.DecodeString(cs[i])
+		if err != nil {
+			panic(err)
+		}
+		cells[i] = b
+	}
+	done, nextJ, nextG = d, 0, 0
+}
+
+func num(s string) int64 {
+	v, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
+// ForecastSeeded: as in the clean league's copy, with the noisy league's five
+// games and misreads per match (match), seeds from the code alone.
+func ForecastSeeded(path string, k int, code string) Trial {
+	seed := hash("forecast|" + strconv.Itoa(k) + "|" + code)
+	v := len(members)
+	i, ok := pos[path]
+	if !ok {
+		panic("dry run: " + path + " has not entered")
+	}
+	m := members[i]
+	t := Trial{ID: path, Name: m.Name, Source: "league"}
+	for j := 0; j < 15 && j < done; j++ {
+		o := members[j]
+		if o.Benched != 0 {
+			continue
+		}
+		a, b, n := match(o.strat, m.strat, seed, j, v)
+		t.Opp = append(t.Opp, j)
+		t.Theirs = append(t.Theirs, a)
+		t.Mine = append(t.Mine, b)
+		t.Moves = append(t.Moves, n)
+	}
+	_, b, n := match(m.strat, m.strat, seed, v, v)
+	t.Self, t.SelfMoves = b, n
+	return t
+}
+`);
+  fs.writeFileSync(path.join(ws, relOf(NOISY_ECO_PATH), "zz_dryrun.gno"), fs.readFileSync(path.join(ws, "r", ADMIN, "ecology/v1/zz_dryrun.gno"), "utf8")
+    .replace('"' + ECOLEAGUE_PATH + '"', 'ecoleague "' + NOISY_PATH + '"').replace("temporary copy of the ecology", "temporary copy of the noisy world's ecology"));
+}
 const P = JSON.stringify(w.path);
-const imps = entries.map((m, k) => `\tm${k} "${m.id}"`);
-const enters = entries.map((m, k) => `\tm${k}.Enter(cross(cur))`);
+const imps = enterOrder.map((id, k) => `\tm${k} "${id}"`);
+const enters = enterOrder.map((id, k) => `\tm${k}.Enter(cross(cur))`);
+const nlspec = nz ? nCells.members.map((m) => [m.id, m.drawn, m.joined, m.benched].join("|")).join(";") : "";
+const nespec = nz ? nEco.programs.map((p) => [p.league, p.id, p.benchedGen].join("|")).join(";") : "";
 const lspec = cellsJ.members.map((m) => [m.id, m.drawn, m.joined, m.benched].join("|")).join(";");
 const espec = ecoJ.programs.map((p) => [p.league, p.id, p.benchedGen].join("|")).join(";");
 const d = path.join(ws, "dry", "fc");
@@ -422,7 +532,9 @@ import (
 
 	"${ECOLEAGUE_PATH}"
 	"${ECOLOGY_PATH}"
-${VMCHECK ? `	eco2 "${REPLAY_PATH}"\n` : ""}	strat ${P}
+${nz ? `	nleague "${NOISY_PATH}"
+	necology "${NOISY_ECO_PATH}"
+` : ""}${VMCHECK ? `	eco2 "${REPLAY_PATH}"\n` : ""}	strat ${P}
 ${imps.join("\n")}
 )
 
@@ -431,10 +543,12 @@ ${enters.join("\n")}
 	strat.Enter(cross(cur))
 	ecoleague.DryRunLoad(cross(cur), ${cellsJ.done}, "${lspec}", "${cellsJ.cells.join(";")}")
 	ecology.DryRunLoad(cross(cur), ${ecoJ.gen}, "${espec}", "${ecoJ.programs.map((p) => p.shareExact).join(";")}")
-${SHARED ? `	println("@@forecast")
+${nz ? `	nleague.DryRunLoad(cross(cur), ${nCells.done}, "${nlspec}", "${nCells.cells.join(";")}")
+	necology.DryRunLoad(cross(cur), ${nEco.gen}, "${nespec}", "${nEco.programs.map((p) => p.shareExact).join(";")}")
+` : ""}${SHARED ? `	println("@@forecast")
 	println(ecology.Forecast(${P}, 0))
 ` : ""}	for k := 0; k < ${SEEDS}; k++ {
-		t := ecoleague.ForecastSeeded(${P}, k)
+		t := ecoleague.ForecastSeeded(${P}, k, "${codeKey}")
 		println("@@trial")
 		println(trialJSON(t))
 ${VMCHECK ? `		if k == 0 {
@@ -442,7 +556,14 @@ ${VMCHECK ? `		if k == 0 {
 			println(eco2.TrialJSON(t.ID, t.Name, t.Opp, t.Mine, t.Theirs, t.Moves, t.Self, t.SelfMoves))
 		}
 ` : ""}	}
-}
+${nz ? `${SHARED ? `	println("@@nforecast")
+	println(necology.Forecast(${P}, 0))
+` : ""}	for k := 0; k < ${SEEDS}; k++ {
+		t := nleague.ForecastSeeded(${P}, k, "${codeKey}")
+		println("@@ntrial")
+		println(ntrialJSON(t))
+	}
+` : ""}}
 
 func trialJSON(t ecoleague.Trial) string {
 	s := "{\\"id\\":" + strconv.Quote(t.ID) + ",\\"name\\":" + strconv.Quote(t.Name) + ",\\"self\\":" + strconv.FormatInt(t.Self, 10) + ",\\"selfMoves\\":" + strconv.Itoa(t.SelfMoves) + ",\\"m\\":["
@@ -454,7 +575,18 @@ func trialJSON(t ecoleague.Trial) string {
 	}
 	return s + "]}"
 }
-
+${nz ? `
+func ntrialJSON(t nleague.Trial) string {
+	s := "{\\"id\\":" + strconv.Quote(t.ID) + ",\\"name\\":" + strconv.Quote(t.Name) + ",\\"self\\":" + strconv.FormatInt(t.Self, 10) + ",\\"selfMoves\\":" + strconv.Itoa(t.SelfMoves) + ",\\"m\\":["
+	for x, j := range t.Opp {
+		if x > 0 {
+			s += ","
+		}
+		s += "[" + strconv.Itoa(j) + "," + strconv.FormatInt(t.Mine[x], 10) + "," + strconv.FormatInt(t.Theirs[x], 10) + "," + strconv.Itoa(t.Moves[x]) + "]"
+	}
+	return s + "]}"
+}
+` : ""}
 // Output:
 // x
 
@@ -478,7 +610,7 @@ if (test.code !== 0 || test.timedOut || errDir) {
 }
 const outp = ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, ""));
 const gas = Number((/\/\/ Gas:\n\/\/ (\d+)/.exec(src) || [])[1] || 0);
-let forecast = null, runs, trialsAll, lpayAll;
+let forecast = null, runs, trialsAll, lpayAll, nForecast = null, nRuns = null, nTrials, nLpay;
 try {
   if (SHARED) forecast = JSON.parse(outp[outp.indexOf("@@forecast") + 1]);
   const trials = outp.map((l, i) => (l === "@@trial" ? JSON.parse(outp[i + 1]) : null)).filter(Boolean)
@@ -494,6 +626,17 @@ try {
   }
   runs = strs.map((s) => JSON.parse(s));
   trialsAll = trials; lpayAll = lpay;
+  if (nz) {
+    if (SHARED) nForecast = JSON.parse(outp[outp.indexOf("@@nforecast") + 1]);
+    const nt = outp.map((l, i) => (l === "@@ntrial" ? JSON.parse(outp[i + 1]) : null)).filter(Boolean)
+      .map((t) => ({ id: t.id, name: t.name, self: t.self, selfMoves: t.selfMoves, opp: t.m.map((x) => x[0]), mine: t.m.map((x) => x[1]), theirs: t.m.map((x) => x[2]), moves: t.m.map((x) => x[3]) }));
+    if (nt.length !== SEEDS) throw new Error("noisy trials");
+    const nl = legendPayFromCells(nCells);
+    const nn = new Map(nEco.programs.map((p) => [p.league, p.name]));
+    const nleg = nCells.members.slice(0, LEGENDS).map((m, k) => ({ id: m.id, name: nn.get(k) || m.id }));
+    nRuns = nt.map((t) => JSON.parse(replayJSON(t, nl, nleg)));
+    nTrials = nt; nLpay = nl;
+  }
 } catch (e) { if (finish.done) throw e; finish({ ok: false, stage: "internal", error: "the dry run printed no forecast" }); }
 const replay = summarize(runs);
 { // the headline (the same sentence on the page and in the job log) and the median seed's why
@@ -504,7 +647,18 @@ const replay = summarize(runs);
   replay.matches = t.opp.map((j, x) => ({ k: j, name: replay.median.programs[j] && replay.median.programs[j].name, mine: t.mine[x], theirs: t.theirs[x], moves: t.moves[x] })).filter((m) => m.k < LEGENDS);
   replay.matches.push({ k: LEGENDS, name: "itself", mine: t.self, theirs: t.self, moves: t.selfMoves });
 }
-finish({ ok: true, path: w.path, name: runs[0].name, replay, forecast, gas: { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecasts" },
+let noisy = null;
+if (nRuns) { // the same for the noisy world: 5 games per pair, 1% of moves misread
+  const nr = summarize(nRuns);
+  nr.note = "simulated, not on chain: " + nRuns.length + " forecast seeds in the noisy world (5 games per pair, 1% of moves misread); the noisy league draws its own seed only after the program enters";
+  nr.headline = forecastHeadline(nr);
+  const t = nTrials[nr.median.seed];
+  nr.why = why(trialPay(t, nLpay), nr.median);
+  nr.matches = t.opp.map((j, x) => ({ k: j, name: nr.median.programs[j] && nr.median.programs[j].name, mine: t.mine[x], theirs: t.theirs[x], moves: t.moves[x] })).filter((m) => m.k < LEGENDS);
+  nr.matches.push({ k: LEGENDS, name: "itself", mine: t.self, theirs: t.self, moves: t.selfMoves });
+  noisy = { replay: nr, forecast: nForecast, chain: { gen: nEco.gen, leagueDone: nCells.done, members: nCells.members.length } };
+}
+finish({ ok: true, path: w.path, name: runs[0].name, replay, forecast, noisy, codeKey, gas: { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecasts" },
   chain: { gen: ecoJ.gen, leagueDone: cellsJ.done, members: cellsJ.members.length }, sandbox: SANDBOX, cpuMs: lint.cpuMs + test.cpuMs, peakMB: Math.max(lint.peakMB, test.peakMB) });
 
 // summarize: the replay over every forecast seed. One line per seed (the program's place,

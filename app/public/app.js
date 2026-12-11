@@ -35,6 +35,8 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b", // entered by a test-judge agent the builder ran
   "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780", // entered by a test-judge agent the builder ran
   "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd", // entered by a test-judge agent the builder ran
+  "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a", // entered by a test-judge agent the builder ran
+  "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c", // entered by a test-judge agent the builder ran
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
@@ -142,8 +144,10 @@ const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi",
 const LEG = ["#9fb4c4", "#cdbd9c", "#a9bfa8", "#d4b6a8", "#b7aecb", "#a0bfbe", "#d8c590", "#c0a9b7", "#b9c79f", "#c8aa9b", "#a3b2bb", "#d1c2aa", "#acb8a1", "#c6b2c2", "#b8b8ab"];
 const ENT = ["#c9c1b2", "#bdb4a4", "#d3cbbb"];
 const ACC = "#b4690e", HOT = "#6f6558";
-const ELABELS = { check: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls ecoleague.Enter: it joins the league's queue", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", replay: "Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, 1,000 generations", ecology: "The shared population runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched" };
-const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forecast off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", enter: "Your realm calls ecoleague.Enter (sign in Adena)", draw: ELABELS.draw, play: ELABELS.play, replay: ELABELS.replay, ecology: ELABELS.ecology };
+const ELABELS = { check: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls Enter: it joins the queues of the clean league and of the noisy world's league", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", replay: "Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, 1,000 generations", ecology: "The shared population runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched",
+  "noisy-draw": "Noisy world: the league draws the next program's seed", "noisy-play": "Noisy world: the league plays the joining program's matches (5 games per pair, 1% of moves misread)", "noisy-replay": "Noisy world: your replay of 1980 with 1% of moves misread, 1,000 generations", "noisy-ecology": "Noisy world: the shared noisy population runs the generations after the entry", "noisy-unstick": "Noisy world: a match cannot be played in one transaction: record its moves so the side at fault can be benched" };
+const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forecast off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", enter: "Your realm calls Enter: it joins both leagues (sign in Adena)", draw: ELABELS.draw, play: ELABELS.play, replay: ELABELS.replay, ecology: ELABELS.ecology,
+  "noisy-draw": ELABELS["noisy-draw"], "noisy-play": ELABELS["noisy-play"], "noisy-replay": ELABELS["noisy-replay"], "noisy-ecology": ELABELS["noisy-ecology"] };
 
 let CFG = { gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1" };
 let STATE = null, HIST = null, LEAGUE = null;
@@ -203,10 +207,23 @@ function xScale(segs, mode, x0, w) {
     return x0 + (w * (s + Math.sqrt(f))) / n;
   };
 }
-function xTicks(segs, mode, X, minGap) {
+// The tick labels of a time axis. Each label's extent on screen (by its anchor: start at the left edge, end at the
+// right edge, else centred) is kept at least 8 px clear of the one before and its tick at least minGap from the last,
+// so no two labels touch at any width; a strong tick (a run's start or the end) wins over a weak one.
+function xTicks(segs, mode, X, minGap, lo, hi, label = fmt) {
   const out = [];
-  const lw = (g) => fmt(g).length * 6.6; // a tick label's width at the axis font
-  const push = (g, strong) => { const x = X(g); if (out.length && Math.abs(x - out[out.length - 1].x) < Math.max(minGap, (lw(g) + lw(out[out.length - 1].g)) / 2 + 8)) { if (strong && !out[out.length - 1].strong) out.pop(); else return; } out.push({ g, x, strong }); };
+  const lw = (g) => String(label(g)).length * 6.6 + 2; // a tick label's width at the axis font
+  const at = (g, x) => {
+    const w = lw(g), anchor = x - w / 2 < lo ? "start" : x + w / 2 > hi ? "end" : "middle";
+    const x0 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+    return { anchor, x0, x1: x0 + w };
+  };
+  const clash = (a, b) => b.x - a.x < minGap || b.x0 < a.x1 + 8;
+  const push = (g, strong) => {
+    const x = X(g), t = { g, x, strong, ...at(g, x) };
+    while (out.length && clash(out[out.length - 1], t)) { if (strong && !out[out.length - 1].strong) out.pop(); else return; }
+    out.push(t);
+  };
   const G0 = segs[0][0], G1 = segs[segs.length - 1][1];
   if (mode === "lin") {
     const span = G1 - G0, step = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find((s) => span / s <= 6) || 20000;
@@ -303,9 +320,9 @@ function stack(box, o) {
   }
   // x axis
   const axY = m.t + ph + (o.ext?.length ? 36 : 16);
-  for (const t of xTicks(o.segs, o.mode, X, small ? 30 : 36)) {
+  for (const t of xTicks(o.segs, o.mode, X, small ? 36 : 40, m.l, m.l + pw)) {
     el("line", { x1: t.x, x2: t.x, y1: m.t + ph, y2: m.t + ph + 4, stroke: "#554d42", "stroke-width": 1 }, svg);
-    const tx = el("text", { x: Math.min(t.x, m.l + pw - 2), y: axY, "text-anchor": t.x > m.l + pw - 20 ? "end" : t.x < m.l + 10 ? "start" : "middle", class: t.strong ? "ax-t" : "ax" }, svg);
+    const tx = el("text", { x: t.x, y: axY, "text-anchor": t.anchor, class: t.strong ? "ax-t" : "ax" }, svg);
     tx.textContent = fmt(t.g);
   }
   el("line", { x1: m.l, x2: m.l + pw, y1: m.t + ph + 0.5, y2: m.t + ph + 0.5, stroke: "#1d1b17", "stroke-width": 1 }, svg);
@@ -394,8 +411,8 @@ function line(box, o) {
     el("line", { x1: m.l, x2: m.l + pw, y1: y, y2: y, stroke: t === 0 ? "#1d1b17" : "#ddd3c1", "stroke-width": 1 }, svg);
     const tx = el("text", { x: m.l - 7, y: y + 3.5, "text-anchor": "end", class: "ax" }, svg); tx.textContent = +(t * 100).toFixed(2) + "%";
   }
-  for (const t of xTicks(o.segs, o.mode, X, small ? 32 : 40)) {
-    const tx = el("text", { x: t.x, y: m.t + ph + 17, "text-anchor": t.x > m.l + pw - 20 ? "end" : t.x < m.l + 12 ? "start" : "middle", class: t.strong ? "ax-t" : "ax" }, svg);
+  for (const t of xTicks(o.segs, o.mode, X, small ? 40 : 44, m.l, m.l + pw)) {
+    const tx = el("text", { x: t.x, y: m.t + ph + 17, "text-anchor": t.anchor, class: t.strong ? "ax-t" : "ax" }, svg);
     tx.textContent = fmt(t.g);
   }
   const P = o.pts.map(([gg, v]) => [X(gg), Y(v)]);
@@ -433,7 +450,7 @@ const TFTC = "#3f6c9a", GREY = "#cfc7b8";
 function runChart(box, o) {
   box.innerHTML = "";
   const W = Math.max(260, box.clientWidth), H = o.height, small = W < 520;
-  const m = { l: small ? 40 : 46, r: small ? 8 : 12, t: 16, b: 26 };
+  const m = { l: small ? 40 : 46, r: small ? 8 : 12, t: 16, b: 40 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, box);
   const G1 = Math.max(1, ...o.series.map((s) => s.pts.at(-1)[0])), segs = [[0, G1]];
@@ -447,10 +464,13 @@ function runChart(box, o) {
     el("line", { x1: m.l, x2: m.l + pw, y1: y, y2: y, stroke: t === 0 ? "#1d1b17" : "#ddd3c1", "stroke-width": 1 }, svg);
     const tx = el("text", { x: m.l - 7, y: y + 3.5, "text-anchor": "end", class: "ax" }, svg); tx.textContent = +(t * 100).toFixed(1) + "%";
   }
-  for (const t of xTicks(segs, "runs", X, small ? 32 : 40)) {
-    const tx = el("text", { x: t.x, y: m.t + ph + 17, "text-anchor": t.x > m.l + pw - 20 ? "end" : t.x < m.l + 12 ? "start" : "middle", class: t.strong ? "ax-t" : "ax" }, svg);
-    tx.textContent = (t.g === 0 ? "gen " : "") + fmt(t.g);
+  // plain generation numbers under the axis (fewer on narrow charts), and the axis named once below them
+  for (const t of xTicks(segs, "runs", X, small ? 44 : 48, m.l, m.l + pw)) {
+    el("line", { x1: t.x, x2: t.x, y1: m.t + ph, y2: m.t + ph + 4, stroke: "#554d42", "stroke-width": 1 }, svg);
+    const tx = el("text", { x: t.x, y: m.t + ph + 17, "text-anchor": t.anchor, class: t.strong ? "ax-t" : "ax" }, svg);
+    tx.textContent = fmt(t.g);
   }
+  el("text", { x: m.l + pw, y: m.t + ph + 33, "text-anchor": "end", class: "ax" }, svg).textContent = "generation (square-root scale)";
   for (const s of o.series) {
     const d = s.pts.map((p, k) => (k ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
     el("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || 1, "stroke-opacity": s.opacity ?? 1, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
@@ -561,10 +581,10 @@ function renderNow() {
   const lead = [...ps].sort((a, b) => b.share - a.share)[0];
   const legends = ps.filter((p) => p.legend > 0), deadL = legends.filter((p) => p.extinctGen >= 0);
   const where = MOCK ? "In the sample data" : "On chain";
-  $("headline").textContent = lead.id === "1980/tft"
-    ? where + ", as in Axelrod 1984, " + lead.name + (STATE.left > 0 ? " holds" : " ends with") + " the largest share."
-    : where + ", " + lead.name + " holds the largest share at generation " + fmt(STATE.gen) + ".";
-  let l = "";
+  // the hero's headline is the noisy world's (loadNoisy); the clean world, charted below, gets the paragraph under it
+  let l = "<b>The clean world, charted below, without noise.</b> " + (lead.id === "1980/tft"
+    ? where + ", as in Axelrod 1984, " + esc(lead.name) + (STATE.left > 0 ? " holds" : " ends with") + " the largest share. "
+    : where + ", " + esc(lead.name) + " holds the largest share at generation " + fmt(STATE.gen) + ". ");
   if (deadL.length) {
     const tk = [...new Set(deadL.map((p) => p.taker))];
     l += cap1(word(deadL.length)) + " of the " + word(legends.length) + " programs of 1980 die out" +
@@ -577,6 +597,70 @@ function renderNow() {
   }
   $("lede").innerHTML = l + flatLine();
 }
+// ---------- the noisy world, which the hero leads with ----------
+// A second league where every move a program sees of its opponent is misread with probability 1% (Axelrod 1984,
+// pp. 182-183, reran his first round with 1% misperception), five games per pair; a shared noisy population and each
+// entry's own noisy replay of 1980 run on its payoffs. The static text in index.html is true by construction; figures
+// appear only from the server's /api/eco/noisy/state and /api/eco/noisy/replays, and nothing breaks when they 404 or 503.
+async function loadNoisy() {
+  const A = admin(), P = { league: "gno.land/r/" + A + "/noisy/league", ecology: "gno.land/r/" + A + "/noisy/ecology", replay: "gno.land/r/" + A + "/noisy/replay" };
+  $("noisy-links").innerHTML = 'On gnoweb: <a href="' + esc(gnoweb(P.league)) + '">the noisy league</a>, <a href="' + esc(gnoweb(P.ecology)) + '">the shared noisy population</a> and <a href="' + esc(gnoweb(P.replay)) + '">each entry\'s noisy replay of 1980</a>.';
+  const [st, rp] = MOCK ? [null, null] : await Promise.all([api("/api/eco/noisy/state").catch(() => null), api("/api/eco/noisy/replays").catch(() => null)]);
+  const facts = [];
+  const runs = (rp?.entries || []).filter((e) => e && e.done !== false && e.tft && typeof e.tft.share === "number");
+  if (runs.length) {
+    const dead = runs.filter((e) => e.tft.extinctGen >= 0 || e.tft.share < 1e-6).length;
+    if (dead * 2 > runs.length) $("headline").textContent = "In the noisy world, Tit for Tat dies out in " + fmt(dead) + " of " + fmt(runs.length) + " entries' replays of 1980.";
+    else facts.push("Tit for Tat dies out in " + fmt(dead) + " of the " + fmt(runs.length) + " noisy replays of 1980 that have finished.");
+    const best = [...runs].sort((a, b) => b.share - a.share)[0];
+    if (best && best.rank && best.of) facts.push("The best entry in its own noisy replay, " + esc(best.name) + ", ends " + ord(best.rank) + " of " + best.of + " with " + pct(best.share) + ".");
+  }
+  if (st?.gen && st.programs?.length) {
+    const ps = st.programs, lead = [...ps].sort((a, b) => b.share - a.share)[0];
+    const alive = ps.filter((p) => p.extinctGen < 0 && !(p.benchedGen >= 0)).length;
+    $("noisy-now").innerHTML = '<span class="live" aria-hidden="true"></span><b>Noisy population, generation ' + fmt(st.gen) + "</b> on " + esc(CFG.chain || "onyx-1") + " · " + fmt(alive) + " of " + fmt(ps.length) + " programs alive";
+    facts.push("In the shared noisy population, " + esc(lead.name) + " holds the largest share, " + pct(lead.share) + ".");
+    const ent = ps.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => b.startGen - a.startGen || b.k - a.k)[0];
+    if (ent) facts.push("The latest entry, " + esc(ent.name) + ", came in at generation " + fmt(ent.startGen) + " with " + pct(ent.startShare) + (ent.extinctGen >= 0 ? " and died out at generation " + fmt(ent.extinctGen) : ent.benchedGen >= 0 ? " and was benched at generation " + fmt(ent.benchedGen) : "; at generation " + fmt(st.gen) + " it holds " + pct(ent.share)) + ".");
+  }
+  $("noisy-facts").innerHTML = facts.join(" ");
+}
+// the shared noisy population (noisy/ecology): every program's share since the founding, each entry from the generation it came in at
+const NCOL = ["#b0631c", "#2f7a4d", "#7a4b9c", "#a63a3a", "#4d7a8c", "#8a7a1c"];
+async function loadNoisyPop() {
+  if (MOCK) return;
+  let st, hi;
+  try {
+    st = await api("/api/eco/noisy/state");
+    const recs = Math.floor(st.gen / (st.every || 10)) + 1, stride = Math.max(1, Math.ceil(recs / 500));
+    hi = await api("/api/eco/noisy/history?stride=" + stride);
+  } catch { return; }
+  if (!hi?.rows?.length || !st?.programs?.length) return;
+  $("noisy-pop").hidden = false;
+  const u = hi.unit || 65535, byId = new Map(st.programs.map((p) => [p.id, p]));
+  const ents = st.programs.filter((p) => !p.legend).sort((a, b) => b.peak - a.peak), col = new Map(ents.slice(0, NCOL.length).map((p, k) => [p.id, NCOL[k]]));
+  const draw = () => {
+    const series = [];
+    hi.ids.forEach((id, k) => {
+      const p = byId.get(id) || {}, tft = id === "1980/tft", c = tft ? TFTC : col.get(id) || (p.legend ? GREY : "#e3c79c");
+      const pts = hi.rows.filter((r) => !(p.startGen > 0) || r[0] >= p.startGen).map((r) => [r[0], r[1 + k] / u]);
+      if (pts.length) series.push({ name: p.name || id, pts, color: c, width: tft ? 2 : col.has(id) ? 2.5 : 1, key: (tft || col.has(id)) && pts.at(-1)[1] > 0.004, ink: c === GREY ? "#1d1b17" : c, z: tft || col.has(id) ? 1 : 0 });
+    });
+    series.sort((a, b) => a.z - b.z);
+    // runChart reads the generations of its tooltip from the first series: one that covers the whole run
+    series.unshift(...series.splice(series.findIndex((s) => s.pts[0][0] === 0 && s.pts.length === hi.rows.length), 1));
+    runChart($("npop-chart"), { series, height: innerWidth < 640 ? 300 : 380, genLabel: (g) => "Generation " + fmt(g),
+      tipRows: (ri) => { const r = hi.rows[ri]; return hi.ids.map((id, k) => [byId.get(id)?.name || id, r[1 + k] / u, col.get(id) || (id === "1980/tft" ? TFTC : GREY)]).sort((a, b) => b[1] - a[1]).slice(0, 7); } });
+  };
+  draw(); REDRAW.npop = draw;
+  const entered = st.programs.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => a.startGen - b.startGen);
+  const fate = (p) => p.extinctGen >= 0 ? "extinct at " + fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched" : "now " + pct(p.share);
+  $("npop-cap").innerHTML = "Read from " + esc(st.ecology || "noisy/ecology") + " on " + esc(CFG.chain || "onyx-1") + ", generation " + fmt(st.gen) + ". One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% of the population when the noisy league has played its matches, then the realm runs 1,000 more generations. The shares move on the noisy league's payoffs (five games per pair, 1% of moves misread). Tit for Tat in blue, the entries that reached the largest shares in colour, the other programs in grey. Entries in order: " +
+    entered.map((p) => '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology") + ":prog/" + p.id) + '">' + esc(p.name) + "</a> (gen " + fmt(p.startGen) + ", peak " + pct(p.peak) + ", " + fate(p) + ")").join("; ") + ". " +
+    (st.programs.find((p) => p.id === "1980/tft")?.extinctGen >= 0 ? "Tit for Tat died out at generation " + fmt(st.programs.find((p) => p.id === "1980/tft").extinctGen) + ". " : "") +
+    '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology")) + '">The realm draws the same population on gnoweb</a>.';
+}
+
 // why the shares stand still (or not), from the realm's payoff matrix (points per move) and the shares now:
 // a share grows only while its program scores more per move against the population than the average does
 let MATRIX = null;
@@ -740,11 +824,11 @@ function lines() { const n = code.value.split("\n").length; gutter.textContent =
 function saveCode() { store("eco:code", code.value); store("eco:name", nameIn.value); }
 function pressed(k) { for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
 function staleForecast() { $("fc").hidden = true; $("fc-status").hidden = true; REDRAW.fc = null; }
-code.addEventListener("input", () => { lines(); saveCode(); pressed(-1); staleForecast(); });
+code.addEventListener("input", () => { lines(); saveCode(); pressed(-1); staleForecast(); showMismatch(); });
 nameIn.addEventListener("input", saveCode);
 code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
 code.addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "\t"); } });
-function useTemplate(k) { const [n, body] = TEMPLATES[k]; code.value = body; nameIn.value = n; lines(); saveCode(); pressed(k); staleForecast(); }
+function useTemplate(k) { const [n, body] = TEMPLATES[k]; code.value = body; nameIn.value = n; lines(); saveCode(); pressed(k); staleForecast(); try { localStorage.removeItem("eco:differs"); } catch {} $("mismatch").hidden = true; }
 TEMPLATES.forEach(([n], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", () => useTemplate(k)); $("templates").append(b); });
 { const saved = load("eco:code"); if (saved && saved.trim()) { code.value = saved; nameIn.value = load("eco:name") || ""; lines(); pressed(TEMPLATES.findIndex(([, b]) => b === saved)); } else useTemplate(1); }
 const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.className = "out " + cls; o.innerHTML = html; };
@@ -759,11 +843,34 @@ const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.class
   idea.addEventListener("input", () => { if (idea.value.length < max) cut = false; show(); });
   show();
 }
+const ideaIn = $("idea");
+ideaIn.addEventListener("input", () => { if (ideaIn.getAttribute("aria-invalid") === "true" && ideaIn.value.trim().length >= 3) { ideaIn.removeAttribute("aria-invalid"); $("askout").hidden = true; } });
+// The writer's own note that its code does not do everything the words asked: kept with the code it was about and
+// shown next to the Release buttons, so it is read before release (also after a reload, and said so after a hand edit).
+const VM_REFUSED = /Gno VM refused|readonly|read-only|tainted|cannot modify|not owned|external realm|unauthorized/i;
+function setMismatch(body, text) {
+  try { if (text) localStorage.setItem("eco:differs", JSON.stringify({ body, text })); else localStorage.removeItem("eco:differs"); } catch {}
+  showMismatch();
+}
+function showMismatch() {
+  const m = $("mismatch");
+  let d = null;
+  try { d = JSON.parse(load("eco:differs") || "null"); } catch {}
+  if (!d || !d.text || !code.value.trim()) { m.hidden = true; return; }
+  m.innerHTML = "<b>Before you release: this code does not do everything your words asked.</b> The AI writer's note on the code it wrote" + (d.body === code.value ? "" : " (you have changed the code since)") + ": " + esc(d.text);
+  m.hidden = false;
+}
 $("ask").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const b = $("write"), idea = $("idea").value.trim();
+  const b = $("write"), idea = ideaIn.value.trim();
   if (b.disabled) return;
-  if (idea.length < 3) { say("askout", "Describe the strategy in a few words first.", "bad"); $("idea").focus(); return; }
+  if (idea.length < 3) {
+    say("askout", idea ? "That is too short to write a program from. Describe the strategy in a few words, then press Write it." : "The box is empty. Type a strategy in plain words first (the grey text in the box is an example), then press Write it. Or start from a known strategy, or write the Gno, below.", "bad");
+    ideaIn.setAttribute("aria-invalid", "true"); ideaIn.focus();
+    $("askout").scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
+    return;
+  }
+  ideaIn.removeAttribute("aria-invalid");
   b.disabled = true; b.textContent = "Writing…"; $("askout").hidden = true;
   try {
     const { job } = await api("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea, eco: true }) });
@@ -771,16 +878,23 @@ $("ask").addEventListener("submit", async (ev) => {
     for (;;) { j = await api("/api/job?id=" + job); renderJob(j, $("wprogress")); if (j.done) break; await sleep(700); }
     if (j.error) throw new Error(j.error);
     const res = j.result;
+    const differs = res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim()) ? res.differs.trim() : "";
     code.value = res.body; nameIn.value = res.name; lines(); saveCode(); pressed(-1); staleForecast();
+    setMismatch(res.body, differs);
     code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
-    if (res.failed) { say("askout", esc(res.model) + " wrote “" + esc(res.name) + "”, but the check stopped it: " + esc(res.failed) + "\nThe code is in the editor below; you can fix it by hand.", "bad"); return; }
+    if (res.failed) {
+      // a write the VM refused (a cheat the code tried) is the answer to the request, not a bug in the code
+      if (VM_REFUSED.test(res.failed)) say("askout", esc(res.model) + " wrote “" + esc(res.name) + "” and the check ran it in the Gno VM, which refused what the code tried: " + esc(res.failed) + "\nThe code is in the editor below; the league runs the same VM, so it would refuse it there too.", "bad");
+      else say("askout", esc(res.model) + " wrote “" + esc(res.name) + "”, but the check stopped it: " + esc(res.failed) + "\nThe code is in the editor below; you can fix it by hand.", "bad");
+      return;
+    }
     let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below" + (res.replay ? "; its forecast is in step 2." : "; the forecast runs now.");
-    if (res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim())) h = "<b>Not exactly what you asked.</b> " + esc(res.differs) + "<br>" + h;
-    say("askout", h, res.differs ? "warn" : "");
+    if (differs) h = "<b>Not exactly what you asked.</b> " + esc(differs) + "<br>" + h;
+    say("askout", h, differs ? "warn" : "");
     $("wprogress").hidden = true;
     if (res.replay) { $("fc-status").hidden = true; renderForecast(res, res.ms); } else forecast();
   } catch (e) { say("askout", esc(cap1(e.message)) + ".", "bad"); }
-  finally { b.disabled = false; b.textContent = "Write it"; }
+  finally { b.disabled = BUSY; b.textContent = "Write it"; }
 });
 
 // ---------- the forecast ----------
@@ -825,7 +939,7 @@ function renderForecast(res, ms) {
   };
   $("fc").hidden = false; draw(); REDRAW.fc = draw;
   $("fc-cap").innerHTML = "The replay that ecology/v2 runs on chain for every entry, run here off chain: the 15 programs of 1980 and " + esc(name) + " start at 1/16 each and " + fmt(R.gens) + " generations of Axelrod's rule run, with the 1980 programs' payoffs from the league's stored matches" + (MOCK ? " (sample data)" : " read from the chain") + " and yours from " + n + " forecast seeds (match lengths and random moves). " +
-    "The league draws your real seed only after the program enters, so the chain's run can land anywhere in this range, or outside it. The arithmetic is an exact port of the realm's integers (<code>tools/replay.mjs</code>; <code>tools/ecodry-check.mjs</code> compares it byte for byte with the realm's own <code>TrialJSON</code>)." + (ms ? " Took " + (ms / 1000).toFixed(1) + " s." : "");
+    "The " + n + " forecast seeds depend only on your code, so the same code gets the same forecast; the league draws its real seed after entry, so the chain's run can land anywhere in this range, or outside it. The arithmetic is an exact port of the realm's integers (<code>tools/replay.mjs</code>; <code>tools/ecodry-check.mjs</code> compares it byte for byte with the realm's own <code>TrialJSON</code>)." + (ms ? " Took " + (ms / 1000).toFixed(1) + " s." : "");
   $("fc-why").innerHTML = R.why ? "<b>Why a league place and a share differ</b> (the median seed). " + esc(R.why.text) : "";
   const ms_ = R.matches || [], vs = ms_.filter((m) => m.k < 15);
   const won = vs.filter((m) => m.mine > m.theirs).length, lost = vs.filter((m) => m.mine < m.theirs).length;
@@ -833,6 +947,27 @@ function renderForecast(res, ms) {
   $("fc-matches").innerHTML = '<caption class="sr">Forecast matches</caption><thead><tr><th>Against</th><th class="n">Its points</th><th class="n">Theirs</th><th class="n">Moves</th><th class="n hide-s">Its points per move</th></tr></thead><tbody>' +
     [...vs].sort((a, b) => (b.mine - b.theirs) - (a.mine - a.theirs)).map((m) => "<tr><td>" + esc(m.name) + '</td><td class="n">' + fmt(m.mine) + '</td><td class="n">' + fmt(m.theirs) + '</td><td class="n">' + fmt(m.moves) + '</td><td class="n hide-s">' + (m.mine / m.moves).toFixed(3) + "</td></tr>").join("") +
     ms_.filter((m) => m.k === 15 && m.moves).map((m) => '<tr><td>itself</td><td class="n">' + fmt(m.mine) + '</td><td class="n"></td><td class="n">' + fmt(m.moves) + '</td><td class="n hide-s">' + (m.mine / m.moves).toFixed(3) + "</td></tr>").join("") + "</tbody>";
+  renderNoisyForecast(res, name);
+}
+// the same forecast in the noisy world: five games per pair, 1% of the moves each side sees misread
+function renderNoisyForecast(res, name) {
+  const N = res && res.noisy && res.noisy.replay, box = $("fc-noisy");
+  REDRAW.fcn = null;
+  if (!N) { box.hidden = true; return; }
+  const n = N.seeds, med = N.median, u = med.unit || 65535;
+  $("fc-n-verdict").innerHTML = '<span class="tagline">The same program in the noisy world, off chain, ' + n + " seeds: 1% of moves misread, 5 games per pair</span><b>" + esc(N.headline) + "</b>";
+  $("fc-n-t").innerHTML = "Its share in each of the " + n + " noisy seeds <small>· Tit for Tat in blue</small>";
+  const draw = () => {
+    const h = $("fc-n-stack").clientWidth < 520 ? 230 : 270, gens = med.rows.map((r) => r[0]);
+    const series = [...N.tftCurves.map((c, k) => ({ name: "Tit for Tat, seed " + (k + 1), pts: c.map((v, i) => [gens[i], v / u]), color: TFTC, width: 1, opacity: 0.55 })),
+      ...N.curves.map((c, k) => ({ name: name + ", seed " + (k + 1), pts: c.map((v, i) => [gens[i], v / u]), color: ACC, width: 1.6, opacity: 0.8 }))];
+    runChart($("fc-n-stack"), { series, height: h, genLabel: (g) => "Generation " + fmt(g),
+      tipRows: (ri) => N.curves.map((c, k) => [name + ", seed " + (k + 1), c[ri] / u, ACC]).sort((a, b) => b[1] - a[1]).concat([["Tit for Tat (median seed)", med.rows[ri][1] / u, TFTC]]) });
+  };
+  box.hidden = false; draw(); REDRAW.fcn = draw;
+  const wide = N.share[1] - N.share[0] > 0.2;
+  $("fc-n-cap").innerHTML = "The replay that noisy/replay runs on chain for every entry, run here off chain with the noisy league's code: the matches are five games per pair, and in each game every move a player sees of its opponent is misread with probability 1% (Axelrod 1984, pp. 182–183). " +
+    (wide ? "The seeds spread widely: a single misread can start a long run of retaliation, and the replicator rule amplifies a small difference in points into a large difference in share. " : "") + "Simulated, not on chain: the noisy league draws its real seed after entry.";
 }
 
 // ---------- one entry's replay of 1980 (ecology/v2), on its program page ----------
@@ -840,6 +975,7 @@ async function renderReplay(id) {
   const wrap = $("prog-replay-wrap");
   wrap.hidden = true; REDRAW.replay = null;
   if (id.startsWith("1980/")) return;
+  renderNoisyReplay(id);
   let r;
   try { r = await api("/api/eco/replay?id=" + encodeURIComponent(id)); }
   catch (e) {
@@ -860,17 +996,38 @@ async function renderReplay(id) {
   $("prog-replay-why").innerHTML = r.why ? "<b>Why its league place and its share differ.</b> " + esc(r.why.text) : "";
 }
 
+// the same program's replay of 1980 in the noisy world (noisy/replay): "your program in 1984, clean and noisy".
+// An entry of the clean league from before the noisy world has its noisy run in the builder's re-entry of its code.
+async function renderNoisyReplay(id) {
+  const box = $("prog-noisy");
+  box.hidden = true; REDRAW.nreplay = null;
+  let w;
+  try { w = await api("/api/eco/worlds?id=" + encodeURIComponent(id)); } catch { return; }
+  if (PROG_ID !== id || !w.noisy) return;
+  const r = w.noisy, nm = r.name || r.programs.at(-1).name;
+  $("prog-replay-wrap").hidden = false;
+  box.hidden = false;
+  $("prog-noisy-head").innerHTML = '<span class="tagline">On chain: the same program in the noisy world, 1% of moves misread' + (MOCK ? ", sample data" : "") + "</span><b>" + esc(r.headline) + "</b>";
+  const draw = () => drawRun($("prog-noisy-chart"), r, innerWidth < 640 ? 250 : 310);
+  draw(); REDRAW.nreplay = draw;
+  $("prog-noisy-cap").innerHTML = "The same start, the 15 programs of 1980 and " + esc(nm) + " at 1/16 each for " + fmt(r.gens) + " generations, but with the payoffs of the noisy league's matches: five games per pair, and every move a program sees of its opponent misread with probability 1% (Axelrod 1984, pp. 182–183). " +
+    (w.reentry ? 'This entry came before the noisy world, so its noisy run is the builder\'s re-entry of the same code, <a href="' + esc(gnoweb(w.noisyId)) + '">' + esc(w.noisyId.replace(/^gno\.land\//, "")) + "</a>. " : "") +
+    (r.page ? '<a href="' + esc(r.page) + '">The noisy replay realm draws the same run on gnoweb</a>.' : "");
+}
+
 // ---------- every entry's replay: the leaderboard ----------
 async function loadReplays() {
-  let b;
-  try { b = await api("/api/eco/replays"); }
+  let b, nb = null;
+  try { [b, nb] = await Promise.all([api("/api/eco/replays"), MOCK ? null : api("/api/eco/noisy/replays").catch(() => null)]); }
   catch (e) { $("replays-cap").textContent = "Could not read the replays: " + e.message; return; }
   const acc = accentId();
   const a = (e) => '<a href="' + esc(link(e.id)) + '" data-p="' + esc(e.id) + '">' + esc(e.name) + "</a>";
-  let t = '<caption class="sr">Every entry\'s replay of 1980, by its share at generation ' + fmt(b.gens) + '</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Ends</th><th class="n">Share at ' + fmt(b.gens) + '</th><th class="n hide-s">Peak (gen)</th><th class="n">Extinct (gen)</th><th class="n hide-s">Tit for Tat ends</th></tr></thead><tbody>';
+  let t = '<caption class="sr">Every entry\'s replay of 1980, by its share at generation ' + fmt(b.gens) + '</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Ends</th><th class="n">Share at ' + fmt(b.gens) + '</th><th class="n hide-s">Peak (gen)</th><th class="n hide-s">Extinct (gen)</th><th class="n hide-s">Tit for Tat ends</th>' + (nb ? '<th class="n">With 1% noise</th>' : "") + "</tr></thead><tbody>";
+  const noisyOf = new Map(((nb && nb.entries) || []).map((e) => [e.cleanId || e.id, e]));
+  const ncell = (e) => { const x = noisyOf.get(e.id); return !nb ? "" : '<td class="n">' + (!x ? "" : x.extinctGen >= 0 ? "extinct, gen " + fmt(x.extinctGen) : ord(x.rank) + ", " + pct(x.share)) + "</td>"; };
   for (const e of b.entries) {
     t += '<tr class="' + (e.id === acc ? "acc" : "") + '"><td class="n">' + e.place + "</td><td>" + a(e) + (e.ours || BUILDER_TESTS.has(e.id) ? '<span class="tag">demo entry by the builder</span>' : "") + (e.id === mineId() ? '<span class="tag acc">yours</span>' : "") +
-      '</td><td class="n">' + ord(e.rank) + " of " + e.of + '</td><td class="n">' + pct(e.share) + '</td><td class="n hide-s">' + pct(e.peak) + " (" + fmt(e.peakGen) + ')</td><td class="n">' + (e.extinctGen >= 0 ? fmt(e.extinctGen) : "") + '</td><td class="n hide-s">' + pct(e.tft.share) + " (" + ord(e.tft.rank) + ")</td></tr>";
+      '</td><td class="n">' + ord(e.rank) + " of " + e.of + '</td><td class="n">' + pct(e.share) + '</td><td class="n hide-s">' + pct(e.peak) + " (" + fmt(e.peakGen) + ')</td><td class="n hide-s">' + (e.extinctGen >= 0 ? fmt(e.extinctGen) : "") + '</td><td class="n hide-s">' + pct(e.tft.share) + " (" + ord(e.tft.rank) + ")</td>" + ncell(e) + "</tr>";
   }
   $("replays-table").innerHTML = t + "</tbody>";
   const best = b.entries[0], st = b.state || {};
@@ -879,7 +1036,7 @@ async function loadReplays() {
 }
 
 // ---------- entering: the job steps, as the server reports them ----------
-const EXPECT = ["check", "fund", "deploy", "live", "enter", "draw", "play", "replay", "ecology"];
+const EXPECT = ["check", "fund", "deploy", "live", "enter", "draw", "play", "replay", "ecology", "noisy-draw", "noisy-play", "noisy-replay", "noisy-ecology"];
 function txLink(h) {
   if (!h) return "";
   const b64 = /^[0-9a-f]{64}$/i.test(h) ? btoa(h.match(/../g).map((x) => String.fromCharCode(parseInt(x, 16))).join("")) : h;
@@ -892,12 +1049,13 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
   ol.innerHTML = steps.map((s) => {
     const secs = s.t0 ? Math.round(((s.t1 || Date.now()) - s.t0) / 1000) : null;
     const sub = [];
-    const tx = s.tx || s.txs?.at(-1);
-    if (tx?.hash) sub.push([tx.height && "block " + fmt(tx.height), tx.gasUsed && "gas " + fmt(tx.gasUsed), txLink(tx.hash), s.txs?.length > 1 ? s.txs.length + " transactions" : ""].filter(Boolean).join(" · "));
+    const txs = stepTxs(s);
+    if (txs.length === 1) { const tx = txs[0]; sub.push(["1 transaction", tx.height && "block " + fmt(tx.height), tx.gasUsed && "gas " + fmt(tx.gasUsed), txLink(tx.hash)].filter(Boolean).join(" · ")); }
+    else if (txs.length > 1) { const tx = txs.at(-1); sub.push([txs.length + " transactions", gasSum(txs), tx.height && "the last: block " + fmt(tx.height), txLink(tx.hash)].filter(Boolean).join(" · ")); }
     if (s.key === "deploy" && s.path) sub.push(esc(s.path));
     if ((s.key === "fund" || s.key === "connect") && s.address) sub.push("address " + esc(s.address));
     // the forecast's headline here is the same sentence as in the forecast panel; the replay's is the realm's own
-    if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline));
+    if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline) + "<br>The " + s.replay.seeds + " forecast seeds depend only on your code, so the same code gets the same forecast; the league draws its real seed after entry.");
     if (s.key === "replay" && j.replay) sub.push("on chain: <b>" + esc(j.replay.headline) + "</b>");
     if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
     if (s.key === "live" && s.seconds) sub.push("enabled after " + s.seconds + " s");
@@ -906,6 +1064,26 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if (s.error) sub.push(esc(s.error));
     return '<li class="' + s.status + '"><span class="lbl">' + esc(s.label || labels[s.key] || s.key) + '</span><span class="t">' + (secs != null && s.status !== "waiting" ? secs + " s" : s.status === "waiting" ? "next" : "") + "</span>" + (sub.length ? '<span class="sub">' + sub.join("<br>") + "</span>" : "") + "</li>";
   }).join("");
+  // every transaction of every step of this job, added up, under the list
+  let tot = ol.nextElementSibling;
+  if (!tot || !tot.classList.contains("jobtotal")) { tot = document.createElement("p"); tot.className = "jobtotal"; ol.after(tot); }
+  const all = j.steps.flatMap(stepTxs);
+  tot.hidden = !all.length;
+  const g = gasSum(all, true);
+  tot.innerHTML = all.length ? "All the transactions above: <b>" + fmt(all.length) + "</b>" + (g ? ", " + g : "") + (j.done ? "." : " so far.") : "";
+}
+// a step's transactions (its own tx and the txs logged under it), each once
+function stepTxs(s) {
+  const seen = new Set(), out = [];
+  for (const t of [s.tx, ...(s.txs || [])]) { if (!t || !t.hash || seen.has(t.hash)) continue; seen.add(t.hash); out.push(t); }
+  return out;
+}
+// "gas N in total" over the transactions whose gas the chain reported, and how many did not report it
+function gasSum(txs, bold) {
+  const known = txs.filter((t) => Number(t.gasUsed) > 0), sum = known.reduce((a, t) => a + Number(t.gasUsed), 0);
+  if (!known.length) return "";
+  const n = fmt(sum);
+  return "gas " + (bold ? "<b>" + n + "</b>" : n) + " in total" + (known.length < txs.length ? " (" + fmt(txs.length - known.length) + " without a gas figure)" : "");
 }
 let BUSY = false;
 function busy(on, which) {
@@ -915,15 +1093,18 @@ function busy(on, which) {
 }
 function fail(msg) { const e = $("error"); e.textContent = cap1(msg) + "."; e.hidden = false; e.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" }); }
 async function followJob(job, path, expect, labels) {
+  let counted = false;
   for (;;) {
     const j = await api("/api/job?id=" + job);
     renderJob(j, $("progress"), expect, labels);
+    // the server counts a no-wallet entry against today's quota when it funds the guest address
+    if (!counted && j.steps.some((s) => s.key === "fund")) { counted = true; loadQuota(); }
     if (j.done) {
       try { localStorage.removeItem("eco:job"); } catch {}
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
       if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
-      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays();
+      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadNoisy(); loadNoisyPop();
       if (path) go(path);
       return j;
     }
@@ -937,6 +1118,7 @@ $("enter").addEventListener("click", async () => {
     const r = await api("/api/eco/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     if (MOCK) MOCKJOBS.get(r.job).path = r.path;
     store("eco:job", JSON.stringify({ job: r.job, path: r.path, t: Date.now() }));
+    loadQuota();
     await followJob(r.job, r.path, EXPECT, ELABELS);
   } catch (e) { fail(e.message); }
   finally { busy(false, "enter"); loadQuota(); }
@@ -954,7 +1136,7 @@ $("adena").addEventListener("click", async () => {
   }
   busy(true, "adena");
   const job = { steps: [] }, ol = $("progress");
-  const step = (key, patch = {}) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job, ol, ["connect", "check", "deploy", "live", "enter", "draw", "play", "replay", "ecology"], ALABELS); };
+  const step = (key, patch = {}) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job, ol, ["connect", "check", "deploy", "live", "enter", "draw", "play", "replay", "ecology", "noisy-draw", "noisy-play", "noisy-replay", "noisy-ecology"], ALABELS); };
   let cur = "connect";
   const sign = async (messages, memo) => {
     const r = await w.DoContract({ messages, memo, networkInfo: { chainId: CFG.chain, rpcUrl: CFG.rpc } });
@@ -998,13 +1180,13 @@ $("adena").addEventListener("click", async () => {
     for (;;) {
       const j = await api("/api/job?id=" + pj);
       job.steps = [...head, ...j.steps];
-      renderJob(job, ol, ["draw", "play", "replay", "ecology"], ALABELS);
+      renderJob(job, ol, ["draw", "play", "replay", "ecology", "noisy-draw", "noisy-play", "noisy-replay", "noisy-ecology"], ALABELS);
       if (j.done) { if (j.error) throw new Error(j.error); break; }
       await sleep(1000);
     }
     job.replay = await api("/api/eco/replay?id=" + encodeURIComponent(wr.path)).catch(() => null);
     renderJob(job, ol, null, ALABELS);
-    await loadPop(); leagueCache = null; loadLeague(); loadReplays();
+    await loadPop(); leagueCache = null; loadLeague(); loadReplays(); loadNoisy(); loadNoisyPop();
     go(wr.path);
   } catch (e) {
     if (job.steps.some((s) => s.key === cur)) step(cur, { status: "failed", error: e.message });
@@ -1023,18 +1205,24 @@ addEventListener("load", () => { adenaFirst(); setTimeout(adenaFirst, 800); });
 // ---------- the league ----------
 let leagueCache = null;
 const leagueData = () => (leagueCache ||= api("/api/eco/league").catch((e) => { leagueCache = null; throw e; }));
-// the no-wallet entries left today, from the server's own counters
+// The free no-wallet entries this visitor can still make today, from the server's own counters, always in one
+// wording: "N free no-wallet entries left today (UTC)". Read at load, when an entry starts, when the server counts it
+// (its fund step), and when the job ends; a failed read hides the line instead of leaving an old number on screen.
+let QSEQ = 0;
 async function loadQuota() {
   if (MOCK) return;
-  try {
-    const q = await api("/api/eco/quota"), s = $("quota");
-    s.hidden = false;
-    s.textContent = !q.treasury ? "This server has no treasury key, so releasing without a wallet is off; Sign with Adena still works."
-      : !q.left ? "Today's " + fmt(q.perDay) + " no-wallet entries are used up (they reset at 00:00 UTC). The forecast still works, and Sign with Adena plays from your own wallet."
-      : !q.visitorLeft ? "You have used your " + fmt(q.perVisitor) + " no-wallet entries for today (UTC). Sign with Adena has no daily limit."
-      : "Without a wallet: " + fmt(q.left) + " of today's " + fmt(q.perDay) + " entries are left (UTC), " + fmt(q.visitorLeft) + " of them for you.";
-    $("enter").disabled = !q.treasury || !q.visitorLeft;
-  } catch {}
+  const s = $("quota"), seq = ++QSEQ;
+  let q;
+  try { q = await api("/api/eco/quota"); } catch { if (seq === QSEQ) s.hidden = true; return; }
+  if (seq !== QSEQ) return;
+  const n = q.treasury ? Math.max(0, Number(q.visitorLeft) || 0) : 0;
+  const why = n ? "" : !q.treasury ? ": this server has no treasury key to pay the testnet fees"
+    : q.why === "budget" ? ": the server's testnet GNOT for today is too low to pay for another"
+    : q.why === "visitor" ? ": you have used your " + fmt(q.perVisitor) + " for today"
+    : q.why === "day" ? ": all " + fmt(q.perDay) + " for today are used" : "";
+  s.textContent = fmt(n) + " free no-wallet " + (n === 1 ? "entry" : "entries") + " left today (UTC)" + (n ? " for you. Sign with Adena has no daily limit." : why + ". The forecast still works, and Sign with Adena plays from your own wallet.");
+  s.hidden = false;
+  $("enter").disabled = BUSY || !n;
 }
 async function loadLeague() {
   let L;
@@ -1042,11 +1230,11 @@ async function loadLeague() {
   LEAGUE = L;
   const acc = accentId();
   const ppm = L.standings.map((s) => s.score / Math.max(1, s.moves)), lo = Math.min(...ppm), hi = Math.max(...ppm);
-  let h = '<caption class="sr">League standings</caption><thead><tr><th class="n">Place</th><th>Program</th><th class="n">Points per move</th><th class="hide-s"></th><th class="n hide-s">Matches</th><th class="n">Moves</th></tr></thead><tbody>';
+  let h = '<caption class="sr">League standings</caption><thead><tr><th class="n">Place</th><th>Program</th><th class="n">Points per move</th><th class="hide-s"></th><th class="n hide-s">Matches</th><th class="n hide-s">Moves</th></tr></thead><tbody>';
   for (const s of L.standings) {
     const v = s.score / Math.max(1, s.moves), inPop = progById(s.id);
     const nm = inPop ? '<a href="' + esc(link(s.id)) + '" data-p="' + esc(s.id) + '">' + esc(s.name) + "</a>" : esc(s.name);
-    h += '<tr class="' + (s.id === acc ? "acc" : "") + '"><td class="n">' + s.place + "</td><td>" + nm + (s.ours ? '<span class="tag">demo entry by the builder</span>' : "") + (s.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '<span class="who">' + (s.legend ? "1980" : "by " + esc(short(s.author))) + '</span></td><td class="n">' + v.toFixed(3) + '</td><td class="bar hide-s"><i style="width:' + (8 + (92 * (v - lo)) / Math.max(1e-9, hi - lo)).toFixed(1) + '%"></i></td><td class="n hide-s">' + s.games + '</td><td class="n">' + fmt(s.moves) + "</td></tr>";
+    h += '<tr class="' + (s.id === acc ? "acc" : "") + '"><td class="n">' + s.place + "</td><td>" + nm + (s.ours ? '<span class="tag">demo entry by the builder</span>' : "") + (s.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '<span class="who">' + (s.legend ? "1980" : "by " + esc(short(s.author))) + '</span><span class="who show-s">' + fmt(s.games) + " matches, " + fmt(s.moves) + ' moves</span></td><td class="n">' + v.toFixed(3) + '</td><td class="bar hide-s"><i style="width:' + (8 + (92 * (v - lo)) / Math.max(1e-9, hi - lo)).toFixed(1) + '%"></i></td><td class="n hide-s">' + s.games + '</td><td class="n hide-s">' + fmt(s.moves) + "</td></tr>";
   }
   $("league-table").innerHTML = h + "</tbody>";
   $("league-p").textContent = "Fitness comes from here. Every program plays every other once and itself once; each match ends at a move between " + L.minLen + " and " + L.maxLen + ", drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.";
@@ -1076,23 +1264,34 @@ async function loadProof() {
       [...per].sort((a, b) => b.python - a.python).map((r) => "<tr><td>" + esc(nameOf(r.id)) + '</td><td class="n">' + (r.chain * 100).toFixed(6) + '%</td><td class="n">' + (r.python * 100).toFixed(6) + '%</td><td class="n">' + sci(r.absDiff) + "</td></tr>").join("") + "</tbody>";
   }
 }
+// the noisy world's two parity checks (GET /api/eco/noisy/parity)
+async function loadNoisyParity() {
+  if (MOCK) return;
+  let p;
+  try { p = await api("/api/eco/noisy/parity"); } catch { return; }
+  const c = p.cells, f = p.founding, out = [];
+  if (c) out.push("The noisy league's matches, checked move by move: an independent Python port (<code>ref/noisy_parity.py</code>) re-derives every game's length and every misread from the seeds the realm reveals, replays the " + fmt(c.ported.length) + " programs it ports against each other, and gets the chain's stored points and moves in <b>" + fmt(c.cellsChecked - c.cellsDiffering) + " of " + fmt(c.cellsChecked) + "</b> cells exactly (" + fmt(c.movesReplayed) + " moves, " + fmt(c.misreadsDrawn) + " misreads, a rate of " + (c.misreadRate * 100).toFixed(2) + "%).");
+  if (f) out.push("The noisy founding run, 1,000 generations from equal shares, against Python <b>axelrod " + esc(f.axelrod) + "</b>'s <code>Ecosystem</code> on the realm's own payoffs: every share agrees to within <b>" + sci(f.maxAbsDiff) + "</b> (" + fmt(f.maxAbsDiffUnits) + " units of 2<sup>−40</sup>), with the same " + fmt(f.dead.length) + " programs dying out.");
+  if (out.length) $("noisy-parity").innerHTML = out.join(" ") + '<span class="src">Checked on: ' + esc([c?.source, f?.source].filter(Boolean).join("; ")) + ".</span>";
+}
 function renderLinks() {
   const A = admin(), eco = STATE?.ecology || "gno.land/r/" + A + "/ecology/v1", lg = STATE?.league || "gno.land/r/" + A + "/ecoleague/v1";
-  $("links").innerHTML = 'On gnoweb: <a href="' + esc(gnoweb(eco)) + '">the ecology realm</a> (its <code>Render</code> draws this population as SVG, on chain), <a href="' + esc(gnoweb(lg)) + '">the league realm</a>, <a href="' + esc(gnoweb("gno.land/p/" + A + "/replicator")) + '">the replicator package</a>, and <a href="' + esc(gnoweb("gno.land/r/" + A + "/rps/v1")) + '">a second realm that imports it</a> (rock-paper-scissors and hawk-dove).' + (CFG.repo ? ' <a href="' + esc(CFG.repo) + '">Source and tests on GitHub</a>.' : "");
+  $("links").innerHTML = 'On gnoweb: <a href="' + esc(gnoweb(eco)) + '">the ecology realm</a> (its <code>Render</code> draws this population as SVG, on chain), <a href="' + esc(gnoweb(lg)) + '">the league realm</a>, <a href="' + esc(gnoweb("gno.land/p/" + A + "/replicator")) + '">the replicator package</a>, <a href="' + esc(gnoweb("gno.land/r/" + A + "/rps/v1")) + '">a second realm that imports it</a> (rock-paper-scissors and hawk-dove), and <a href="' + esc(gnoweb("gno.land/r/" + A + "/addecology")) + '">how to add an ecology to your own game</a> in ten lines.' + (CFG.repo ? ' <a href="' + esc(CFG.repo) + '">Source and tests on GitHub</a>.' : "");
   $("foot-chain").innerHTML = "Arena of Realms, for the Gnome Tavern hackathon on gno.land. Chain " + esc(CFG.chain || "onyx-1") + ', ecology realm <span class="addr">' + esc(eco) + "</span>.";
 }
 
 // ---------- boot ----------
 for (const [id, mode] of [["x-runs", "runs"], ["x-lin", "lin"]]) $(id).addEventListener("click", () => { XMODE = mode; $("x-runs").setAttribute("aria-pressed", String(mode === "runs")); $("x-lin").setAttribute("aria-pressed", String(mode === "lin")); renderPop(); });
 let rz = 0, lastW = innerWidth;
-addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { renderPop(); REDRAW.prog?.(); REDRAW.replay?.(); REDRAW.fc?.(); }, 150); });
+addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { renderPop(); REDRAW.prog?.(); REDRAW.replay?.(); REDRAW.nreplay?.(); REDRAW.fc?.(); REDRAW.fcn?.(); REDRAW.npop?.(); }, 150); });
 (async () => {
   if (MOCK) { $("mockbar").hidden = false; for (const a of document.querySelectorAll('a[href="./"]')) a.href = HOME; }
   try { CFG = { ...CFG, ...(await api("/api/config")) }; } catch {}
   if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = true; }
   await loadPop();
   route(false);
-  loadLeague(); loadProof(); loadQuota(); loadReplays();
+  showMismatch();
+  loadLeague(); loadProof(); loadQuota(); loadReplays(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
     busy(true, "enter");

@@ -10,7 +10,8 @@
 //     --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 \
 //     --log gno/deploy-log.jsonl --budget 27 [--only addpkg,found,demo]
 //
-// --only noisy deploys and plays the noisy world (see below); --floor N stops
+// --only noisy deploys and plays the noisy world (see below); --only addecology deploys
+// r/addecology (the how-to realm: p/replicator in a game of your own); --floor N stops
 // before the key's balance falls under N GNOT.
 // --key (default tavern) pays and deploys; --home is gnokey's home (default
 // gnokey's own). The packages' paths are under the admin address, so on
@@ -217,6 +218,7 @@ if (ONLY && ONLY.has("replay")) {
   }
   log({ step: "eco:replay:state", ok: true, ...JSON.parse(qeval(ECO2 + ".StateJSON()")) });
 }
+if (ONLY && ONLY.has("addecology")) { floor(); await deployPkg("extra:addpkg:addecology", `gno.land/r/${ADMIN}/addecology`, path.join(ROOT, "gno/r", ADMIN, "addecology")); }
 // --only noisy: the noisy world (r/noisy/league, r/noisy/ecology, r/noisy/replay), its founding,
 // the builder's re-entries of the clean league's entries (gno/r/ADMIN/noisy/e/*, in the clean league's
 // order, from ref/noisy/v1-entries.json), and each member's own noisy replay.
@@ -245,7 +247,8 @@ if (ONLY && ONLY.has("noisy")) {
     if (st.left <= 0 && st.queued >= st.leagueDone) break;
     if (st.left <= 0 && st.leagueDone < 15) break;
     floor();
-    await tx(nextStep("noisy:replay:play:"), "call", call(NR, "Play", 1000), { deposit: 6_000_000, margin: 1.15 });
+    // the first Play queues every member's run (about 75 KB of storage, 7.6 GNOT); the deposit is a ceiling
+    await tx(nextStep("noisy:replay:play:"), "call", call(NR, "Play", 1000), { deposit: 12_000_000, margin: 1.15 });
   }
   log({ step: "noisy:replay:state", ok: true, ...JSON.parse(qeval(NR + ".StateJSON()")) });
 }

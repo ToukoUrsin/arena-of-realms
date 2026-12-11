@@ -1,0 +1,231 @@
+{
+ "axelrod": "4.14.0",
+ "source": "onyx-1 gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology at height 1782343 (MatrixJSON restricted to the 15 founding programs)",
+ "gens": 1000,
+ "programs": 15,
+ "start": "equal shares",
+ "extinctBelow": 1e-06,
+ "maxAbsDiff": 1.0083600621157984e-11,
+ "maxAbsDiffUnits": 11,
+ "unit": "share units of 2**-40",
+ "winner": "1980/tft",
+ "survivors": [
+  "1980/tft",
+  "1980/downing",
+  "1980/graaskamp"
+ ],
+ "dead": [
+  {
+   "id": "1980/random",
+   "extinctGen": 40,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/tullock",
+   "extinctGen": 44,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/anonymous",
+   "extinctGen": 46,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "extinctGen": 57,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/davis",
+   "extinctGen": 61,
+   "peakGen": 4
+  },
+  {
+   "id": "1980/grudger",
+   "extinctGen": 65,
+   "peakGen": 3
+  },
+  {
+   "id": "1980/joss",
+   "extinctGen": 65,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/shubik",
+   "extinctGen": 74,
+   "peakGen": 5
+  },
+  {
+   "id": "1980/feld",
+   "extinctGen": 74,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/nydegger",
+   "extinctGen": 177,
+   "peakGen": 15
+  },
+  {
+   "id": "1980/grofman",
+   "extinctGen": 271,
+   "peakGen": 15
+  },
+  {
+   "id": "1980/steinrapoport",
+   "extinctGen": 312,
+   "peakGen": 26
+  }
+ ],
+ "perProgram": [
+  {
+   "id": "1980/tft",
+   "python": 0.7253525341238064,
+   "chain": 0.72535253413389,
+   "absDiff": 1.0083600621157984e-11,
+   "peak": 0.7253525341238064,
+   "peakGen": 1000,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "python": 1.5456403329064002e-158,
+   "chain": 0.0,
+   "absDiff": 1.5456403329064002e-158,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 57,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/nydegger",
+   "python": 6.1326388838101415e-40,
+   "chain": 0.0,
+   "absDiff": 6.1326388838101415e-40,
+   "peak": 0.1643209856063256,
+   "peakGen": 15,
+   "extinctGen": 177,
+   "shape": "rises then dies"
+  },
+  {
+   "id": "1980/grofman",
+   "python": 9.546580652148194e-25,
+   "chain": 0.0,
+   "absDiff": 9.546580652148194e-25,
+   "peak": 0.14763765060476755,
+   "peakGen": 15,
+   "extinctGen": 271,
+   "shape": "rises then dies"
+  },
+  {
+   "id": "1980/shubik",
+   "python": 6.700872356879968e-143,
+   "chain": 0.0,
+   "absDiff": 6.700872356879968e-143,
+   "peak": 0.0736444929436767,
+   "peakGen": 5,
+   "extinctGen": 74,
+   "shape": "rises then dies"
+  },
+  {
+   "id": "1980/steinrapoport",
+   "python": 6.11702934400212e-20,
+   "chain": 0.0,
+   "absDiff": 6.11702934400212e-20,
+   "peak": 0.11288455760860676,
+   "peakGen": 26,
+   "extinctGen": 312,
+   "shape": "rises then dies"
+  },
+  {
+   "id": "1980/grudger",
+   "python": 1.2948836319146161e-180,
+   "chain": 0.0,
+   "absDiff": 1.2948836319146161e-180,
+   "peak": 0.06900669548714865,
+   "peakGen": 3,
+   "extinctGen": 65,
+   "shape": "rises then dies"
+  },
+  {
+   "id": "1980/davis",
+   "python": 5.906899721813452e-211,
+   "chain": 0.0,
+   "absDiff": 5.906899721813452e-211,
+   "peak": 0.06962831370728058,
+   "peakGen": 4,
+   "extinctGen": 61,
+   "shape": "rises then dies"
+  },
+  {
+   "id": "1980/graaskamp",
+   "python": 0.09177345694671397,
+   "chain": 0.09177345694206451,
+   "absDiff": 4.64946137146427e-12,
+   "peak": 0.16968616895314262,
+   "peakGen": 39,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/downing",
+   "python": 0.18287400892947958,
+   "chain": 0.18287400892404548,
+   "absDiff": 5.434097616330291e-12,
+   "peak": 0.19482997054563725,
+   "peakGen": 28,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/feld",
+   "python": 1.025156824870474e-122,
+   "chain": 0.0,
+   "absDiff": 1.025156824870474e-122,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 74,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/joss",
+   "python": 1.1940609093704903e-137,
+   "chain": 0.0,
+   "absDiff": 1.1940609093704903e-137,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 65,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/tullock",
+   "python": 6.884892871184077e-201,
+   "chain": 0.0,
+   "absDiff": 6.884892871184077e-201,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 44,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/anonymous",
+   "python": 1.0226869064949541e-111,
+   "chain": 0.0,
+   "absDiff": 1.0226869064949541e-111,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 46,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/random",
+   "python": 5.155359626990548e-132,
+   "chain": 0.0,
+   "absDiff": 5.155359626990548e-132,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 40,
+   "shape": "dies"
+  }
+ ]
+}

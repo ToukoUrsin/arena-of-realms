@@ -98,9 +98,17 @@ export function trialPay(t, legendPay) {
 }
 
 // the payoffs of legend a against legend b, from the league's CellsJSON
+// cellAt reads league cell j of row c: points (2 bytes) and moves, 1 byte in the clean league
+// (ecoleague/v1, 3-byte cells) or 2 bytes in the noisy league (cellBytes 4: five games summed).
+export function cellAt(c, j, cellBytes = 3) {
+  const b = cellBytes || 3;
+  if (!c || b * (j + 1) > c.length) return [0, 0];
+  const p = (c[b * j] << 8) | c[b * j + 1];
+  return [p, b === 4 ? (c[b * j + 2] << 8) | c[b * j + 3] : c[b * j + 2]];
+}
 export function legendPayFromCells(cellsJSON) {
   const cells = cellsJSON.cells.map((h) => Buffer.from(h, "hex"));
-  const cell = (i, j) => { const c = cells[i]; return 3 * (j + 1) > c.length ? [0, 0] : [(c[3 * j] << 8) | c[3 * j + 1], c[3 * j + 2]]; };
+  const cell = (i, j) => cellAt(cells[i], j, cellsJSON.cellBytes);
   return [...Array(LEGENDS)].map((_, a) => [...Array(LEGENDS)].map((_, b) => { const [p, m] = cell(a, b); return m > 0 ? perMove(p, m) : 0n; }));
 }
 
@@ -173,9 +181,7 @@ export function memberPay(cellsJSON, l) {
   const cells = cellsJSON.cells.map((h) => Buffer.from(h, "hex"));
   const mem = (k) => (k < LEGENDS ? k : l);
   return [...Array(SIZE)].map((_, a) => [...Array(SIZE)].map((_, b) => {
-    const c = cells[mem(a)], j = mem(b);
-    if (!c || 3 * (j + 1) > c.length) return 0n;
-    const p = (c[3 * j] << 8) | c[3 * j + 1], m = c[3 * j + 2];
+    const [p, m] = cellAt(cells[mem(a)], mem(b), cellsJSON.cellBytes);
     return m > 0 ? perMove(p, m) : 0n;
   }));
 }
