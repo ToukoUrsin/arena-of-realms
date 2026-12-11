@@ -61,7 +61,7 @@ the gno child it stays under 320 MB with the same result.
 - A second guest entry ("Tit for Tat with a grudge") failed during an Onyx RPC outage (on and off from
   about 04:00 UTC on 2026-12-11: connection timeouts and HTTP 502). Its realm path
   `.../g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882` was taken but nothing was played.
-  Today's no-wallet quota is used up (GET /api/eco/quota: left 0), so it was not retried.
+  It was not retried, to keep the treasury's GNOT for visitors (the counters restarted with the last deploy).
 - Server fixes from these runs: wait one block after the league's draw before its Play; retry an ecology
   Play that fails without a panic (twice); retry RPC network errors and HTTP 5xx three times, then answer
   503 "the Onyx RPC is not answering"; GET /api/eco/quota for the front end.
