@@ -128,13 +128,21 @@ export function ecoApi(h) {
     return "wait";
   }
   async function playEcology(job, treasury) {
+    let fails = 0;
     for (let i = 0; i < 20; i++) {
       const st = await qE("StateJSON()");
       const pending = st.leagueDone > st.programs.length;
       if (!st.started && st.leagueDone < 15) return st;
       if (st.left <= 0 && !pending) return st;
       if (job) h.step(job, "ecology", { label: `The ecology runs ${st.runGens.toLocaleString("en")} generations (up to ${st.maxGensPerPlay} per transaction)` });
-      const tx = await h.locked(treasury.name, () => h.call(treasury, "Play", ["100000"], { pkg: ECO, max: PLAY_GAS, deposit: 6_000_000 }));
+      let tx;
+      try { tx = await h.locked(treasury.name, () => h.call(treasury, "Play", ["100000"], { pkg: ECO, max: PLAY_GAS, deposit: 6_000_000 })); }
+      catch (e) {
+        // the RPC or a broadcast can fail on its own; read the state again (the tx may have landed) and retry, twice
+        if (++fails > 2 || /panic|insufficient/i.test(String(e.message))) throw e;
+        await new Promise((r) => setTimeout(r, 6000));
+        continue;
+      }
       logTx(job, "ecology", "ecology.Play", tx);
       const after = await qE("StateJSON()");
       if (after.left <= 0 && after.leagueDone <= after.programs.length) return after;
