@@ -188,21 +188,51 @@ export function ecoApi(h) {
     fs.writeFileSync(path.join(d, ".ok"), "");
     return d;
   }
-  async function chainState() {
+  // The Onyx RPC sometimes stops answering for minutes. Once this server has read the population,
+  // a dry run does not wait more than 8 s for a fresh copy: it uses the last one it read and says so
+  // (chain.staleSince), and the fresh read goes on and replaces it when it arrives.
+  let lastState = null;
+  function freshState() {
     return cached("eco-chainstate", 15_000, async () => {
       const [cells, state] = await Promise.all([qL("CellsJSON()"), qE("StateJSON()")]);
       const realms = [];
       for (const m of cells.members) if (!m.id.startsWith("1980/")) realms.push({ path: m.id, dir: await realmDir(m.id) });
       return { cells, state, realms };
-    });
+    }).then((s) => { lastState = { s, at: Date.now() }; return s; });
   }
+  async function chainState() {
+    const fresh = freshState();
+    if (!lastState) return fresh;
+    const last = lastState;
+    fresh.catch(() => {});
+    const stale = () => ({ ...last.s, staleSince: new Date(last.at).toISOString() });
+    return Promise.race([fresh.catch(stale), new Promise((ok) => setTimeout(() => ok(stale()), 8_000))]);
+  }
+  // read it once after a boot, so the first visitor's dry run has a copy to fall back on
+  if (ECODRY) setTimeout(() => freshState().catch(() => {}), 3_000);
   let active = 0;
   const line = [];
   const SLOTS = +process.env.ECODRY_SLOTS || 1;
-  async function ecodry({ name, slug, author, body }) {
+  // Finished dry runs by (name, slug, author, body, chain state): the same program against the same
+  // population gives the same forecast, so a repeat (a second visitor trying Tit for Tat, the writer
+  // re-checking) costs no processor time. Only answers that depend on nothing else are kept.
+  const dryDone = new Map(), dryRunning = new Map();
+  async function ecodry(a) {
     if (!ECODRY) throw Object.assign(new Error("this server has no ecology dry run"), { code: 503 });
-    if (line.length >= 4) throw Object.assign(new Error(`${line.length} dry runs are queued on this small server; try again in a minute`), { code: 429 });
     const st = await read(chainState);
+    const key = crypto.createHash("sha256").update(JSON.stringify([a.name, a.slug, a.author, a.body, st.cells, st.state])).digest("hex");
+    const note = (r) => (st.staleSince && r && r.chain ? { ...r, chain: { ...r.chain, staleSince: st.staleSince } } : r);
+    if (dryDone.has(key)) { const r = dryDone.get(key); dryDone.delete(key); dryDone.set(key, r); return note({ ...r, cached: true }); }
+    if (dryRunning.has(key)) return dryRunning.get(key).then(note);
+    const p = ecodry1(a, st).then((r) => {
+      if (r && (r.ok || r.stage === "compile" || r.stage === "input" || (r.stage === "run" && !/MB of memory/.test(r.error || "")))) { dryDone.set(key, r); if (dryDone.size > 200) dryDone.delete(dryDone.keys().next().value); }
+      return r;
+    }).finally(() => dryRunning.delete(key));
+    dryRunning.set(key, p);
+    return p.then(note);
+  }
+  async function ecodry1({ name, slug, author, body }, st) {
+    if (line.length >= 4) throw Object.assign(new Error(`${line.length} dry runs are queued on this small server; try again in a minute`), { code: 429 });
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ecodry-"));
     fs.writeFileSync(path.join(dir, "state.json"), JSON.stringify(st));
     fs.writeFileSync(path.join(dir, ".body"), body);
@@ -226,7 +256,7 @@ export function ecoApi(h) {
     return { name, body };
   }
   const slugFor = (name) => h.slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
-  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, forecast: r.forecast, gas: r.gas, chain: r.chain });
+  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, cached: r.cached || undefined, forecast: r.forecast, gas: r.gas, chain: r.chain });
 
   // ---- the guest entry
   async function enterJob(job, key, w, ip) {

@@ -2,6 +2,9 @@
 #   hsec exec --only FLY_API_TOKEN -- fly deploy -c fly.eco.toml
 app = "hk-gnome-tavern-eco"
 primary_region = "arn"
+# a dry run's gno test can pass 512 MB at its peak; swap keeps the machine alive. A top-level key:
+# under [[vm]] (where it was until 2026-12-11) Fly ignores it and the machine had no swap.
+swap_size_mb = 1024
 
 [build]
   dockerfile = "Dockerfile"
@@ -19,7 +22,7 @@ primary_region = "arn"
   ECODRY_CPU_MS = "150000"
   ECODRY_DEADLINE_MS = "220000"
   DRYRUN_MEM_MB = "380"
-  DRYRUN_GOMEMLIMIT = "250MiB"
+  DRYRUN_GOMEMLIMIT = "300MiB"
   ROUNDS = "off"
   KEYHOME = "/tmp/gnokeys"
   DAILY_ENTRIES = "3"
@@ -39,5 +42,3 @@ primary_region = "arn"
   size = "shared-cpu-1x"
   memory = "512mb"
 
-# a dry run's gno test can pass 512 MB at its peak; swap keeps the machine alive
-swap_size_mb = 1024

@@ -17,7 +17,10 @@
 // Each entry's Enter(cur) is called in the league's order to register its
 // strategy; then one extra file in the temporary copies of the two realms
 // (DryRunLoad, written below) sets the stored results, heights and shares.
-// Everything else is the deployed code. Runs inside bwrap like tools/dryrun.
+// Everything else is the deployed code, except that r/second (the old open field, which the
+// league's Forecast reads only for programs that never entered the league) is a stub unless an
+// entry imports it. The type check runs on the strategy with the real pd and a stub league with
+// the same Enter signature. Runs inside bwrap like tools/dryrun.
 // Env: GNO (gno binary), GNOROOT (gno source tree with gnovm/stdlibs).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -86,10 +89,29 @@ function copyPkg(src, dst) {
 }
 fs.mkdirSync(ws, { recursive: true });
 fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(ws, "gnowork.toml"));
-for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/arena", "r/" + ADMIN + "/second", "r/" + ADMIN + "/ecoleague/v1", "r/" + ADMIN + "/ecology/v1"])
-  copyPkg(path.join(GNODIR, p), path.join(ws, p));
 const relOf = (p) => p.replace(/^gno\.land\//, "");
 for (const m of entries) copyPkg(realmOf.get(m.id), path.join(ws, relOf(m.id)));
+// The league imports the old open field (r/second, which imports r/arena) only for Forecast of an
+// old entry. The dry-run program has entered the league, so Forecast never reaches second; loading
+// second and arena is more than half of the processor time of the whole dry run. So unless an entry
+// imports them itself, second is a stub here with the two functions the league names.
+const oldField = new RegExp('"gno\\.land/r/' + ADMIN + '/(second|arena)"');
+const needOld = entries.some((m) => fs.readdirSync(path.join(ws, relOf(m.id))).some((f) => f.endsWith(".gno") && oldField.test(fs.readFileSync(path.join(ws, relOf(m.id), f), "utf8"))));
+for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/ecoleague/v1", "r/" + ADMIN + "/ecology/v1", ...(needOld ? ["r/" + ADMIN + "/arena", "r/" + ADMIN + "/second"] : [])])
+  copyPkg(path.join(GNODIR, p), path.join(ws, p));
+if (!needOld) {
+  const sd = path.join(ws, "r", ADMIN, "second");
+  fs.mkdirSync(sd, { recursive: true });
+  fs.copyFileSync(path.join(GNODIR, "r", ADMIN, "second/gnomod.toml"), path.join(sd, "gnomod.toml"));
+  fs.writeFileSync(path.join(sd, "second.gno"), `// Package second here is tools/ecodry's stub of the old open field: the league's Forecast
+// calls these only for a program that has not entered the league, never in a dry run.
+package second
+
+func FieldJSON() string { panic("dry run: the old open field is not loaded") }
+
+func Match(a, b string, round int) string { panic("dry run: the old open field is not loaded") }
+`);
+}
 sdir = path.join(ws, relOf(w.path));
 fs.mkdirSync(sdir, { recursive: true });
 for (const [f, t] of Object.entries(w.files)) fs.writeFileSync(path.join(sdir, f), t);
@@ -235,7 +257,7 @@ function treeStats(root) {
   return { mb: sum / 1048576, cpuMs: ms };
 }
 const MEM_MSG = "the strategy used more than " + MEM_LIMIT_MB + " MB of memory and was stopped: usually a function that calls itself without end.";
-function run(args, timeoutMs, cpuMs = Infinity) {
+function run(args, timeoutMs, cpuMs = Infinity, cwd = ws) {
   return new Promise((resolve) => {
     const env = { GOMAXPROCS: process.env.DRYRUN_GOMAXPROCS || "1", PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
     if (GNOROOT) env.GNOROOT = GNOROOT;
@@ -244,9 +266,9 @@ function run(args, timeoutMs, cpuMs = Infinity) {
     let cmd = GNO, full = args;
     if (SANDBOX) {
       cmd = "/usr/bin/bwrap";
-      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", ws, GNO, ...args];
+      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", cwd, GNO, ...args];
     }
-    const p = spawn(cmd, full, { cwd: ws, env, stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(cmd, full, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
     CHILDREN.add(p);
     p.on("close", () => CHILDREN.delete(p));
     let out = "", timedOut = false;
@@ -255,14 +277,14 @@ function run(args, timeoutMs, cpuMs = Infinity) {
     const timer = setTimeout(() => { timedOut = true; p.kill("SIGKILL"); }, Math.max(1000, timeoutMs));
     // An endless recursion grows the VM's memory until the kernel kills something, maybe the server.
     // Watch the whole process tree and stop it at MEM_LIMIT_MB first.
-    let memOut = false, cpuOut = false, used = 0;
+    let memOut = false, cpuOut = false, used = 0, peak = 0;
     const watch = setInterval(() => {
       const s = treeStats(p.pid);
-      used = Math.max(used, s.cpuMs);
+      used = Math.max(used, s.cpuMs); peak = Math.max(peak, s.mb);
       if (s.mb > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); }
       else if (s.cpuMs > cpuMs) { cpuOut = true; timedOut = true; p.kill("SIGKILL"); }
     }, 200);
-    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: used }); });
+    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: used, peakMB: Math.round(peak) }); });
   });
 }
 const left = () => DEADLINE_MS - (Date.now() - t0);
@@ -330,9 +352,33 @@ function hint(msg) {
   return msg;
 }
 
-const relS = "./" + path.relative(ws, sdir);
+// The type check runs in a small workspace of its own: the strategy realm, the real pd package
+// and a stub of the league with the same Enter signature. The strategy can only use pd and its
+// own code, so the errors are the same as with the whole league, and it costs a fraction of the
+// processor time (the full league imports legends, second and arena; on a shared Fly vCPU every
+// processor-second counts).
+const lws = path.join(tmp, "lint");
+fs.mkdirSync(lws, { recursive: true });
+fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(lws, "gnowork.toml"));
+copyPkg(path.join(GNODIR, "p", ADMIN, "pd"), path.join(lws, "p", ADMIN, "pd"));
+{
+  const stub = path.join(lws, "r", ADMIN, "ecoleague/v1");
+  fs.mkdirSync(stub, { recursive: true });
+  fs.copyFileSync(path.join(GNODIR, "r", ADMIN, "ecoleague/v1/gnomod.toml"), path.join(stub, "gnomod.toml"));
+  fs.writeFileSync(path.join(stub, "ecoleague.gno"), `// Package ecoleague here is tools/ecodry's type-check stub of the league.
+package ecoleague
+
+import "gno.land/p/${ADMIN}/pd"
+
+// Enter has the league's signature.
+func Enter(cur realm, s pd.Strategy) int { return 0 }
+`);
+}
+const lsdir = path.join(lws, relOf(w.path));
+copyPkg(sdir, lsdir);
+const relS = "./" + path.relative(lws, lsdir);
 const LINT_MS = Number(process.env.ECODRY_LINT_MS || 25_000);
-const lint = await run(["lint", relS], Math.min(LINT_MS, left()));
+const lint = await run(["lint", relS], Math.min(LINT_MS, left()), Infinity, lws);
 if (lint.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 if (lint.code !== 0) {
   const ce = lint.timedOut ? null : compileError(lint.out);
@@ -359,4 +405,4 @@ const gas = Number((/\/\/ Gas:\n\/\/ (\d+)/.exec(src) || [])[1] || 0);
 let forecast;
 try { forecast = JSON.parse(fcLine); } catch { finish({ ok: false, stage: "internal", error: "the dry run printed no forecast" }); }
 finish({ ok: true, path: w.path, name: forecast.name, forecast, gas: { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecast" },
-  chain: { gen: ecoJ.gen, leagueDone: cellsJ.done, members: cellsJ.members.length }, sandbox: SANDBOX, cpuMs: test.cpuMs });
+  chain: { gen: ecoJ.gen, leagueDone: cellsJ.done, members: cellsJ.members.length }, sandbox: SANDBOX, cpuMs: lint.cpuMs + test.cpuMs, peakMB: Math.max(lint.peakMB, test.peakMB) });
