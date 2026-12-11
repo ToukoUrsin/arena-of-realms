@@ -11,7 +11,7 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 | league | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1` | 1,771,994 | live |
 | ecology | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1` | 1,772,043 | live |
 | rock-paper-scissors / hawk-dove importer | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/rps/v1` | 1,772,645 | live, Advance(1000) at 1,772,659 |
-| replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 7 runs played |
+| replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 8 runs played |
 | demo entry "Tit for Two Tats" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t` | 1,772,495 | entered |
 | demo entry "Always Defect" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld` | 1,772,515 | entered, extinct at generation 2,020 |
 
@@ -36,6 +36,9 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
 - 7 runs in 7 Play txs, blocks 1,778,864 to 1,779,516; 1.23B to 1.27B gas each (6 in the deploy log; the first
   tx's broadcast timed out at the RPC but landed), about 9.4 KB storage each. Tavern had 122.8 GNOT
   before the last 6 plays; each play cost about 2.4 GNOT (150.5 spent since the baseline).
+- Live test through the app (guest path, 10:2x UTC): "Patient Echo", entry to replay and shared run in 99 s;
+  check headline "ends 1st–6th of 16 with 10.34–13.58%", on chain "ends 2nd of 16 with 12.70%" (block 1,779,725);
+  steps: replay "1,000 generations in 1 transaction", shared population "1,000 generations ..., in 4 transactions".
 - Board: Three-Strike Copy 1st of 16 (15.64%), Generous Tit for Tat 1st (14.19%), Tit for Two Tats 1st (13.40%),
   Two-Betrayal Strike 2nd (12.61%), Two-Betrayal Forgiver 5th (11.60%), Quarter Test 9th (extinct at 127),
   Always Defect 12th (extinct at 27). `numbers.json` `replays` has the leaderboard.
