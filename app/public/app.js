@@ -38,6 +38,8 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a", // entered by a test-judge agent the builder ran
   "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c", // entered by a test-judge agent the builder ran
   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756", // the live test of the noisy world, 2026-12-11
+  "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b", // the builder's load test (two releases at once), 2026-12-11
+  "gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df", // the builder's load test (two releases at once), 2026-12-11
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
@@ -1349,6 +1351,19 @@ async function loadProof() {
       [...per].sort((a, b) => b.python - a.python).map((r) => "<tr><td>" + esc(nameOf(r.id)) + '</td><td class="n">' + (r.chain * 100).toFixed(6) + '%</td><td class="n">' + (r.python * 100).toFixed(6) + '%</td><td class="n">' + sci(r.absDiff) + "</td></tr>").join("") + "</tbody>";
   }
 }
+// the tests, checked by mutation, and the property tests (rigour.json, written by tools/rigour.mjs from docs/mutation)
+async function loadRigour() {
+  let r;
+  try { r = await (await fetch("rigour.json", { cache: "no-cache" })).json(); } catch { return; }
+  const m = r.mutation || [];
+  const parts = m.map((x) => "<b>" + fmt(x.killed) + " of " + fmt(x.viable) + "</b> in " + esc(x.name));
+  let h = m.length ? "The tests, checked by mutation testing: every mutant the operators give (a < made <=, a + made -, a constant changed, a condition negated, a line deleted, one at a time) of the code that decides the results, run against the tests; they kill " + parts.join(", ") + " (" + fmt(m.reduce((a, x) => a + x.notViable, 0)) + " more did not compile and are not counted)." : "";
+  const surv = m.reduce((a, x) => a + x.survived, 0);
+  if (surv) h += " The " + fmt(surv) + " that survive are listed with the reason in <code>docs/mutation/</code>" + (r.survivorsNote ? ": " + esc(r.survivorsNote) : "") + ".";
+  if (r.properties) h += " " + esc(r.properties);
+  if (r.gas) h += " " + esc(r.gas);
+  $("rigour").innerHTML = h + '<span class="src">Script: <code>tools/mutate.mjs</code>, run ' + esc((r.at || "").slice(0, 10)) + " with gno " + esc(r.gno || "v1.8.1") + ".</span>";
+}
 // the noisy world's two parity checks (GET /api/eco/noisy/parity)
 async function loadNoisyParity() {
   if (MOCK) return;
@@ -1376,7 +1391,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   await loadPop();
   route(false);
   showMismatch();
-  loadLeague(); loadProof(); loadQuota(); loadReplays(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
+  loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
     busy(true, "enter");

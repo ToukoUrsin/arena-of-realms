@@ -34,7 +34,7 @@ async function pickRpc() {
   rpcGood = hs[0] >= best - 3 ? rpcGood + 1 : 0;
   // back to the first RPC only after 3 good checks in a row; else the first in sync
   const i = rpcGood >= 3 || (RPC === RPCS[0] && rpcGood > 0) ? 0 : hs.findIndex((h, k) => k > 0 && h >= best - 3);
-  if (i >= 0 && RPCS[i] !== RPC) { console.log("rpc: now", RPCS[i], "heights", hs.join(",")); RPC = RPCS[i]; }
+  if (i >= 0 && RPCS[i] !== RPC && !(rpcBad.get(RPCS[i]) > Date.now())) { console.log("rpc: now", RPCS[i], "heights", hs.join(",")); RPC = RPCS[i]; }
 }
 pickRpc(); setInterval(pickRpc, 60_000).unref();
 const CHAIN = process.env.GNO_CHAIN || "onyx-1";
@@ -242,32 +242,51 @@ function chainError(e) {
   const s = String(e.message || e);
   if (s.includes("insufficient")) return "not enough testnet GNOT";
   if (s.includes("out of gas")) return "your strategy used more gas than one transaction allows";
+  if (TRANSPORT.test(s)) return "the chain's RPC nodes did not answer in time, so this step stopped; try again in a minute";
   if (s.includes("readonly tainted")) return "the chain refused: your strategy tried to write to state it does not own (readonly tainted object)";
   const m = /arena: ([^"\n]+)/.exec(s);
   return m ? m[1].trim() : "the chain did not accept the transaction";
+}
+// A transaction goes through the chosen RPC; when that node fails before it has the transaction (the
+// simulation could not reach it, the connection was refused, a 5xx), the next RPC is tried and the failing one
+// is set aside for two minutes. A broadcast that timed out is not sent again: it may have been delivered.
+const TRANSPORT = /unable to send request|context deadline exceeded|connection refused|no such host|i\/o timeout|Bad Gateway|Service Unavailable|Gateway Timeout|unexpected EOF/i;
+async function onRpc(build, input, home, simulateOnly = false) {
+  let last;
+  for (const u of rpcOrder()) {
+    try { return await run(build(u), input, home); }
+    catch (e) {
+      last = e;
+      const m = String(e.message || e);
+      if (!TRANSPORT.test(m) || !(simulateOnly || /simulate tx|connection refused|no such host|Bad Gateway|Service Unavailable/i.test(m))) throw e;
+      rpcBad.set(u, Date.now() + 120_000);
+      if (u === RPC) { const nx = RPCS.find((x) => x !== u && !(rpcBad.get(x) > Date.now())); if (nx) { console.log("rpc: now", nx, "after a transaction could not reach", u); RPC = nx; rpcGood = 0; } }
+    }
+  }
+  throw last;
 }
 // simulate first to learn the gas, then send with 20% headroom (the fee is charged on gas wanted)
 async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0 } = {}) {
   const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
   if (deposit) base.push("-max-deposit", deposit + "ugnot");
   for (const x of args) base.push("-args", x);
-  const tail = ["-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name];
-  const sim = parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail], PW + "\n", homeOf(key.name)));
+  const tail = (u) => ["-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name];
+  const sim = parseTx(await onRpc((u) => [...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail(u)], PW + "\n", homeOf(key.name), true));
   const gas = Math.min(max, Math.ceil((sim.gasUsed || max / 1.2) * 1.15));
-  return parseTx(await run([...base, "-gas-fee", feeFor(gas), "-gas-wanted", String(gas), "-simulate", "skip", ...tail], PW + "\n", homeOf(key.name)));
+  return parseTx(await onRpc((u) => [...base, "-gas-fee", feeFor(gas), "-gas-wanted", String(gas), "-simulate", "skip", ...tail(u)], PW + "\n", homeOf(key.name)));
 }
 // simulate only: throws if the call would fail (the ecology's unsticking uses it to search for free)
 function simulate(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0 } = {}) {
   const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
   if (deposit) base.push("-max-deposit", deposit + "ugnot");
   for (const x of args) base.push("-args", x);
-  return locked(key.name, async () => parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only",
-    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name))));
+  return locked(key.name, async () => parseTx(await onRpc((u) => [...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only",
+    "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name), true)));
 }
 async function addpkg(key, dir, pkgpath, depositUgnot) {
-  const args = ["maketx", "addpkg", "-pkgdir", dir, "-pkgpath", pkgpath, "-gas-fee", feeFor(GAS_MAX), "-gas-wanted", String(GAS_MAX),
-    "-max-deposit", depositUgnot + "ugnot", "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name];
-  return parseTx(await run(args, PW + "\n", homeOf(key.name)));
+  const args = (u) => ["maketx", "addpkg", "-pkgdir", dir, "-pkgpath", pkgpath, "-gas-fee", feeFor(GAS_MAX), "-gas-wanted", String(GAS_MAX),
+    "-max-deposit", depositUgnot + "ugnot", "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name];
+  return parseTx(await onRpc(args, PW + "\n", homeOf(key.name)));
 }
 async function isLive(pkgpath) {
   try { const s = await abci("vm/qfile", pkgpath); return s.length > 0; } catch { return false; }
@@ -309,8 +328,8 @@ async function sweep(key) {
   const amt = (await balance(key.addr)) - 1000;
   if (amt < 50_000) return;
   treasury = treasury || (await ensureKey(TREASURY));
-  await locked(key.name, () => run(["maketx", "send", "-send", amt + "ugnot", "-to", treasury.addr, "-gas-fee", "1000ugnot", "-gas-wanted", "1000000",
-    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name)));
+  await locked(key.name, () => onRpc((u) => ["maketx", "send", "-send", amt + "ugnot", "-to", treasury.addr, "-gas-fee", "1000ugnot", "-gas-wanted", "1000000",
+    "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name)));
 }
 async function fund(key) {
   const bal = await balance(key.addr);
@@ -320,8 +339,8 @@ async function fund(key) {
   const n = topups.get(key.addr) || 0;
   if (n >= MAX_TOPUPS || spent + FUND > DAILY_BUDGET) throw Object.assign(new Error("the guest budget is used up for today; deploy with gnokey and your own testnet GNOT (see the README)"), { code: 429 });
   treasury = treasury || (await ensureKey(TREASURY));
-  await locked(treasury.name, () => run(["maketx", "send", "-send", FUND + "ugnot", "-to", key.addr, "-gas-fee", "10000ugnot", "-gas-wanted", "3000000",
-    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", treasury.name], PW + "\n", homeOf(treasury.name)));
+  await locked(treasury.name, () => onRpc((u) => ["maketx", "send", "-send", FUND + "ugnot", "-to", key.addr, "-gas-fee", "10000ugnot", "-gas-wanted", "3000000",
+    "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", treasury.name], PW + "\n", homeOf(treasury.name)));
   topups.set(key.addr, n + 1); spent += FUND;
   return bal + FUND;
 }
