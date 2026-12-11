@@ -905,13 +905,19 @@ async function forecast() {
   $("fc").hidden = true;
   const t0 = Date.now();
   // the server's own pace: its shared processor runs at a fraction of a core after many checks in a row
-  let est = "usually 5 to 15 s";
+  let est = "usually 10 to 20 s";
   const tick = () => say("fc-status", "Type-checking, playing the fifteen programs of 1980 with eight forecast seeds, then replaying 1980 on each… " + Math.round((Date.now() - t0) / 1000) + " s (" + est + ")");
   tick(); const iv = setInterval(tick, 1000);
-  if (!MOCK) api("/api/eco/pace").then((p) => { if (p?.lastMs > 25_000) est = "the last check took " + Math.round(p.lastMs / 1000) + " s: this small server's shared processor slows down after many checks in a row"; }).catch(() => {});
+  if (!MOCK) api("/api/eco/pace").then((p) => {
+    const rc = p?.recent;
+    if (p?.lastOk === false) est = "the last check ran out of time after " + Math.round(p.lastMs / 1000) + " s because the server was busy" + (rc && rc.checks > 1 ? " (" + rc.outOfTime + " of the last " + rc.checks + " did)" : "") + ", so this one may take long too";
+    else if (p?.lastMs > 25_000) est = "the last check took " + Math.round(p.lastMs / 1000) + " s: this small server's shared processor slows down after many checks in a row";
+    else if (rc?.medianMs) est = "lately about " + Math.round(rc.medianMs / 1000) + " s" + (rc.outOfTime ? "; " + rc.outOfTime + " of the last " + rc.checks + " ran out of time" : "");
+  }).catch(() => {});
   try {
     const r = await api("/api/eco/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     clearInterval(iv);
+    if (!r.ok && r.stage === "busy") { say("fc-status", "The server was busy: " + esc(r.error) + '<br><button type="button" class="secondary" id="fc-retry" style="margin-top:8px">Try again</button>', "warn"); $("fc-retry").addEventListener("click", forecast); return; }
     if (!r.ok) { say("fc-status", (r.stage === "compile" ? "It does not compile" : r.stage === "run" ? "It failed when played" : "The check stopped it") + (r.line ? " (line " + r.line + ")" : "") + ": " + esc(r.error), "bad"); return; }
     $("fc-status").hidden = true;
     renderForecast(r, r.ms);

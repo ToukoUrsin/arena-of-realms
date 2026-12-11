@@ -164,15 +164,18 @@ export function runHeadline(h) {
   return s + "; Tit for Tat ends " + ordinal(h.tft.rank) + " with " + pct2(h.tft.share) + ".";
 }
 
-// forecastHeadline: the range over the forecast seeds, in the same words.
+// forecastHeadline: the range over the forecast seeds, in the same words, except
+// that the program of 1980 is "1980's Tit for Tat", and a program the visitor
+// also called Tit for Tat is "Your Tit for Tat", so the two are told apart.
 // sum: ecodry's replay summary (rank, share, extinct, peak, peakGen, tft, seeds).
 export function forecastHeadline(sum) {
   const pr = (a, b) => (pct2(a) === pct2(b) ? pct2(a) : pct2(a).slice(0, -1) + "–" + pct2(b));
-  let s = sum.self + " ends " + range(sum.rank[0], sum.rank[1], ordinal) + " of " + sum.of + " with " + pr(sum.share[0], sum.share[1]);
+  const self = /^\s*tit[\s-]*for[\s-]*tat\s*$/i.test(sum.self) ? "Your " + sum.self.trim() : sum.self;
+  let s = self + " ends " + range(sum.rank[0], sum.rank[1], ordinal) + " of " + sum.of + " with " + pr(sum.share[0], sum.share[1]);
   const e = sum.extinct;
   if (e.seeds === sum.seeds) s += ", extinct at generation " + range(e.gens[0], e.gens[1], String) + (sum.peakGen[0] > 0 ? " after a peak of " + pr(sum.peak[0], sum.peak[1]) : "");
   else if (e.seeds > 0) s += "; extinct in " + e.seeds + " of " + sum.seeds + " seeds, at generation " + range(e.gens[0], e.gens[1], String);
-  return s + "; Tit for Tat ends " + range(sum.tft.rank[0], sum.tft.rank[1], ordinal) + " with " + pr(sum.tft.share[0], sum.tft.share[1]) + ".";
+  return s + "; 1980's Tit for Tat ends " + range(sum.tft.rank[0], sum.tft.rank[1], ordinal) + " with " + pr(sum.tft.share[0], sum.tft.share[1]) + ".";
 }
 
 // memberPay: the payoff matrix of league member l's run (programs 0 to 14 the

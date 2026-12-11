@@ -1,0 +1,7 @@
+module = "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7"
+gno = "0.9"
+
+[addpkg]
+  creator = "g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5"
+  height = 1779708
+  max_deposit = "1000000ugnot"

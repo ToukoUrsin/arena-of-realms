@@ -271,11 +271,23 @@ export function ecoApi(h) {
     try {
       const base = new URL("../ref/eco-state/", import.meta.url);
       const b = JSON.parse(fs.readFileSync(new URL("state.json", base), "utf8"));
-      const realms = b.realms.map((r) => ({ path: r.path, dir: path.join(base.pathname, "src", r.path.replace(/^gno\.land\//, "")) }));
-      return { s: { cells: b.cells, state: b.state, realms, readHeight: b.height }, at: Date.parse(b.at) };
+      const dirs = (rs) => (rs || []).map((r) => ({ path: r.path, dir: path.join(base.pathname, "src", r.path.replace(/^gno\.land\//, "")) }));
+      const noisy = b.noisy && b.noisy.cells && b.noisy.state ? { cells: b.noisy.cells, state: b.noisy.state, realms: dirs(b.noisy.realms) } : null;
+      return { s: { cells: b.cells, state: b.state, realms: dirs(b.realms), readHeight: b.height, noisy }, at: Date.parse(b.at) };
     } catch { return null; }
   })();
+  // The lean dry run (tools/ecodry LEAN: no shared forecast, no VM check) plays only the program's own
+  // matches against the 15 programs of 1980, so it needs no entry's source: the fresh read then skips
+  // the vm/qfile reads of every entry's realm, and takes a few queries instead of dozens.
+  const LEAN_DRY = process.env.ECODRY_SHARED === "0" && process.env.ECODRY_VMCHECK !== "1" && process.env.ECODRY_LEAN !== "0";
+  const srcOf = async (ms) => { const out = []; if (!LEAN_DRY) for (const m of ms) if (!m.id.startsWith("1980/")) out.push({ path: m.id, dir: await realmDir(m.id) }); return out; };
+  let freshP = null; // one read at a time: checks that arrive while it runs wait for the same read
   function freshState() {
+    if (freshP) return freshP;
+    freshP = freshRead().finally(() => { freshP = null; });
+    return freshP;
+  }
+  function freshRead() {
     return cached("eco-chainstate", 15_000, async () => {
       // The RPC's nodes are not always at the same height, so the league and the ecology can come
       // from different nodes: the two are read again until every entered program is the league
@@ -289,17 +301,14 @@ export function ecoApi(h) {
       }
       // the height a node reported in the same moment; dropped when that node was behind the ecology
       if (hgt != null && state.programs.some((p) => p.enteredHeight > hgt)) hgt = null;
-      const realms = [];
-      for (const m of cells.members) if (!m.id.startsWith("1980/")) realms.push({ path: m.id, dir: await realmDir(m.id) });
+      const realms = await srcOf(cells.members);
       // the noisy world, when it is deployed and has started; a check forecasts both worlds
       let noisy = null;
       if (NW.on) {
         try {
           const [nc, ns] = await Promise.all([NW.qL("CellsJSON()"), NW.qE("StateJSON()")]);
           if (ns && ns.started && ns.programs.every((p) => p.legend || (nc.members[p.league] && nc.members[p.league].id === p.id))) {
-            const nr = [];
-            for (const m of nc.members) if (!m.id.startsWith("1980/")) nr.push({ path: m.id, dir: await realmDir(m.id) });
-            noisy = { cells: nc, state: ns, realms: nr };
+            noisy = { cells: nc, state: ns, realms: await srcOf(nc.members) };
           }
         } catch {}
       }
@@ -314,8 +323,9 @@ export function ecoApi(h) {
     const stale = () => ({ ...last.s, staleSince: new Date(last.at).toISOString() });
     return Promise.race([fresh.catch(stale), new Promise((ok) => setTimeout(() => ok(stale()), 8_000))]);
   }
-  // read it once after a boot, so the first visitor's dry run has a copy to fall back on
-  if (ECODRY) setTimeout(() => freshState().catch(() => {}), 3_000);
+  // read it once after a boot, so the first visitor's dry run has a copy to fall back on, then every two
+  // minutes, so the copy a check falls back on when the RPC is slow is never older than that
+  if (ECODRY) { setTimeout(() => freshState().catch(() => {}), 3_000); setInterval(() => freshState().catch(() => {}), 120_000); }
   let active = 0;
   const line = [];
   const SLOTS = +process.env.ECODRY_SLOTS || 1;
@@ -326,10 +336,23 @@ export function ecoApi(h) {
   // How long the last full dry run took, wall and processor time. The Fly machine is a shared CPU: after a run of
   // checks its burst credit is spent and it runs at a fraction of a core, so the same check takes a minute or more
   // instead of 6 to 15 s. The page shows this instead of a fixed estimate.
+  // Every full check counts, the ones that ran out of time too (lastOk false, stage "busy" or "timeout"), so
+  // the page never promises a pace the server is not keeping.
   let lastPace = null;
-  const pace = () => ({ lastMs: lastPace?.ms ?? null, lastCpuMs: lastPace?.cpuMs ?? null, at: lastPace ? new Date(lastPace.at).toISOString() : null,
-    throttled: !!(lastPace && lastPace.cpuMs && lastPace.ms > 2.5 * lastPace.cpuMs), queued: line.length + active });
-  const paceNote = () => { const p = pace(); return p.lastMs && p.lastMs > 25_000 ? ` The last check took ${Math.round(p.lastMs / 1000)} s: this small server's shared processor slows down after many checks in a row.` : ""; };
+  const recent = []; // the last 10 full checks: { ms, cpuMs, ok, stage, at }
+  const pace = () => {
+    const ok = recent.filter((x) => x.ok), out = recent.filter((x) => x.stage === "busy" || x.stage === "timeout");
+    const med = ok.length ? [...ok].sort((a, b) => a.ms - b.ms)[Math.floor((ok.length - 1) / 2)].ms : null;
+    return { lastMs: lastPace?.ms ?? null, lastCpuMs: lastPace?.cpuMs ?? null, lastOk: lastPace ? lastPace.ok : null, lastStage: lastPace?.stage ?? null,
+      at: lastPace ? new Date(lastPace.at).toISOString() : null,
+      throttled: !!(lastPace && lastPace.cpuMs && lastPace.ms > 2.5 * lastPace.cpuMs), queued: line.length + active,
+      recent: { checks: recent.length, finished: ok.length, outOfTime: out.length, medianMs: med } };
+  };
+  const paceNote = () => {
+    const p = pace();
+    if (p.lastOk === false) return ` The last check ran out of time after ${Math.round(p.lastMs / 1000)} s because the server was busy (${p.recent.outOfTime} of the last ${p.recent.checks} did); this one may take long too.`;
+    return p.lastMs && p.lastMs > 25_000 ? ` The last check took ${Math.round(p.lastMs / 1000)} s: this small server's shared processor slows down after many checks in a row.` : "";
+  };
   // The type check runs first (ecodry --lint-only), before anything is read from the chain, so a
   // syntax error comes back at once even when the Onyx RPC is slow.
   const lintDone = new Map();
@@ -367,7 +390,10 @@ export function ecoApi(h) {
         { timeout: (+process.env.ECODRY_DEADLINE_MS || 110_000) + 20_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
       let r;
       try { r = JSON.parse(out.so); } catch { return { ok: false, stage: "internal", error: (out.se || out.so || "dry run failed").trim().split("\n").slice(-4).join("\n") }; }
-      if (st && r && r.ok && r.ms) lastPace = { ms: r.ms, cpuMs: r.cpuMs || null, at: Date.now() };
+      if (st && r && r.ms && (r.ok || r.stage === "busy" || r.stage === "timeout")) {
+        lastPace = { ms: r.ms, cpuMs: r.cpuMs || null, ok: !!r.ok, stage: r.ok ? "ok" : r.stage, at: Date.now() };
+        recent.push(lastPace); if (recent.length > 10) recent.shift();
+      }
       return r;
     } finally {
       active--; const n = line.shift(); if (n) n();

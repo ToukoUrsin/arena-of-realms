@@ -10,7 +10,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
 const ADM = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 const L = `gno.land/r/${ADM}/ecoleague/v1`, E = `gno.land/r/${ADM}/ecology/v1`;
-const OUT = path.join(ROOT, "ref/eco-state");
+const NL = `gno.land/r/${ADM}/noisy/league`, NE = `gno.land/r/${ADM}/noisy/ecology`;
+const OUT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "ref/eco-state");
 
 async function post(body) {
   for (let i = 1; ; i++) {
@@ -41,16 +42,28 @@ for (let i = 1; ; i++) {
   if (i >= 12) throw new Error("the RPC's nodes kept disagreeing about the population");
   await new Promise((ok) => setTimeout(ok, 5000));
 }
-fs.rmSync(OUT, { recursive: true, force: true });
-const realms = [];
-for (const m of cells.members) {
-  if (m.id.startsWith("1980/")) continue;
-  const d = path.join(OUT, "src", m.id.replace(/^gno\.land\//, ""));
-  fs.mkdirSync(d, { recursive: true });
-  const files = (await abci("vm/qfile", m.id)).split("\n").map((s) => s.trim()).filter((f) => /^[\w.-]+\.(gno|toml)$/.test(f) && !/_test\.gno$/.test(f));
-  for (const f of files) fs.writeFileSync(path.join(d, f), await abci("vm/qfile", m.id + "/" + f));
-  if (!files.includes("gnomod.toml")) fs.writeFileSync(path.join(d, "gnomod.toml"), `module = "${m.id}"\ngno = "0.9"\n`);
-  realms.push({ path: m.id });
+// the noisy world (noisy/league and noisy/ecology), read the same way
+let noisy = null;
+for (let i = 1; i <= 12; i++) {
+  const [nc, ns] = [await q(NL, "CellsJSON()"), await q(NE, "StateJSON()")];
+  if (ns.programs.every((p) => p.legend || (nc.members[p.league] && nc.members[p.league].id === p.id))) { noisy = { cells: nc, state: ns }; break; }
+  await new Promise((ok) => setTimeout(ok, 5000));
 }
-fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify({ at: new Date().toISOString(), height, cells, state, realms }) + "\n");
-console.log(JSON.stringify({ height, gen: state.gen, programs: state.programs.length, realms: realms.length }));
+if (!noisy) throw new Error("the RPC's nodes kept disagreeing about the noisy population");
+fs.rmSync(OUT, { recursive: true, force: true });
+const done = new Set();
+async function src(id) {
+  if (done.has(id)) return;
+  done.add(id);
+  const d = path.join(OUT, "src", id.replace(/^gno\.land\//, ""));
+  fs.mkdirSync(d, { recursive: true });
+  const files = (await abci("vm/qfile", id)).split("\n").map((s) => s.trim()).filter((f) => /^[\w.-]+\.(gno|toml)$/.test(f) && !/_test\.gno$/.test(f));
+  for (const f of files) fs.writeFileSync(path.join(d, f), await abci("vm/qfile", id + "/" + f));
+  if (!files.includes("gnomod.toml")) fs.writeFileSync(path.join(d, "gnomod.toml"), `module = "${id}"\ngno = "0.9"\n`);
+}
+const realms = [], nrealms = [];
+for (const m of cells.members) if (!m.id.startsWith("1980/")) { await src(m.id); realms.push({ path: m.id }); }
+for (const m of noisy.cells.members) if (!m.id.startsWith("1980/")) { await src(m.id); nrealms.push({ path: m.id }); }
+noisy.realms = nrealms;
+fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify({ at: new Date().toISOString(), height, cells, state, realms, noisy }) + "\n");
+console.log(JSON.stringify({ height, gen: state.gen, programs: state.programs.length, realms: realms.length, noisyGen: noisy.state.gen, noisyRealms: nrealms.length }));

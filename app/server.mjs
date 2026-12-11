@@ -550,6 +550,7 @@ async function ecoCheck(name, body) {
 // the ecology's dry-run pace (GET /api/eco/pace): a slow last check is said in the step's label, so the page never looks hung
 async function ecoPaceNote() {
   const p = await handlers["GET /api/eco/pace"]?.().catch(() => null);
+  if (p && p.lastOk === false) return ` The last check ran out of time after ${Math.round(p.lastMs / 1000)} s because the server was busy; this one may take long too.`;
   return p && p.lastMs > 25_000 ? ` The last check took ${Math.round(p.lastMs / 1000)} s: this small server's shared processor slows down after many checks in a row.` : "";
 }
 async function writeJob(job, idea) {
@@ -580,7 +581,7 @@ async function writeJob(job, idea) {
       if (r.ok && !job.eco && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: ${GAS_ADVICE}` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: job.eco ? undefined : r });
-        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: job.eco ? undefined : { place: r.place, avg: r.avg, gas: r.gas }, forecast: job.eco ? r.forecast : undefined, replay: job.eco ? r.replay : undefined, ms: job.eco ? r.ms : undefined, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
+        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: job.eco ? undefined : { place: r.place, avg: r.avg, gas: r.gas }, forecast: job.eco ? r.forecast : undefined, replay: job.eco ? r.replay : undefined, noisy: job.eco ? r.noisy || undefined : undefined, ms: job.eco ? r.ms : undefined, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
         job.done = true;
         return;
       }

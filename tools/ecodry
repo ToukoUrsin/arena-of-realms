@@ -45,6 +45,12 @@ const SEEDS = Math.max(1, Math.min(16, Number(process.env.ECODRY_SEEDS || 8)));
 const SHARED = process.env.ECODRY_SHARED !== "0";
 // ECODRY_VMCHECK=1: also run seed 0's replay with the realm's own TrialJSON and require tools/replay.mjs to give the same bytes
 const VMCHECK = process.env.ECODRY_VMCHECK === "1";
+// LEAN: without the shared population's forecast and the VM check, the dry run needs only the
+// program's own matches against the 15 programs of 1980 and itself (the 1980-vs-1980 payoffs come
+// from the chain's stored results). Then the workspace holds only pd, legends, the two leagues and
+// the program, not the entries' realms or the ecologies, and the program's seed index (the league's
+// member count) is passed in, so the matches are the same as with every entry loaded.
+const LEAN = !SHARED && !VMCHECK && process.env.ECODRY_LEAN !== "0";
 const t0 = Date.now();
 
 const argv = process.argv.slice(2);
@@ -264,7 +270,7 @@ if (!ecoJ || !ecoJ.started) finish({ ok: false, stage: "setup", error: "the popu
 if (cellsJ.members.some((m) => m.id === w.path)) finish({ ok: false, stage: "input", field: "slug", error: w.path + " has already entered the league; its forecast is GET /api/eco/forecast?path=" + w.path });
 const realmOf = new Map((st.realms || []).map((r) => [r.path, r.dir]));
 const entries = cellsJ.members.filter((m) => !m.id.startsWith("1980/"));
-for (const m of entries) if (!realmOf.has(m.id)) finish({ ok: false, stage: "setup", error: "no source for the entry " + m.id });
+if (!LEAN) for (const m of entries) if (!realmOf.has(m.id)) finish({ ok: false, stage: "setup", error: "no source for the entry " + m.id });
 // The noisy world (st.noisy: the same three fields for noisy/league and noisy/ecology), when it has
 // started. A strategy written here enters both leagues; the entries of each league enter in an
 // order that keeps both leagues' chain orders (entries of one league only, then those of both).
@@ -272,7 +278,7 @@ const nz = st.noisy && st.noisy.cells && st.noisy.state && st.noisy.state.starte
 const nCells = nz ? nz.cells : null, nEco = nz ? nz.state : null;
 for (const r of (nz && nz.realms) || []) realmOf.set(r.path, r.dir);
 const nEntries = nz ? nCells.members.filter((m) => !m.id.startsWith("1980/")) : [];
-for (const m of nEntries) if (!realmOf.has(m.id)) finish({ ok: false, stage: "setup", error: "no source for the noisy world's entry " + m.id });
+if (!LEAN) for (const m of nEntries) if (!realmOf.has(m.id)) finish({ ok: false, stage: "setup", error: "no source for the noisy world's entry " + m.id });
 if (nz && nCells.members.some((m) => m.id === w.path)) finish({ ok: false, stage: "input", field: "slug", error: w.path + " has already entered the noisy league" });
 function mergeOrder(a, b) {
   const inA = new Set(a), inB = new Set(b), out = [];
@@ -285,7 +291,7 @@ function mergeOrder(a, b) {
   }
   return out;
 }
-const enterOrder = mergeOrder(entries.map((m) => m.id), nEntries.map((m) => m.id));
+const enterOrder = LEAN ? [] : mergeOrder(entries.map((m) => m.id), nEntries.map((m) => m.id));
 if (!enterOrder) finish({ ok: false, stage: "setup", error: "the clean and the noisy league list their shared entries in different orders; try again in a minute" });
 // The forecast seeds depend on the code only (the normalized body), not on the name, slug or author,
 // so the Forecast button and the release of the same code give the same 8-seed range.
@@ -305,8 +311,8 @@ for (const id of enterOrder) copyPkg(realmOf.get(id), path.join(ws, relOf(id)));
 // second and arena is more than half of the processor time of the whole dry run. So unless an entry
 // imports them itself, second is a stub here with the two functions the league names.
 const oldField = new RegExp('"gno\\.land/r/' + ADMIN + '/(second|arena)"');
-const needOld = entries.some((m) => fs.readdirSync(path.join(ws, relOf(m.id))).some((f) => f.endsWith(".gno") && oldField.test(fs.readFileSync(path.join(ws, relOf(m.id), f), "utf8"))));
-for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/ecoleague/v1", "r/" + ADMIN + "/ecology/v1", relOf(NOISY_PATH), ...(nz ? [relOf(NOISY_ECO_PATH)] : []), ...(VMCHECK ? ["r/" + ADMIN + "/ecology/v2"] : []), ...(needOld ? ["r/" + ADMIN + "/arena", "r/" + ADMIN + "/second"] : [])])
+const needOld = !LEAN && entries.some((m) => fs.readdirSync(path.join(ws, relOf(m.id))).some((f) => f.endsWith(".gno") && oldField.test(fs.readFileSync(path.join(ws, relOf(m.id), f), "utf8"))));
+for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/ecoleague/v1", relOf(NOISY_PATH), ...(LEAN ? [] : ["r/" + ADMIN + "/ecology/v1", ...(nz ? [relOf(NOISY_ECO_PATH)] : [])]), ...(VMCHECK ? ["r/" + ADMIN + "/ecology/v2"] : []), ...(needOld ? ["r/" + ADMIN + "/arena", "r/" + ADMIN + "/second"] : [])])
   copyPkg(path.join(GNODIR, p), path.join(ws, p));
 if (!needOld) {
   const sd = path.join(ws, "r", ADMIN, "second");
@@ -370,7 +376,11 @@ func num(s string) int64 {
 `);
 fs.writeFileSync(path.join(ws, "r", ADMIN, "ecoleague/v1/zz_dryseeds.gno"), `package ecoleague
 
-import "strconv"
+import (
+	"strconv"
+
+	"gno.land/p/${ADMIN}/pd"
+)
 
 // ForecastSeeded exists only in tools/ecodry's temporary copy of the league: the
 // program's matches against the 15 programs of 1980 and itself, as Forecast plays
@@ -403,8 +413,67 @@ func ForecastSeeded(path string, k int, code string) Trial {
 	t.Self, t.SelfMoves = b, n
 	return t
 }
+
+// ForecastSeededV is ForecastSeeded for the lean dry run, where only the 15
+// programs of 1980 and the program have entered: v is the program's index in the
+// chain's league (its member count), done the matches the chain has finished,
+// and benched has a '1' for each program of 1980 benched on chain.
+func ForecastSeededV(path string, k int, code string, v, done int, benched string) Trial {
+	seed := hash("forecast|" + strconv.Itoa(k) + "|" + code)
+	m := members[pos[path]]
+	t := Trial{ID: path, Name: m.Name, Source: "league"}
+	for j := 0; j < 15 && j < done; j++ {
+		if benched[j] == '1' {
+			continue
+		}
+		n := Len(seed, j, v)
+		a, b := playF(members[j].strat, m.strat, seed, j, v, n)
+		t.Opp = append(t.Opp, j)
+		t.Theirs = append(t.Theirs, a)
+		t.Mine = append(t.Mine, b)
+		t.Moves = append(t.Moves, n)
+	}
+	n := Len(seed, v, v)
+	_, b := playF(m.strat, m.strat, seed, v, v, n)
+	t.Self, t.SelfMoves = b, n
+	return t
+}
+
+// playF is play without the move strings, with norm and pd.Score written out
+// (the same moves and points, fewer calls).
+func playF(sa, sb pd.Strategy, seed string, j, i, n int) (int64, int64) {
+	a := sa.NewPlayer(Told, playerSeed(seed, j, i, 0))
+	b := sb.NewPlayer(Told, playerSeed(seed, j, i, 1))
+	ha := make([]pd.Move, 0, n)
+	hb := make([]pd.Move, 0, n)
+	var pa, pb int64
+	for t := 0; t < n; t++ {
+		x := a.Move(ha, hb)
+		y := b.Move(hb, ha)
+		if x != pd.C {
+			x = pd.D
+		}
+		if y != pd.C {
+			y = pd.D
+		}
+		ha = append(ha, x)
+		hb = append(hb, y)
+		if x == pd.C {
+			if y == pd.C {
+				pa, pb = pa+pd.R, pb+pd.R
+			} else {
+				pa, pb = pa+pd.S, pb+pd.T
+			}
+		} else if y == pd.C {
+			pa, pb = pa+pd.T, pb+pd.S
+		} else {
+			pa, pb = pa+pd.P, pb+pd.P
+		}
+	}
+	return pa, pb
+}
 `);
-fs.writeFileSync(path.join(ws, "r", ADMIN, "ecology/v1/zz_dryrun.gno"), `package ecology
+if (!LEAN) fs.writeFileSync(path.join(ws, "r", ADMIN, "ecology/v1/zz_dryrun.gno"), `package ecology
 
 import (
 	"strconv"
@@ -447,6 +516,8 @@ import (
 	"encoding/hex"
 	"strconv"
 	"strings"
+
+	"gno.land/p/${ADMIN}/pd"
 )
 
 // DryRunLoad exists only in tools/ecodry's temporary copy of the noisy league,
@@ -509,8 +580,114 @@ func ForecastSeeded(path string, k int, code string) Trial {
 	t.Self, t.SelfMoves = b, n
 	return t
 }
+
+// ForecastSeededV: as in the clean league's copy, for the lean dry run. plan
+// holds every game's length and misreads, worked out by tools/ecodry with the
+// league's own Len and misread (in JavaScript, where they cost no gas): one
+// "n,a,b" per game, in the order the games are played (the programs of 1980
+// that are not benched, then the program itself; Games games each), a and b
+// the moves (0-based, "." between them) that side 0 and side 1 misread.
+func ForecastSeededV(path string, k int, code string, v, done int, benched, plan string) Trial {
+	seed := hash("forecast|" + strconv.Itoa(k) + "|" + code)
+	m := members[pos[path]]
+	t := Trial{ID: path, Name: m.Name, Source: "league"}
+	gs := strings.Split(plan, ";")
+	x := 0
+	for j := 0; j < 15 && j < done; j++ {
+		if benched[j] == '1' {
+			continue
+		}
+		a, b, n := matchP(members[j].strat, m.strat, seed, j, v, gs[x:x+Games])
+		x += Games
+		t.Opp = append(t.Opp, j)
+		t.Theirs = append(t.Theirs, a)
+		t.Mine = append(t.Mine, b)
+		t.Moves = append(t.Moves, n)
+	}
+	_, b, n := matchP(m.strat, m.strat, seed, v, v, gs[x:x+Games])
+	t.Self, t.SelfMoves = b, n
+	return t
+}
+
+func matchP(sa, sb pd.Strategy, seed string, j, i int, gs []string) (int64, int64, int) {
+	var pa, pb int64
+	moves := 0
+	for g := 0; g < Games; g++ {
+		f := strings.Split(gs[g], ",")
+		n, err := strconv.Atoi(f[0])
+		if err != nil {
+			panic(err)
+		}
+		a, b := playP(sa, sb, seed, j, i, g, n, ints(f[1]), ints(f[2]))
+		pa, pb, moves = pa+a, pb+b, moves+n
+	}
+	return pa, pb, moves
+}
+
+func ints(s string) []int {
+	if s == "" {
+		return nil
+	}
+	var out []int
+	for _, f := range strings.Split(s, ".") {
+		n, err := strconv.Atoi(f)
+		if err != nil {
+			panic(err)
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// playP is play without the move strings, the misreads given (ma: the moves of
+// side 1 that side 0 misreads, mb the reverse), norm and pd.Score written out.
+func playP(sa, sb pd.Strategy, seed string, j, i, g, n int, ma, mb []int) (int64, int64) {
+	a := sa.NewPlayer(Told, playerSeed(seed, j, i, g, 0))
+	b := sb.NewPlayer(Told, playerSeed(seed, j, i, g, 1))
+	ha := make([]pd.Move, 0, n)
+	hb := make([]pd.Move, 0, n)
+	va := make([]pd.Move, 0, n) // side 0's view of side 1's moves
+	vb := make([]pd.Move, 0, n) // side 1's view of side 0's moves
+	var pa, pb int64
+	xa, xb := 0, 0
+	for t := 0; t < n; t++ {
+		x := a.Move(ha, va)
+		y := b.Move(hb, vb)
+		if x != pd.C {
+			x = pd.D
+		}
+		if y != pd.C {
+			y = pd.D
+		}
+		ha = append(ha, x)
+		hb = append(hb, y)
+		sy, sx := y, x
+		if xa < len(ma) && ma[xa] == t {
+			sy = y.Flip()
+			xa++
+		}
+		if xb < len(mb) && mb[xb] == t {
+			sx = x.Flip()
+			xb++
+		}
+		va = append(va, sy)
+		vb = append(vb, sx)
+		if x == pd.C {
+			if y == pd.C {
+				pa, pb = pa+pd.R, pb+pd.R
+			} else {
+				pa, pb = pa+pd.S, pb+pd.T
+			}
+		} else if y == pd.C {
+			pa, pb = pa+pd.T, pb+pd.S
+		} else {
+			pa, pb = pa+pd.P, pb+pd.P
+		}
+	}
+	return pa, pb
+}
 `);
-  fs.writeFileSync(path.join(ws, relOf(NOISY_ECO_PATH), "zz_dryrun.gno"), fs.readFileSync(path.join(ws, "r", ADMIN, "ecology/v1/zz_dryrun.gno"), "utf8")
+  if (!LEAN) fs.writeFileSync(path.join(ws, relOf(NOISY_ECO_PATH), "zz_dryrun.gno"), fs.readFileSync(path.join(ws, "r", ADMIN, "ecology/v1/zz_dryrun.gno"), "utf8")
     .replace('"' + ECOLEAGUE_PATH + '"', 'ecoleague "' + NOISY_PATH + '"').replace("temporary copy of the ecology", "temporary copy of the noisy world's ecology"));
 }
 const P = JSON.stringify(w.path);
@@ -524,7 +701,64 @@ const d = path.join(ws, "dry", "fc");
 fs.mkdirSync(path.join(d, "filetests"), { recursive: true });
 fs.writeFileSync(path.join(d, "gnomod.toml"), 'module = "gno.land/r/tavern/dryfc"\ngno = "0.9"\n');
 fs.writeFileSync(path.join(d, "doc.gno"), "// Package dryfc is the tools/ecodry filetest.\npackage dryfc\n");
-fs.writeFileSync(path.join(d, "filetests", "fc_filetest.gno"), `// PKGPATH: gno.land/r/tavern/main
+// The lean filetest (LEAN): the program enters both leagues after the 15 programs of 1980 only;
+// v is the index the full dry run gives it (every chain member, then the program: len(members)).
+const bench = (c) => c.members.slice(0, LEGENDS).map((m) => (Number(m.benched) ? "1" : "0")).join("");
+// planOf(k): every game's length and misreads for noisy forecast seed k (ForecastSeededV in the
+// noisy league's copy), with the league's own Len and misread: sha256 and SplitMix64 cost no gas here.
+const nsrc = nz ? fs.readFileSync(path.join(GNODIR, relOf(NOISY_PATH), "league.gno"), "utf8") : "";
+const nconst = (k) => { const m = new RegExp("\\b" + k + "\\s*=\\s*(\\d+)").exec(nsrc); if (!m) finish({ ok: false, stage: "internal", error: "noisy league constant " + k + " not found" }); return Number(m[1]); };
+const NZ = nz ? { min: nconst("MinLen"), max: nconst("MaxLen"), noise: nconst("Noise"), games: nconst("Games") } : null;
+if (nz && !/splitmix\(base\+uint64\(t\+1\)\*0x9e3779b97f4a7c15\)%10000 < Noise/.test(nsrc)) finish({ ok: false, stage: "internal", error: "the noisy league's misread changed; update tools/ecodry planOf" });
+const M64 = (1n << 64n) - 1n;
+const sha = (...parts) => crypto.createHash("sha256").update(Buffer.concat(parts.map((p) => (typeof p === "string" ? Buffer.from(p) : p)))).digest();
+function splitmix(z) {
+  z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & M64;
+  z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & M64;
+  return z ^ (z >> 31n);
+}
+function planOf(k) {
+  const seed = sha("forecast|" + k + "|" + codeKey), v = nCells.members.length + 1, out = [];
+  const js = [];
+  for (let j = 0; j < LEGENDS && j < nCells.done; j++) if (!Number(nCells.members[j].benched)) js.push(j);
+  js.push(v);
+  for (const j of js) for (let g = 0; g < NZ.games; g++) {
+    const n = NZ.min + Number(sha(seed, "|len|" + j + "|" + v + "|" + g).readBigUInt64BE(0) % BigInt(NZ.max - NZ.min + 1));
+    const mis = [0, 1].map((side) => {
+      const base = sha(seed, "|noise|" + j + "|" + v + "|" + g + "|" + side).readBigUInt64BE(0), at = [];
+      for (let t = 0; t < n; t++) if (splitmix((base + BigInt(t + 1) * 0x9e3779b97f4a7c15n) & M64) % 10000n < BigInt(NZ.noise)) at.push(t);
+      return at.join(".");
+    });
+    out.push(n + "," + mis[0] + "," + mis[1]);
+  }
+  return out.join(";");
+}
+const leanMain = LEAN ? `// PKGPATH: gno.land/r/tavern/main
+package main
+
+import (
+	"strconv"
+
+	"${ECOLEAGUE_PATH}"
+${nz ? `	nleague "${NOISY_PATH}"
+` : ""}	strat ${P}
+)
+
+func main(cur realm) {
+	strat.Enter(cross(cur))
+	for k := 0; k < ${SEEDS}; k++ {
+		t := ecoleague.ForecastSeededV(${P}, k, "${codeKey}", ${cellsJ.members.length + 1}, ${cellsJ.done}, "${bench(cellsJ)}")
+		println("@@trial")
+		println(trialJSON(t))
+	}
+${nz ? `	plans := []string{${Array.from({ length: SEEDS }, (_, k) => '"' + planOf(k) + '"').join(", ")}}
+	for k := 0; k < ${SEEDS}; k++ {
+		t := nleague.ForecastSeededV(${P}, k, "${codeKey}", ${nCells.members.length + 1}, ${nCells.done}, "${bench(nCells)}", plans[k])
+		println("@@ntrial")
+		println(ntrialJSON(t))
+	}
+` : ""}}` : null;
+const fcHead = LEAN ? leanMain : `// PKGPATH: gno.land/r/tavern/main
 package main
 
 import (
@@ -563,7 +797,8 @@ ${nz ? `${SHARED ? `	println("@@nforecast")
 		println("@@ntrial")
 		println(ntrialJSON(t))
 	}
-` : ""}}
+` : ""}}`;
+fs.writeFileSync(path.join(d, "filetests", "fc_filetest.gno"), fcHead + `
 
 func trialJSON(t ecoleague.Trial) string {
 	s := "{\\"id\\":" + strconv.Quote(t.ID) + ",\\"name\\":" + strconv.Quote(t.Name) + ",\\"self\\":" + strconv.FormatInt(t.Self, 10) + ",\\"selfMoves\\":" + strconv.Itoa(t.SelfMoves) + ",\\"m\\":["
@@ -603,8 +838,13 @@ if (test.code !== 0 || test.timedOut || errDir) {
   const out = errDir ? errDir[1].split("\n").map((l) => l.replace(/^\/\/ ?/, "")).join(" ") : test.out;
   const panicMsg = errDir ? out : (/panic: ([^\n]*)/.exec(out) || [])[1];
   const ownLine = firstLine(test.out) ?? firstLine(out);
-  finish({ ok: false, stage: test.timedOut ? "timeout" : ownLine || !/dry run:/.test(out) ? "run" : "setup", path: w.path, line: ownLine,
-    error: test.timedOut ? "the matches and the forecast used more than " + Math.round(CPU_LIMIT_MS / 1000) + " s of processor time without finishing. A strategy that loops over the whole history on every move, or never returns, would also run out of gas on chain: read only the last few moves."
+  // Two different stops: the processor-time limit (the strategy itself is slow: it really used
+  // CPU_LIMIT_MS of processor time) and the wall-clock deadline (the server's shared processor was
+  // slowed down or busy with other checks, so the strategy got only a fraction of a core).
+  const busy = test.timedOut && !test.cpuOut;
+  finish({ ok: false, stage: busy ? "busy" : test.timedOut ? "timeout" : ownLine || !/dry run:/.test(out) ? "run" : "setup", path: w.path, line: busy ? null : ownLine, cpuMs: lint.cpuMs + test.cpuMs,
+    error: busy ? "the check ran out of time after " + Math.round((Date.now() - t0) / 1000) + " s because the server was busy: in that time it got only " + Math.round(test.cpuMs / 1000) + " s of processor time (this small server's shared processor slows down after many checks in a row). This says nothing about your strategy; try again in a minute."
+      : test.timedOut ? "the matches and the forecast used more than " + Math.round(CPU_LIMIT_MS / 1000) + " s of processor time without finishing (a typical strategy needs under 30 s). A strategy that loops over the whole history on every move, or never returns, would also run out of gas on chain: read only the last few moves."
       : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : out.trim().split("\n").slice(-6).join("\n"))).slice(0, 1900) +
         (panicMsg ? "\nOn chain a crash fails the league's Play transaction; after " + 300 + " blocks anyone may bench the program, and it never enters the population." : "") });
 }

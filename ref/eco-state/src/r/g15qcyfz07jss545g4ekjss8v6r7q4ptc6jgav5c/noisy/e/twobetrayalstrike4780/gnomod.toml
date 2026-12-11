@@ -1,0 +1,7 @@
+module = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/twobetrayalstrike4780"
+gno = "0.9"
+
+[addpkg]
+  creator = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c"
+  height = 1782292
+  max_deposit = "40000000ugnot"
