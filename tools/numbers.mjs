@@ -81,6 +81,36 @@ const n = {
   yearsLate: 2026 - 1980,
   field: board.legends.length + 1,
 };
+// The ecology (branch ecology): chain state of r/ecology/v1, the parity file, the deploy log's eco steps.
+n.ecology = await (async () => {
+  const ECO = ARENA.replace(/\/arena$/, "/ecology/v1");
+  const par = read("ref/ecology_parity.json");
+  const parity = { axelrod: par.axelrod || "4.14.0", gens: par.gens, maxAbsDiff: par.maxAbsDiff, maxAbsDiffUnits: par.maxAbsDiffUnits, unit: "2^-40", input: par.source || null };
+  let st;
+  try { st = await qeval("StateJSON()", ECO); } catch (e) { return { realm: ECO, deployed: false, parity }; }
+  const eco = log.filter((l) => l.ok && /^eco:/.test(l.step));
+  const plays = eco.filter((l) => /:ecology:\d+$/.test(l.step));
+  const leaguePlays = eco.filter((l) => /:league:\d+$/.test(l.step));
+  const adds = eco.filter((l) => /^eco:addpkg:[a-z]+$/.test(l.step));
+  const legends = st.programs.filter((p) => p.legend);
+  const byShare = [...legends].sort((a, b) => b.share - a.share);
+  const found = await qeval("FoundingJSON()", ECO);
+  const foundShares = found.ids.map((id, i) => [id, found.shares[i] / found.one]).sort((a, b) => b[1] - a[1]);
+  const deadAt = (gens) => legends.filter((p) => p.extinctGen >= 0 && p.extinctGen <= gens).map((p) => ({ id: p.id, extinctGen: p.extinctGen, taker: p.taker })).sort((a, b) => a.extinctGen - b.extinctGen);
+  const demos = eco.filter((l) => /^eco:demo:[a-z0-9]+:result$/.test(l.step));
+  return {
+    realm: ECO, deployed: true, parity,
+    addHeights: Object.fromEntries(adds.map((l) => [l.step.split(":")[2], l.height])),
+    generations: st.gen, populationSize: st.programs.length, alive: st.programs.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length,
+    every: st.every, entryShare: st.entryShare, extinctBelow: st.extinctBelow, budget: st.budget, maxGensPerPlay: st.maxGensPerPlay,
+    founding: { programs: found.ids.length, gens: found.gens, winner: foundShares[0][0], winnerShare: Math.round(foundShares[0][1] * 1e4) / 1e4,
+      survivors: foundShares.filter(([, s]) => s * 1e6 >= 1).length, extinct: deadAt(found.gens) },
+    nowLeader: byShare[0] ? { id: byShare[0].id, share: Math.round(byShare[0].share * 1e4) / 1e4 } : null,
+    ecologyTxs: plays.length, ecologyGasPerTx: plays.length ? { min: Math.min(...plays.map((l) => l.gasUsed)), max: Math.max(...plays.map((l) => l.gasUsed)), mean: Math.round(plays.reduce((s, l) => s + l.gasUsed, 0) / plays.length) } : null,
+    leagueTxs: leaguePlays.length, leagueGasMax: leaguePlays.length ? Math.max(...leaguePlays.map((l) => l.gasUsed)) : null,
+    entries: demos.map((l) => ({ id: l.path, ours: true, entryToResultSeconds: l.seconds, share: l.share, extinctGen: l.extinctGen, taker: l.taker || "" })),
+  };
+})();
 const out = JSON.stringify(n, null, 1) + "\n";
 const file = path.join(ROOT, "numbers.json");
 if (process.argv.includes("--check")) {
