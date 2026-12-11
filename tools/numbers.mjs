@@ -196,6 +196,8 @@ n.replays = await (async () => {
     deployLogPlays: plays.length ? { txs: plays.length, gasMin: Math.min(...plays.map((l) => l.gasUsed)), gasMax: Math.max(...plays.map((l) => l.gasUsed)),
       storageMax: Math.max(...plays.map((l) => l.storageDelta || 0)) } : null,
     filetestGas, forecastSeeds: seeds,
+    // entries made through the guest path by the builder or the builder's test-judge agents (BUILDER_TESTS in app/public/app.js)
+    builderTests,
     leaderboard: b.entries.map((e) => ({ place: e.place, id: e.id, name: e.name, builderDemo: e.ours || builderTests.includes(e.id), rank: e.rank, of: e.of,
       share: r4(e.share), peak: r4(e.peak), peakGen: e.peakGen, extinctGen: e.extinctGen, tft: { rank: e.tft.rank, share: r4(e.tft.share) }, playTxs: e.plays })),
   };

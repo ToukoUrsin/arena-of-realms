@@ -182,7 +182,11 @@ and the four-deep queue limit the damage. What would remove the limit costs mone
   cannot directly modify readonly tainted object ...", 6.3 s.
 - **Idea field.** It shows "n of 500 characters" and says when a paste was cut.
 - **Builder entries.** Two-Betrayal Forgiver (twobetrayalforgiver8fa3) is labelled "demo entry by
-  the builder".
+  the builder". So are Three-Strike Copy (threestrikecopy020b), Quarter Test (quartertestbbcd) and
+  Two-Betrayal Strike (twobetrayalstrike4780), entered by our own test-judge agents, and Patient Echo
+  (patientechodfb7), the live replay test: page, league, leaderboard, and numbers.json
+  (`replays.leaderboard[].builderDemo`, `replays.builderTests`). All 8 entries so far are ours. Every later
+  entry made by our agents goes into BUILDER_TESTS in app/public/app.js the same way.
 
 ## Balances (2026-12-11 04:45 UTC)
 

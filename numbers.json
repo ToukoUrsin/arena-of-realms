@@ -522,12 +522,21 @@
    "gens999": 1242279159
   },
   "forecastSeeds": 8,
+  "builderTests": [
+   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
+   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
+   "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
+   "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7",
+   "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b",
+   "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
+   "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd"
+  ],
   "leaderboard": [
    {
     "place": 1,
     "id": "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b",
     "name": "Three-Strike Copy",
-    "builderDemo": false,
+    "builderDemo": true,
     "rank": 1,
     "of": 16,
     "share": 0.1564,
@@ -595,7 +604,7 @@
     "place": 5,
     "id": "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
     "name": "Two-Betrayal Strike",
-    "builderDemo": false,
+    "builderDemo": true,
     "rank": 2,
     "of": 16,
     "share": 0.1261,
@@ -629,7 +638,7 @@
     "place": 7,
     "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd",
     "name": "Quarter Test",
-    "builderDemo": false,
+    "builderDemo": true,
     "rank": 9,
     "of": 16,
     "share": 0,
