@@ -166,12 +166,17 @@ n.ecology = await (async () => {
       extinctGen: last.extinctGen, builderDemo: last.ours || builderTests.includes(last.id) } : null,
     entries: demos.map((l) => ({ id: l.path, ours: true, entryToResultSeconds: l.seconds, share: l.share, extinctGen: l.extinctGen, taker: l.taker || "" })),
     // what the film's in-world screen shows: one live session on the no-wallet front end, captured (not re-read from the chain)
+    // what the film's captured live session showed on screen (film v10: one uncut session, plain words -> forecast ->
+    // release -> its replay of 1980 on its page; its on-chain result is in replays.leaderboard)
     filmSession: {
-      capturedUTC: "2026-12-11 07:49-07:56", source: "https://hk-gnome-tavern-eco.fly.dev/ (film-eco/src/screen/steps-rel2.json, headless Chrome)",
-      program: "Two-Betrayal Forgiver", forecastGens: 750, forecastPrograms: 19, forecastEntryShare: 0.01, forecastShare: 0.01,
-      enteredGen: 5000, pageGen: 6000, shareAtPage: 0.01,
-      // axis labels of the two charts on screen; labels, not claims
-      chartTicks: { sharePct: [0, 0.5, 1, 1.5], forecastGens: [0, 10, 100, 750], pageGens: [5000, 5010, 5100, 6000] },
+      capturedUTC: "2026-12-11 10:22-10:28", source: "https://hk-gnome-tavern-eco.fly.dev/ (film-eco/src/screen/steps-rel3.json, headless Chrome)",
+      program: "Forgiving Copycat", id: "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c",
+      ideaChars: 105, ideaMaxChars: 500, guestEntriesLeft: 4, guestEntriesPerDay: 4, guestEntriesPerVisitor: 2,
+      // the forecast panel (off chain, 8 seeds): its rank and share range, Tit for Tat's, and the median seed's end labels
+      forecastSeeds: 8, forecastRank: [1, 6], forecastShare: [0.1047, 0.1362], forecastTftRank: [1, 2], forecastTftShare: [0.1306, 0.1348],
+      forecastMedianShare: 0.118, forecastMedianTftShare: 0.133,
+      // axis labels of the charts on screen; labels, not claims
+      chartTicks: { sharePct: [0, 5, 10, 15], gens: [0, 10, 100, 1000] },
     },
   };
 })();

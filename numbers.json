@@ -67,7 +67,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 43,
+ "challengers": 45,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -366,14 +366,14 @@
     "status": "live"
    }
   },
-  "generations": 9000,
-  "populationSize": 23,
-  "alive": 14,
+  "generations": 10000,
+  "populationSize": 24,
+  "alive": 15,
   "every": 10,
   "entryShare": 0.01,
   "extinctBelow": 0.000001,
   "budget": 160000,
-  "maxGensPerPlay": 302,
+  "maxGensPerPlay": 277,
   "founding": {
    "programs": 15,
    "gens": 1000,
@@ -420,7 +420,7 @@
   },
   "nowLeader": {
    "id": "1980/tft",
-   "share": 0.1429
+   "share": 0.1415
   },
   "ecologyTxs": 6,
   "ecologyGasPerTx": {
@@ -431,19 +431,19 @@
   "leagueTxs": 42,
   "leagueGasMax": 263798204,
   "forecastBudget": 300000,
-  "forecastGens": 520,
+  "forecastGens": 480,
   "guestEntriesPerDay": 4,
   "latestEntry": {
-   "id": "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7",
-   "name": "Patient Echo",
-   "author": "g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5",
-   "enteredGen": 8000,
-   "enteredHeight": 1779726,
+   "id": "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c",
+   "name": "Forgiving Copycat",
+   "author": "g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze",
+   "enteredGen": 9000,
+   "enteredHeight": 1779913,
    "entryShare": 0.01,
    "shareNow": 0.01,
-   "atGen": 9000,
+   "atGen": 10000,
    "extinctGen": -1,
-   "builderDemo": true
+   "builderDemo": false
   },
   "entries": [
    {
@@ -464,34 +464,46 @@
    }
   ],
   "filmSession": {
-   "capturedUTC": "2026-12-11 07:49-07:56",
-   "source": "https://hk-gnome-tavern-eco.fly.dev/ (film-eco/src/screen/steps-rel2.json, headless Chrome)",
-   "program": "Two-Betrayal Forgiver",
-   "forecastGens": 750,
-   "forecastPrograms": 19,
-   "forecastEntryShare": 0.01,
-   "forecastShare": 0.01,
-   "enteredGen": 5000,
-   "pageGen": 6000,
-   "shareAtPage": 0.01,
+   "capturedUTC": "2026-12-11 10:22-10:28",
+   "source": "https://hk-gnome-tavern-eco.fly.dev/ (film-eco/src/screen/steps-rel3.json, headless Chrome)",
+   "program": "Forgiving Copycat",
+   "id": "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c",
+   "ideaChars": 105,
+   "ideaMaxChars": 500,
+   "guestEntriesLeft": 4,
+   "guestEntriesPerDay": 4,
+   "guestEntriesPerVisitor": 2,
+   "forecastSeeds": 8,
+   "forecastRank": [
+    1,
+    6
+   ],
+   "forecastShare": [
+    0.1047,
+    0.1362
+   ],
+   "forecastTftRank": [
+    1,
+    2
+   ],
+   "forecastTftShare": [
+    0.1306,
+    0.1348
+   ],
+   "forecastMedianShare": 0.118,
+   "forecastMedianTftShare": 0.133,
    "chartTicks": {
     "sharePct": [
      0,
-     0.5,
-     1,
-     1.5
+     5,
+     10,
+     15
     ],
-    "forecastGens": [
+    "gens": [
      0,
      10,
      100,
-     750
-    ],
-    "pageGens": [
-     5000,
-     5010,
-     5100,
-     6000
+     1000
     ]
    }
   }
@@ -506,9 +518,9 @@
   "gensPerPlay": 1000,
   "budget": 256000,
   "extinctBelow": 0.000001,
-  "runs": 8,
-  "finished": 8,
-  "playTxs": 8,
+  "runs": 9,
+  "finished": 9,
+  "playTxs": 9,
   "left": 0,
   "deployLogPlays": {
    "txs": 6,
@@ -568,6 +580,23 @@
    },
    {
     "place": 3,
+    "id": "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c",
+    "name": "Forgiving Copycat",
+    "builderDemo": false,
+    "rank": 1,
+    "of": 16,
+    "share": 0.1349,
+    "peak": 0.1349,
+    "peakGen": 167,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 2,
+     "share": 0.1307
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 4,
     "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t",
     "name": "Tit for Two Tats",
     "builderDemo": true,
@@ -584,7 +613,7 @@
     "playTxs": 1
    },
    {
-    "place": 4,
+    "place": 5,
     "id": "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7",
     "name": "Patient Echo",
     "builderDemo": true,
@@ -601,7 +630,7 @@
     "playTxs": 1
    },
    {
-    "place": 5,
+    "place": 6,
     "id": "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
     "name": "Two-Betrayal Strike",
     "builderDemo": true,
@@ -618,7 +647,7 @@
     "playTxs": 1
    },
    {
-    "place": 6,
+    "place": 7,
     "id": "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
     "name": "Two-Betrayal Forgiver",
     "builderDemo": true,
@@ -635,7 +664,7 @@
     "playTxs": 1
    },
    {
-    "place": 7,
+    "place": 8,
     "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd",
     "name": "Quarter Test",
     "builderDemo": true,
@@ -652,7 +681,7 @@
     "playTxs": 1
    },
    {
-    "place": 8,
+    "place": 9,
     "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld",
     "name": "Always Defect",
     "builderDemo": true,
