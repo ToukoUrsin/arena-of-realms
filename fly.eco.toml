@@ -16,7 +16,11 @@ swap_size_mb = 1024
   PKG = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena"
   ECOLOGY = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1"
   ECOLEAGUE = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1"
+  ECOLOGY2 = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2"
   ECODRY = "/srv/tools/ecodry"
+  # the forecast is the replay of 1980 over 8 seeds; the shared population's own Forecast (v1) is not run in a check
+  ECODRY_SEEDS = "8"
+  ECODRY_SHARED = "0"
   ECODRY_SLOTS = "1"
   ECODRY_LINT_MS = "90000"
   ECODRY_CPU_MS = "150000"

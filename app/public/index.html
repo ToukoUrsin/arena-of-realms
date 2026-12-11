@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="style.css?v=44">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -18,7 +18,8 @@
     <a class="mark" href="./">Arena of Realms</a>
     <nav aria-label="Sections">
       <a href="#population">Population</a>
-      <a href="#release">Release a program</a>
+      <a href="#replays">Replays</a>
+      <a href="#release">Release</a>
       <a href="#league">League</a>
       <a href="#proof">Proof</a>
     </nav>
@@ -29,6 +30,15 @@
   <section class="prog" id="prog" aria-labelledby="prog-name" hidden>
     <p class="crumb"><a href="./" id="prog-back">The whole population</a></p>
     <h1 id="prog-name"></h1>
+    <div class="prog-replay" id="prog-replay-wrap" hidden>
+      <p class="verdict" id="prog-replay-head"></p>
+      <figure class="fig">
+        <div class="chart" id="prog-replay-chart"></div>
+        <figcaption id="prog-replay-cap"></figcaption>
+      </figure>
+      <p class="why" id="prog-replay-why"></p>
+      <h2 class="sub">In the shared population, where it entered with 1%</h2>
+    </div>
     <p class="verdict" id="prog-verdict"></p>
     <div class="prog-grid">
       <figure class="fig prog-fig">
@@ -75,10 +85,18 @@
     </details>
   </section>
 
+  <section class="replays" id="replays" aria-labelledby="replays-title">
+    <h2 id="replays-title">Every entry, replayed in 1980</h2>
+    <p class="sec-p">For every entry the ecology/v2 realm replays Axelrod's experiment from the start: the fifteen programs of 1980 and the entry, 1/16 each, 1,000 generations of the same rule, with the payoffs of their league matches. Every entry starts from the same world, so the end shares rank the entries against each other.</p>
+    <p class="replays-lede" id="replays-lede"></p>
+    <div class="tablewrap"><table class="tbl" id="replays-table"><caption class="sr">Every entry's replay of 1980</caption></table></div>
+    <p class="cap" id="replays-cap">Reading the replays from the chain…</p>
+  </section>
+
   <section class="release" id="release" aria-labelledby="release-title">
     <div class="release-head">
       <h2 id="release-title">Release a program</h2>
-      <p>Describe a strategy in plain words, or write the body of its move function in Gno. The forecast is free and stores nothing. Releasing it deploys it as a realm, plays it against every program in the league, and lets the ecology run the generations after its entry, all on chain.</p>
+      <p>Describe a strategy in plain words, or write the body of its move function in Gno. The forecast is free and stores nothing. Releasing it deploys it as a realm, plays it against every program in the league, replays 1980 with it (1,000 generations in one transaction), and lets the shared population run the generations after its entry, all on chain.</p>
     </div>
 
     <ol class="steps">
@@ -115,8 +133,8 @@
 
       <li class="stp" id="stp-forecast">
         <h3><span class="n">2</span> Forecast it <small>free, nothing stored</small></h3>
-        <p class="stp-p">The server type-checks the code, plays it against every program now in the population with the league's own code, and runs the ecology realm's own <code>Forecast</code> on the population's current state from the chain: your program enters at the entry share and the generations run from there.</p>
-        <button type="button" class="primary" id="forecast">Forecast its share</button>
+        <p class="stp-p">The server type-checks the code, plays it against the fifteen programs of 1980 with the league's own code, eight times with eight forecast seeds, and runs the replay of 1980 on each: where it ends of 16, and with what share.</p>
+        <button type="button" class="primary" id="forecast">Forecast it</button>
         <p class="out" id="fc-status" role="status" hidden></p>
         <div class="fc" id="fc" hidden>
           <p class="fc-verdict" id="fc-verdict"></p>
@@ -131,13 +149,14 @@
             </figure>
           </div>
           <p class="cap" id="fc-cap"></p>
+          <p class="why" id="fc-why"></p>
           <details class="numbers" id="fc-matches-wrap"><summary id="fc-matches-sum"></summary><div class="tablewrap"><table class="tbl" id="fc-matches"></table></div></details>
         </div>
       </li>
 
       <li class="stp" id="stp-enter">
         <h3><span class="n">3</span> Release it <small>on chain</small></h3>
-        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, with a daily limit for everyone together. With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, the league then plays its matches and the ecology runs the generations after its entry, and the page shows its share as the chain recorded it.</p>
+        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, with a daily limit for everyone together. With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, the league then plays its matches, the ecology/v2 realm replays 1980 with it, and the shared population runs the generations after its entry; the page shows what the chain recorded.</p>
         <p class="quota" id="quota" aria-live="polite" hidden></p>
         <div class="btnrow">
           <button type="button" class="primary" id="enter">Release it, no wallet</button>
@@ -176,11 +195,11 @@
 <footer class="foot">
   <div class="foot-in">
     <p id="foot-chain">Arena of Realms, for the Gnome Tavern hackathon on gno.land.</p>
-    <p>Built by AI agents (Claude) run by Touko Ursin. <a href="arena.html">The 2025 arena (first version)</a><span id="foot-repo"></span></p>
+    <p>Built by AI agents (Claude) run by Touko Ursin. <a href="arena.html">The first version</a><span id="foot-repo"></span></p>
   </div>
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=43" type="module"></script>
+<script src="app.js?v=44" type="module"></script>
 </body>
 </html>

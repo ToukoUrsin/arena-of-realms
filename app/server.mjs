@@ -551,8 +551,8 @@ async function writeJob(job, idea) {
       }
       if (r.ok && !job.eco && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: ${GAS_ADVICE}` };
       if (r.ok) {
-        step(job, ck, { status: "ok", dry: r });
-        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: job.eco ? undefined : { place: r.place, avg: r.avg, gas: r.gas }, forecast: job.eco ? r.forecast : undefined, ms: job.eco ? r.ms : undefined, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
+        step(job, ck, { status: "ok", dry: job.eco ? undefined : r });
+        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: job.eco ? undefined : { place: r.place, avg: r.avg, gas: r.gas }, forecast: job.eco ? r.forecast : undefined, replay: job.eco ? r.replay : undefined, ms: job.eco ? r.ms : undefined, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
         job.done = true;
         return;
       }

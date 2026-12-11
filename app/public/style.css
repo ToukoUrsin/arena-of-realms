@@ -145,6 +145,7 @@ details.numbers > summary:hover { color: var(--coop); }
 .prog h1 { font: 800 clamp(2rem, 4.4vw, 3.3rem)/1.02 var(--sans); letter-spacing: -0.03em; margin: 0 0 12px; }
 .prog .verdict { font: 400 clamp(1.1rem, 1.8vw, 1.35rem)/1.45 var(--serif); margin: 0 0 22px; max-width: 58ch; }
 .prog .verdict b { font-weight: 600; }
+.prog .verdict, .prog .why { overflow-wrap: anywhere; }
 .prog-grid { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 24px 44px; align-items: start; }
 .prog-fig { margin: 0; border-top: 2px solid var(--ink); padding-top: 10px; }
 .prog-fig figcaption { font: 400 0.88rem/1.5 var(--serif); color: var(--ink-2); margin-top: 8px; }
@@ -227,7 +228,19 @@ button:disabled { opacity: 0.55; cursor: progress; }
 .fc-grid .chart-title { margin-bottom: 6px; }
 
 /* ---------- league and proof ---------- */
-.league, .proof { margin: 64px 0 0; border-top: 2px solid var(--ink); padding-top: 14px; }
+.league, .proof, .replays { margin: 64px 0 0; border-top: 2px solid var(--ink); padding-top: 14px; }
+main section { scroll-margin-top: 60px; }
+@media (max-width: 640px) { main section { scroll-margin-top: 84px; } }
+.replays h2 { font: 800 clamp(1.6rem, 2.6vw, 2.1rem)/1.1 var(--sans); letter-spacing: -0.02em; margin: 0; }
+.replays-lede { font: 400 1.12rem/1.45 var(--serif); margin: 6px 0 12px; max-width: 64ch; }
+.replays-lede b { font-weight: 600; }
+.why { font: 400 0.95rem/1.55 var(--serif); max-width: 70ch; margin: 12px 0 0; }
+.why b { font-weight: 600; }
+.prog-replay { margin: 0 0 8px; }
+.prog-replay .fig { margin: 0; border-top: 2px solid var(--ink); padding-top: 10px; }
+.prog-replay figcaption { font: 400 0.88rem/1.5 var(--serif); color: var(--ink-2); margin-top: 8px; max-width: 80ch; }
+.prog .verdict .tagline { display: block; font: 600 0.74rem/1.3 var(--sans); color: var(--you-ink); margin-bottom: 6px; letter-spacing: 0.01em; }
+.prog h2.sub { font: 700 1.05rem/1.3 var(--sans); margin: 30px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule-2); }
 .sec-p { max-width: 70ch; margin: 10px 0 8px; }
 #league-table td.bar { width: 26%; min-width: 120px; }
 .bar i { display: block; height: 6px; border-radius: 0 3px 3px 0; background: var(--ink-3); margin-top: 6px; }
@@ -259,8 +272,10 @@ tr.acc .bar i { background: var(--you); }
 }
 @media (max-width: 640px) {
   .top-in { padding: 0 16px; gap: 12px; }
-  .top nav { gap: 14px; }
-  .top nav a[href="#proof"], .top nav a[href="#population"] { display: none; }
+  /* every section stays in the nav: it takes a second row under the name */
+  .top-in { flex-wrap: wrap; height: auto; padding-top: 8px; padding-bottom: 4px; row-gap: 0; }
+  .top nav { width: 100%; gap: 0; justify-content: space-between; overflow: visible; }
+  .top nav a { padding: 8px 0; }
   .page { padding: 26px 16px 56px; }
   .hero h1 { font-size: 1.62rem; line-height: 1.12; }
   .lede { font-size: 1.04rem; }
@@ -275,7 +290,7 @@ tr.acc .bar i { background: var(--you); }
   .btnrow > * { flex: 1 1 100%; }
   .tbl .hide-s { display: none; }
   .foot-in { padding: 16px 16px 32px; }
-  .release, .league, .proof { margin-top: 48px; }
+  .release, .league, .proof, .replays { margin-top: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

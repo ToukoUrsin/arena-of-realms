@@ -28,7 +28,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { wrap, normalizeBody, WrapError, ADMIN, ECOLEAGUE_PATH } from "./wrap.mjs";
-import { trialJSON as replayJSON, legendPayFromCells, LEGENDS } from "./replay.mjs";
+import { trialJSON as replayJSON, legendPayFromCells, LEGENDS, trialPay, forecastHeadline, why } from "./replay.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GNODIR = path.join(ROOT, "gno");
@@ -478,7 +478,7 @@ if (test.code !== 0 || test.timedOut || errDir) {
 }
 const outp = ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, ""));
 const gas = Number((/\/\/ Gas:\n\/\/ (\d+)/.exec(src) || [])[1] || 0);
-let forecast = null, runs;
+let forecast = null, runs, trialsAll, lpayAll;
 try {
   if (SHARED) forecast = JSON.parse(outp[outp.indexOf("@@forecast") + 1]);
   const trials = outp.map((l, i) => (l === "@@trial" ? JSON.parse(outp[i + 1]) : null)).filter(Boolean)
@@ -493,8 +493,17 @@ try {
     if (vm !== strs[0]) finish({ ok: false, stage: "internal", error: "tools/replay.mjs and the realm's TrialJSON disagree on seed 0", vm: vm.slice(0, 400), js: strs[0].slice(0, 400) });
   }
   runs = strs.map((s) => JSON.parse(s));
+  trialsAll = trials; lpayAll = lpay;
 } catch (e) { if (finish.done) throw e; finish({ ok: false, stage: "internal", error: "the dry run printed no forecast" }); }
 const replay = summarize(runs);
+{ // the headline (the same sentence on the page and in the job log) and the median seed's why
+  replay.headline = forecastHeadline(replay);
+  const t = trialsAll[replay.median.seed];
+  replay.why = why(trialPay(t, lpayAll), replay.median);
+  // the median seed's matches against the 15 programs of 1980 (the ones the replay uses)
+  replay.matches = t.opp.map((j, x) => ({ k: j, name: replay.median.programs[j] && replay.median.programs[j].name, mine: t.mine[x], theirs: t.theirs[x], moves: t.moves[x] })).filter((m) => m.k < LEGENDS);
+  replay.matches.push({ k: LEGENDS, name: "itself", mine: t.self, theirs: t.self, moves: t.selfMoves });
+}
 finish({ ok: true, path: w.path, name: runs[0].name, replay, forecast, gas: { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecasts" },
   chain: { gen: ecoJ.gen, leagueDone: cellsJ.done, members: cellsJ.members.length }, sandbox: SANDBOX, cpuMs: lint.cpuMs + test.cpuMs, peakMB: Math.max(lint.peakMB, test.peakMB) });
 
@@ -517,5 +526,7 @@ function summarize(rs) {
     peak: [lo((l) => l.peak), hi((l) => l.peak)], peakGen: [lo((l) => l.peakGen), hi((l) => l.peakGen)],
     tft: { share: [lo((l) => l.tft.share), hi((l) => l.tft.share)], rank: [lo((l) => l.tft.rank), hi((l) => l.tft.rank)] },
     runs: lines, median: { seed: mid.seed, ...rs[mid.seed] }, self: me(rs[0]).name,
+    // every seed's curve of the program and of Tit for Tat (1/65535, every 10 generations)
+    curves: rs.map((r) => r.rows.map((row) => row[1 + r.programs.length - 1])), tftCurves: rs.map((r) => r.rows.map((row) => row[1])),
   };
 }

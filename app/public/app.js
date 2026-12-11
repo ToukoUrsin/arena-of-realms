@@ -32,7 +32,7 @@ const BUILDER_TESTS = new Set([
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
-  if (j && typeof j === "object") { (j.programs || []).forEach(mark); (j.standings || []).forEach(mark); mark(j.program); }
+  if (j && typeof j === "object") { (j.programs || []).forEach(mark); (j.standings || []).forEach(mark); (j.entries || []).forEach(mark); mark(j.program); }
   return j;
 }
 async function api(p, opts) {
@@ -71,7 +71,9 @@ async function mockApi(p, opts) {
       await sleep(1600);
       const doomed = /^\s*(\/\/[^\n]*\n\s*)*return D\s*$/.test(body.body);
       const r = await mockFile(doomed ? "eco-check-doomed.json" : "eco-check.json");
-      r.forecast.name = body.name || "My strategy";
+      const nm = body.name || "My strategy", was = r.replay.self;
+      r.forecast.name = nm; r.replay.self = nm; r.replay.headline = r.replay.headline.replace(was, nm);
+      if (r.replay.why) r.replay.why.text = r.replay.why.text.split(was).join(nm);
       return r;
     }
     case "/api/write": {
@@ -85,6 +87,13 @@ async function mockApi(p, opts) {
       return { job: id, path: "gno.land/r/g1qqmockguestaddressxxxxxxxxxxxxxxxxxxxx/" + (body.name || "my strategy").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) + "a1b2", address: "g1qqmockguestaddressxxxxxxxxxxxxxxxxxxxx" };
     }
     case "/api/job": return mockJob(u.searchParams.get("id"));
+    case "/api/eco/replays": return mockFile("eco-replays.json");
+    case "/api/eco/replay": {
+      const id = u.searchParams.get("id") || "";
+      const mine = JSON.parse(sessionStorage.getItem("eco:mockreplay") || "null");
+      if (mine && mine.id === id) return mine;
+      return mockFile("eco-replay/" + id.split("/").pop() + ".json").catch(() => { throw new ApiError("no replay for " + id + " yet", 404); });
+    }
   }
   throw new ApiError("sample mode has no " + path, 404);
 }
@@ -96,12 +105,13 @@ async function mockJob(id) {
     return { id, kind: "write", t0: j.t0, done, steps: [{ key: "write", label: "The model writes the Gno", status: done ? "ok" : "running", t0: j.t0, t1: done ? j.t0 + 2200 : undefined }],
       result: done ? { name: "Forgiving Grudger", model: "sample model", body: "// Cooperate; after two defections in a row, defect until they cooperate again.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nif n >= 1 && mine[n-1] == D && theirs[n-1] == D {\n\treturn D\n}\nreturn C", attempts: 1, differs: "" } : null };
   }
-  const keys = ["check", "fund", "deploy", "live", "enter", "draw", "play", "ecology"], dur = 700;
+  const keys = ["check", "fund", "deploy", "live", "enter", "draw", "play", "replay", "ecology"], dur = 700;
   const steps = []; let k = 0;
   for (; k < keys.length && t > k * dur; k++) {
     const ok = t > (k + 1) * dur;
     steps.push({ key: keys[k], label: ELABELS[keys[k]], status: ok ? "ok" : "running", t0: j.t0 + k * dur, t1: ok ? j.t0 + (k + 1) * dur : undefined,
-      ...(ok && ["deploy", "enter", "draw", "play", "ecology"].includes(keys[k]) ? { tx: { height: 1703000 + k, gasUsed: 41000000 * (k + 1), hash: "bW9jayB0eCBoYXNoIGZvciBzYW1wbGUgbW9kZQ" + k } } : {}) });
+      ...(k === 0 && ok ? { replay: { headline: "(sample) the forecast headline appears here", seeds: 8 } } : {}),
+      ...(ok && ["deploy", "enter", "draw", "play", "replay", "ecology"].includes(keys[k]) ? { tx: { height: 1703000 + k, gasUsed: 41000000 * (k + 1), hash: "bW9jayB0eCBoYXNoIGZvciBzYW1wbGUgbW9kZQ" + k } } : {}) });
   }
   const done = t > keys.length * dur;
   let result = null;
@@ -110,7 +120,13 @@ async function mockJob(id) {
     const program = { k: me, league: me, id: j.path || fc.id, name: j.name || "My strategy", author: "g1qqmockguestaddressxxxxxxxxxxxxxxxxxxxx", legend: 0, ours: false, startGen: st.gen, startShare: 0.01, share: fc.share, shareExact: Math.round(fc.share * 2 ** 40), peak: fc.peak, peakGen: st.gen + fc.peakGen, extinctGen: -1, taker: "", benchedGen: -1, enteredHeight: 1703004 };
     result = { program, unit: 65535, curve: fc.rows.map((r) => [st.gen + r[0], r[1 + me]]), page: "https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1:prog/" + program.id };
   }
-  return { id, kind: "eco-enter", done, steps, result, timing: done ? { seconds: Math.round(keys.length * dur / 1000) } : undefined };
+  let replay = null;
+  if (done) {
+    const ck = await mockFile("eco-check.json"), med = ck.replay.median, nm = j.name || "My strategy", id2 = j.path || "";
+    replay = { ...med, id: id2, name: nm, plays: 1, programs: med.programs.map((p) => (p.k === 15 ? { ...p, id: id2, name: nm } : p)), headline: "(sample data) " + nm + " ends " + ord(med.rank) + " of 16 with " + pct(med.share) + "." };
+    sessionStorage.setItem("eco:mockreplay", JSON.stringify(replay));
+  }
+  return { id, kind: "eco-enter", done, steps, result, replay, timing: done ? { seconds: Math.round(keys.length * dur / 1000) } : undefined };
 }
 
 // ---------- constants ----------
@@ -119,8 +135,8 @@ const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi",
 const LEG = ["#9fb4c4", "#cdbd9c", "#a9bfa8", "#d4b6a8", "#b7aecb", "#a0bfbe", "#d8c590", "#c0a9b7", "#b9c79f", "#c8aa9b", "#a3b2bb", "#d1c2aa", "#acb8a1", "#c6b2c2", "#b8b8ab"];
 const ENT = ["#c9c1b2", "#bdb4a4", "#d3cbbb"];
 const ACC = "#b4690e", HOT = "#6f6558";
-const ELABELS = { check: "Type-check, then the league's and the ecology's own code on their state from the chain (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls ecoleague.Enter: it joins the league's queue", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", ecology: "The ecology runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched" };
-const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forecast off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", enter: "Your realm calls ecoleague.Enter (sign in Adena)", draw: ELABELS.draw, play: ELABELS.play, ecology: ELABELS.ecology };
+const ELABELS = { check: "Type-check, then the league's and the ecology's own code on their state from the chain (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls ecoleague.Enter: it joins the league's queue", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", replay: "Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, 1,000 generations", ecology: "The shared population runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched" };
+const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forecast off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", enter: "Your realm calls ecoleague.Enter (sign in Adena)", draw: ELABELS.draw, play: ELABELS.play, replay: ELABELS.replay, ecology: ELABELS.ecology };
 
 let CFG = { gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1" };
 let STATE = null, HIST = null, LEAGUE = null;
@@ -182,7 +198,8 @@ function xScale(segs, mode, x0, w) {
 }
 function xTicks(segs, mode, X, minGap) {
   const out = [];
-  const push = (g, strong) => { const x = X(g); if (out.length && Math.abs(x - out[out.length - 1].x) < minGap) { if (strong && !out[out.length - 1].strong) out.pop(); else return; } out.push({ g, x, strong }); };
+  const lw = (g) => fmt(g).length * 6.6; // a tick label's width at the axis font
+  const push = (g, strong) => { const x = X(g); if (out.length && Math.abs(x - out[out.length - 1].x) < Math.max(minGap, (lw(g) + lw(out[out.length - 1].g)) / 2 + 8)) { if (strong && !out[out.length - 1].strong) out.pop(); else return; } out.push({ g, x, strong }); };
   const G0 = segs[0][0], G1 = segs[segs.length - 1][1];
   if (mode === "lin") {
     const span = G1 - G0, step = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find((s) => span / s <= 6) || 20000;
@@ -251,10 +268,11 @@ function stack(box, o) {
       if (e.gen > o.segs[0][0]) el("line", { x1: x, x2: x, y1: m.t - 4, y2: m.t + ph, stroke: "#1d1b17", "stroke-opacity": 0.45, "stroke-width": 1 }, svg);
       const next = o.entries[k + 1] ? X(o.entries[k + 1].gen) : m.l + pw;
       const room = Math.max(0, next - x - 10), chars = Math.floor(room / 6.1);
-      if (chars < 4) return;
-      const lab = e.label.length > chars && e.short ? e.short : e.label;
+      // a label is shown whole or not at all (a cut name like "Gene…" says nothing); the chart's tooltip names every run
+      const lab = e.label.length <= chars ? e.label : e.short && e.short.length <= chars ? e.short : "";
+      if (!lab) return;
       const t = el("text", { x: x + (e.gen > o.segs[0][0] ? 4 : 0), y: m.t - 9, class: "elab" }, svg);
-      t.textContent = lab.length > chars ? lab.slice(0, chars - 1) + "…" : lab;
+      t.textContent = lab;
     });
   }
   // extinctions: a rail of marks under the plot, each cluster named
@@ -262,15 +280,18 @@ function stack(box, o) {
   if (o.ext?.length) {
     const sorted = [...o.ext].sort((a, b) => a.gen - b.gen), groups = [];
     for (const e of sorted) { const x = X(e.gen), gp = groups.at(-1); if (gp && x - gp.x1 < 26) { gp.list.push(e); gp.x1 = x; } else groups.push({ list: [e], x0: x, x1: x }); }
+    let lastEnd = m.l;
     groups.forEach((gp, k) => {
       el("line", { x1: gp.x0, x2: gp.x1, y1: railY, y2: railY, stroke: "#8a2f1d", "stroke-width": 2, "stroke-linecap": "round" }, svg);
       for (const e of gp.list) { const x = X(e.gen); el("line", { x1: x, x2: x, y1: railY - 5, y2: railY + 5, stroke: e.i === o.acc ? ACC : "#8a2f1d", "stroke-width": 1.6 }, svg); dots.push({ e, x, y: railY }); }
       const next = groups[k + 1] ? groups[k + 1].x0 : m.l + pw, room = next - gp.x1 - 12, chars = Math.floor(room / 6.2);
+      const roomL = Math.floor((gp.x0 - 7 - Math.max(lastEnd, groups[k - 1] ? groups[k - 1].x1 : m.l) - 8) / 6.2);
       const one = gp.list.length === 1, a = gp.list[0], z = gp.list.at(-1);
-      const full = one ? o.names[a.i] + " dies out, gen " + fmt(a.gen) : gp.list.length + " die out, gen " + fmt(a.gen) + "–" + fmt(z.gen);
-      const brief = one ? "dies out" : gp.list.length + " die out";
-      const lab = full.length <= chars ? full : brief.length <= chars ? brief : "";
-      if (lab) { const t = el("text", { x: gp.x1 + 7, y: railY + 4, class: "xlab" }, svg); t.textContent = lab; }
+      // the name first: whole sentence, then name and generation, then the name alone; to the right of the mark, else to its left
+      const cands = one ? [o.names[a.i] + " dies out, gen " + fmt(a.gen), o.names[a.i] + ", gen " + fmt(a.gen), o.names[a.i]] : [gp.list.length + " die out, gen " + fmt(a.gen) + "–" + fmt(z.gen), gp.list.length + " die out"];
+      const r = cands.find((c) => c.length <= chars), l = r ? null : cands.find((c) => c.length <= roomL);
+      if (r) { const t = el("text", { x: gp.x1 + 7, y: railY + 4, class: "xlab" }, svg); t.textContent = r; lastEnd = gp.x1 + 7 + r.length * 6.2; }
+      else if (l) { const t = el("text", { x: gp.x0 - 7, y: railY + 4, "text-anchor": "end", class: "xlab" }, svg); t.textContent = l; }
     });
   }
   // x axis
@@ -397,6 +418,86 @@ function line(box, o) {
   hit.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { cross.setAttribute("visibility", "hidden"); if (!TIP_PINNED) hideTip(); } });
 }
 
+// runChart(container, o): one replay (or several forecast seeds) as lines on the share's own scale,
+// square-root time from generation 0 to the run's end (the first generations get the width).
+// o: { series [{ name, pts [[gen, fraction]], color, width, key (true: labelled at the right edge) }],
+//      height, peak {gen, v, color} | null, ext {gen, name} | null, genLabel(g), tipRows(ri) -> [[name, fraction, color]] }
+const TFTC = "#3f6c9a", GREY = "#cfc7b8";
+function runChart(box, o) {
+  box.innerHTML = "";
+  const W = Math.max(260, box.clientWidth), H = o.height, small = W < 520;
+  const m = { l: small ? 40 : 46, r: small ? 8 : 12, t: 16, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, box);
+  const G1 = Math.max(1, ...o.series.map((s) => s.pts.at(-1)[0])), segs = [[0, G1]];
+  const X = xScale(segs, "runs", m.l, pw);
+  const vmax = Math.max(0.0001, ...o.series.flatMap((s) => s.pts.map((p) => p[1])));
+  const steps = [0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25];
+  const st = steps.find((s) => vmax / s <= 4) || 0.25, top = Math.min(1, Math.ceil((vmax * 1.08) / st) * st);
+  const Y = (v) => m.t + ph * (1 - v / top);
+  for (let t = 0; t <= top + 1e-9; t += st) {
+    const y = Y(t);
+    el("line", { x1: m.l, x2: m.l + pw, y1: y, y2: y, stroke: t === 0 ? "#1d1b17" : "#ddd3c1", "stroke-width": 1 }, svg);
+    const tx = el("text", { x: m.l - 7, y: y + 3.5, "text-anchor": "end", class: "ax" }, svg); tx.textContent = +(t * 100).toFixed(1) + "%";
+  }
+  for (const t of xTicks(segs, "runs", X, small ? 32 : 40)) {
+    const tx = el("text", { x: t.x, y: m.t + ph + 17, "text-anchor": t.x > m.l + pw - 20 ? "end" : t.x < m.l + 12 ? "start" : "middle", class: t.strong ? "ax-t" : "ax" }, svg);
+    tx.textContent = (t.g === 0 ? "gen " : "") + fmt(t.g);
+  }
+  for (const s of o.series) {
+    const d = s.pts.map((p, k) => (k ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+    el("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || 1, "stroke-opacity": s.opacity ?? 1, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  }
+  if (o.ext && o.ext.gen >= 0) {
+    const x = X(o.ext.gen), right = x < m.l + pw * 0.6;
+    el("line", { x1: x, x2: x, y1: m.t, y2: Y(0), stroke: "#1d1b17", "stroke-width": 1.2, "stroke-dasharray": "5 4" }, svg);
+    const t = el("text", { x: x + (right ? 5 : -5), y: m.t + ph - 8, "text-anchor": right ? "start" : "end", class: "blab" }, svg); t.textContent = o.ext.name + " extinct, gen " + fmt(o.ext.gen);
+  }
+  if (o.peak && o.peak.gen > 0) {
+    const x = X(o.peak.gen), y = Y(o.peak.v);
+    el("circle", { cx: x, cy: y, r: 4, fill: o.peak.color, stroke: "#f4efe4", "stroke-width": 1.5 }, svg);
+    if (o.peak.label) { const left = x > m.l + pw * 0.55; const t = el("text", { x: x + (left ? -7 : 7), y: Math.max(m.t + 10, y - 6), "text-anchor": left ? "end" : "start", class: "blab" }, svg); t.textContent = o.peak.label; }
+  }
+  // the keyed series named at the right edge, at their last value, without overlap
+  const keyed = o.series.filter((s) => s.key).map((s) => ({ s, y: Y(s.pts.at(-1)[1]) })).sort((a, b) => a.y - b.y);
+  let last = -1e9;
+  for (const k of keyed) {
+    const y = Math.max(k.y - 5, last + 15, m.t + 8); last = y;
+    const t = el("text", { x: m.l + pw - 3, y, "text-anchor": "end", class: "blab" }, svg);
+    t.textContent = k.s.name + " " + pctShort(k.s.pts.at(-1)[1]);
+    t.setAttribute("style", "fill:" + (k.s.ink || "#1d1b17"));
+  }
+  const cross = el("line", { y1: m.t, y2: m.t + ph, stroke: "#1d1b17", "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", style: "touch-action:pan-y" }, svg);
+  const gens = o.series[0].pts.map((p) => p[0]), xs = gens.map(X);
+  const near = (x) => { let b = 0; for (let k = 1; k < xs.length; k++) if (Math.abs(xs[k] - x) < Math.abs(xs[b] - x)) b = k; return b; };
+  const sh = (e) => {
+    const b = svg.getBoundingClientRect(), k = near((e.clientX - b.left) * (W / b.width));
+    cross.setAttribute("x1", xs[k]); cross.setAttribute("x2", xs[k]); cross.setAttribute("visibility", "visible");
+    showTip("<h4>" + esc(o.genLabel(gens[k])) + "</h4><ol>" + o.tipRows(k).map(([n, v, c]) => '<li><i style="background:' + c + '"></i><span>' + esc(n) + "</span><span>" + pctShort(v) + "</span></li>").join("") + "</ol>", e.clientX, e.clientY, e.pointerType !== "mouse");
+  };
+  hit.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") sh(e); });
+  hit.addEventListener("click", sh);
+  hit.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { cross.setAttribute("visibility", "hidden"); if (!TIP_PINNED) hideTip(); } });
+}
+// one replay run (ReplayJSON, TrialJSON or a forecast seed's run) in runChart
+function drawRun(box, run, height, accName) {
+  const u = run.unit || 65535, me = run.programs.length - 1, nm = accName || run.programs[me].name;
+  const ser = (k) => run.rows.map((r) => [r[0], r[1 + k] / u]);
+  const series = [];
+  for (let k = 1; k < me; k++) series.push({ name: run.programs[k].name, pts: ser(k), color: GREY, width: 1 });
+  series.push({ name: "Tit for Tat", pts: ser(0), color: TFTC, width: 2, key: true, ink: TFTC });
+  const p = run.programs[me];
+  series.push({ name: nm, pts: ser(me), color: ACC, width: 3, key: p.extinctGen < 0, ink: "#5c3605" }); // an extinct entry is named at its extinction mark
+  runChart(box, { series, height, peak: p.peakGen > 0 && p.peak > p.share ? { gen: p.peakGen, v: p.peak, color: ACC, label: "peak " + pct(p.peak) + ", gen " + fmt(p.peakGen) } : null,
+    ext: p.extinctGen >= 0 ? { gen: p.extinctGen, name: nm } : null, genLabel: (g) => "Generation " + fmt(g),
+    tipRows: (ri) => {
+      const r = run.rows[ri], all = run.programs.map((q, k) => [k === me ? nm : q.name, r[1 + k] / u, k === me ? ACC : k === 0 ? TFTC : GREY, k]).sort((a, b) => b[1] - a[1]);
+      const top = all.slice(0, 6); for (const k of [me, 0]) if (!top.some((x) => x[3] === k)) top.push(all.find((x) => x[3] === k));
+      return top;
+    } });
+}
+
 // ---------- the population ----------
 function runSegs(st) {
   const end = Math.max(1, st.gen);
@@ -480,7 +581,7 @@ function renderEvents() {
   const tk = Object.entries(takers).sort((x, y) => y[1] - x[1]);
   let h = '<div class="ev"><h3>Leading at generation ' + fmt(STATE.gen) + "</h3><ol>" + lead.map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + '</span><span class="num">' + pct(p.share) + "</span></li>").join("") + "</ol></div>";
   h += '<div class="ev"><h3>Extinct (' + dead.length + ")" + (tk.length ? ", and who gained most as each declined" : "") + "</h3>";
-  h += dead.length ? "<ol>" + dead.slice(0, 8).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + a(p) + '</span><span class="num">gen ' + fmt(p.extinctGen) + (p.taker ? " · " + esc(nameOf(p.taker)) : "") + "</span></li>").join("") + "</ol>" + (dead.length > 8 ? "<p>and " + (dead.length - 8) + " more in the table below.</p>" : "") : "<p>No program has died out yet.</p>";
+  h += dead.length ? "<ol>" + dead.map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + a(p) + '</span><span class="num">gen ' + fmt(p.extinctGen) + (p.taker ? " · " + esc(nameOf(p.taker)) : "") + "</span></li>").join("") + "</ol>" : "<p>No program has died out yet.</p>";
   h += "</div>";
   h += '<div class="ev"><h3>Entered since 1980 (' + ents.length + ")</h3>";
   h += ents.length ? "<ol>" + ents.slice(0, 6).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + (p.ours ? '<span class="tag">demo entry by the builder</span>' : "") + (p.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '</span><span class="num">' + (p.extinctGen >= 0 ? "died gen " + fmt(p.extinctGen) : "now " + pct(p.share)) + "</span></li>").join("") + "</ol>" : '<p>None yet. <a href="#release">Release the first.</a></p>';
@@ -512,15 +613,18 @@ async function loadPop() {
 }
 
 // ---------- one program: ?p=<id> ----------
+let PROG_ID = "";
 async function renderProgram(id) {
   const sec = $("prog");
-  sec.hidden = false; $("hero").hidden = true;
+  sec.hidden = false; $("hero").hidden = true; PROG_ID = id;
+  renderReplay(id);
   $("prog-name").textContent = nameOf(id) === id ? id.split("/").pop() : nameOf(id);
   $("prog-verdict").textContent = "Reading its curve from the chain…";
   $("prog-facts").innerHTML = ""; $("prog-links").innerHTML = ""; $("prog-league").textContent = ""; $("prog-chart").innerHTML = ""; $("prog-cap").textContent = "";
   let d;
-  try { d = await api("/api/eco/program?id=" + encodeURIComponent(id)); }
+  try { d = await api("/api/eco/program?id=" + encodeURIComponent(id)); if (PROG_ID !== id) return; }
   catch (e) {
+    if (PROG_ID !== id) return;
     let msg = cap1(e.message) + ".";
     if (e.code === 404 && !MOCK) {
       const w = await api("/api/eco/where?path=" + encodeURIComponent(id)).catch(() => null);
@@ -560,6 +664,7 @@ async function renderProgram(id) {
     row(p.legend ? "Entrant" : "Author", p.legend ? "1980" : '<span title="' + esc(p.author) + '">' + esc(short(p.author)) + "</span>", p.legend ? esc(BY[p.legend] || "") : p.ours ? "demo entry by the builder" : "");
   $("prog-links").innerHTML = '<a href="' + esc(d.page) + '">Its page on gnoweb</a>, drawn by the ecology realm\'s own <code>Render</code>. <a href="' + esc(sourceURL(p)) + '">' + (p.legend ? "The 1980 programs' source" : "Its realm and source") + "</a>.";
   const lg = await leagueData().catch(() => null);
+  if (PROG_ID !== id) return;
   const s = lg?.standings.find((x) => x.id === p.id);
   $("prog-league").innerHTML = s ? 'In <a href="#league">the league</a>: <b>' + ord(s.place) + " of " + lg.standings.length + "</b>, " + (s.score / s.moves).toFixed(3) + " points per move (" + fmt(s.score) + " points in " + fmt(s.moves) + " moves, " + s.games + " matches)." : "";
 }
@@ -572,10 +677,19 @@ function go(id) {
 function route(scroll) {
   const id = Q.get("p");
   if (id) { renderProgram(id); if (scroll) scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" }); }
-  else { $("prog").hidden = true; $("hero").hidden = false; REDRAW.prog = null; document.title = "Arena of Realms: Axelrod's 1980 population, evolving on gno.land"; }
+  else {
+    // back on the population: the program view is emptied, not only hidden, so nothing of it is left on the page
+    $("prog").hidden = true; $("hero").hidden = false; REDRAW.prog = null; PROG_ID = "";
+    for (const id of ["prog-name", "prog-verdict", "prog-facts", "prog-links", "prog-league", "prog-chart", "prog-cap", "prog-replay"]) { const e = $(id); if (e) e.innerHTML = ""; }
+    const rp = $("prog-replay-wrap"); if (rp) rp.hidden = true;
+    document.title = "Arena of Realms: Axelrod's 1980 population, evolving on gno.land";
+    if (scroll) scrollTo({ top: 0, behavior: "auto" });
+  }
   if (STATE) { renderPop(); renderEvents(); }
 }
-addEventListener("popstate", () => { Q = new URLSearchParams(location.search); route(false); });
+// back and forward: the view follows the address (also when the browser restores the page from its cache)
+addEventListener("popstate", () => { Q = new URLSearchParams(location.search); hideTip(); route(false); });
+addEventListener("pageshow", (e) => { if (e.persisted) { Q = new URLSearchParams(location.search); route(false); } });
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-p]");
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -637,11 +751,11 @@ $("ask").addEventListener("submit", async (ev) => {
     code.value = res.body; nameIn.value = res.name; lines(); saveCode(); pressed(-1); staleForecast();
     code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
     if (res.failed) { say("askout", esc(res.model) + " wrote “" + esc(res.name) + "”, but the check stopped it: " + esc(res.failed) + "\nThe code is in the editor below; you can fix it by hand.", "bad"); return; }
-    let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below" + (res.forecast ? "; its forecast is in step 2." : "; the forecast runs now.");
+    let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below" + (res.replay ? "; its forecast is in step 2." : "; the forecast runs now.");
     if (res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim())) h = "<b>Not exactly what you asked.</b> " + esc(res.differs) + "<br>" + h;
     say("askout", h, res.differs ? "warn" : "");
     $("wprogress").hidden = true;
-    if (res.forecast) { $("fc-status").hidden = true; renderForecast(res.forecast, res.ms); } else forecast();
+    if (res.replay) { $("fc-status").hidden = true; renderForecast(res, res.ms); } else forecast();
   } catch (e) { say("askout", esc(cap1(e.message)) + ".", "bad"); }
   finally { b.disabled = false; b.textContent = "Write it"; }
 });
@@ -655,50 +769,91 @@ async function forecast() {
   const b = $("forecast"); b.disabled = true; b.textContent = "Forecasting…";
   $("fc").hidden = true;
   const t0 = Date.now();
-  const tick = () => say("fc-status", "Type-checking, playing every program in the population, then running the ecology's own Forecast… " + Math.round((Date.now() - t0) / 1000) + " s (usually 5 to 15 s)");
+  const tick = () => say("fc-status", "Type-checking, playing the fifteen programs of 1980 with eight forecast seeds, then replaying 1980 on each… " + Math.round((Date.now() - t0) / 1000) + " s (usually 5 to 15 s)");
   tick(); const iv = setInterval(tick, 1000);
   try {
     const r = await api("/api/eco/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     clearInterval(iv);
     if (!r.ok) { say("fc-status", (r.stage === "compile" ? "It does not compile" : r.stage === "run" ? "It failed when played" : "The check stopped it") + (r.line ? " (line " + r.line + ")" : "") + ": " + esc(r.error), "bad"); return; }
     $("fc-status").hidden = true;
-    renderForecast(r.forecast, r.ms);
+    renderForecast(r, r.ms);
   } catch (e) { clearInterval(iv); say("fc-status", esc(cap1(e.message)) + ".", "bad"); }
-  finally { FORECASTING = false; b.disabled = false; b.textContent = "Forecast its share"; }
+  finally { FORECASTING = false; b.disabled = false; b.textContent = "Forecast it"; }
 }
 $("forecast").addEventListener("click", forecast);
-function renderForecast(fc, ms) {
-  const unit = fc.unit || 65535, me = fc.ids.length - 1, name = fc.name || nameIn.value || "Your program";
-  const names = fc.ids.map((id, i) => (i === me ? name : nameOf(id)));
-  const pts = fc.rows.map((r) => [r[0], r[1 + me] / unit]);
-  const G = fc.rows.at(-1)[0], segs = [[0, Math.max(1, G)]];
-  let v;
-  if (fc.extinctGen >= 0) v = "<b>" + esc(name) + "</b> would die out <b>" + fmt(fc.extinctGen) + " generations</b> after entering." + (fc.peak > fc.entryShare * 1.002 ? " It would first rise to " + pct(fc.peak) + " at generation " + fmt(fc.peakGen) + "." : "") + (fc.taker ? " The program that would gain most as it declined: <b>" + esc(nameOf(fc.taker)) + "</b>." : "");
-  else if (fc.share > fc.entryShare * 1.01) v = "<b>" + esc(name) + "</b> would spread: from " + pct(fc.entryShare) + " at entry to <b>" + pct(fc.share) + "</b> after " + fmt(G) + " generations" + (fc.peak > fc.share * 1.002 ? ", having peaked at " + pct(fc.peak) + " at generation " + fmt(fc.peakGen) : "") + ".";
-  else if (fc.share < fc.entryShare * 0.99) v = "<b>" + esc(name) + "</b> would survive but shrink: from " + pct(fc.entryShare) + " at entry to <b>" + pct(fc.share) + "</b> after " + fmt(G) + " generations.";
-  else v = "<b>" + esc(name) + "</b> would hold its ground: " + pct(fc.entryShare) + " at entry, <b>" + pct(fc.share) + "</b> after " + fmt(G) + " generations.";
-  $("fc-verdict").innerHTML = '<span class="tagline">Forecast, off chain' + (MOCK ? ", sample data" : "") + ": nothing was stored</span>" + v;
-  $("fc-t1").innerHTML = "Its forecast share <small>· own scale · generations after entry</small>";
-  $("fc-t2").innerHTML = "The whole population in the forecast <small>· 100% = everyone</small>";
-  const order = [...stackOrder(fc.ids.slice(0, me)), me];
+function renderForecast(res, ms) {
+  const R = res && res.replay;
+  if (!R) { say("fc-status", "This server's dry run sent no replay forecast.", "bad"); return; }
+  const name = R.self || nameIn.value || "Your program", n = R.seeds, med = R.median, u = med.unit || 65535;
+  $("fc-verdict").innerHTML = '<span class="tagline">Forecast, off chain, ' + n + " seed" + (n > 1 ? "s" : "") + (MOCK ? ", sample data" : "") + ": nothing was stored</span><b>" + esc(R.headline) + "</b>";
+  $("fc-t1").innerHTML = "The median seed: " + esc(name) + " and the 15 programs of 1980 <small>· own scale</small>";
+  $("fc-t2").innerHTML = "Its share in each of the " + n + " seeds <small>· Tit for Tat in blue</small>";
   const draw = () => {
-    const small = $("fc-line").clientWidth < 520;
-    line($("fc-line"), { pts, segs, mode: G > 60 ? "runs" : "lin", height: small ? 220 : 260, ext: fc.extinctGen, peak: { gen: fc.peakGen, v: fc.peak }, color: ACC, name, genLabel: (g) => fmt(g) + " generations after entry (forecast)" });
-    stack($("fc-stack"), { ids: fc.ids, names, rows: fc.rows, segs, mode: G > 60 ? "runs" : "lin", height: small ? 220 : 260, order, color: (i) => (i === me ? ACC : colorOf(progById(fc.ids[i]))), acc: me,
-      entries: [], ext: fc.extinctGen >= 0 ? [{ i: me, gen: fc.extinctGen, taker: fc.taker }] : [], genLabel: (g) => fmt(g) + " generations after entry (forecast)" });
+    const small = $("fc-line").clientWidth < 520, h = small ? 230 : 270;
+    drawRun($("fc-line"), med, h, name);
+    const gens = med.rows.map((r) => r[0]);
+    const series = [...R.tftCurves.map((c, k) => ({ name: "Tit for Tat, seed " + (k + 1), pts: c.map((v, i) => [gens[i], v / u]), color: TFTC, width: 1, opacity: 0.55 })),
+      ...R.curves.map((c, k) => ({ name: name + ", seed " + (k + 1), pts: c.map((v, i) => [gens[i], v / u]), color: ACC, width: 1.6, opacity: 0.8 }))];
+    runChart($("fc-stack"), { series, height: h, genLabel: (g) => "Generation " + fmt(g),
+      tipRows: (ri) => R.curves.map((c, k) => [name + ", seed " + (k + 1), c[ri] / u, ACC]).sort((a, b) => b[1] - a[1]).concat([["Tit for Tat (median seed)", med.rows[ri][1] / u, TFTC]]) });
   };
   $("fc").hidden = false; draw(); REDRAW.fc = draw;
-  $("fc-cap").innerHTML = "The ecology realm's own <code>Forecast</code> code, run off chain on the population of generation " + fmt(fc.fromGen) + (MOCK ? " (sample data)" : " as read from the chain") + ": your program enters at " + pct(fc.entryShare) + ", everyone else is scaled down to make room, and " + fmt(fc.gens) + " generations run" + (fc.capped ? " (capped, because the population is large)" : "") + ". Its matches use a forecast seed, not the seed the league will draw, so the real entry can come out differently." + (ms ? " Took " + (ms / 1000).toFixed(1) + " s." : "");
-  const ms_ = fc.matches || [];
-  const won = ms_.filter((m) => m.mine > m.theirs).length, lost = ms_.filter((m) => m.mine < m.theirs).length;
-  $("fc-matches-sum").textContent = "Its forecast matches against the " + ms_.length + " programs: outscored " + won + ", tied " + (ms_.length - won - lost) + ", outscored by " + lost;
+  $("fc-cap").innerHTML = "The replay that ecology/v2 runs on chain for every entry, run here off chain: the 15 programs of 1980 and " + esc(name) + " start at 1/16 each and " + fmt(R.gens) + " generations of Axelrod's rule run, with the 1980 programs' payoffs from the league's stored matches" + (MOCK ? " (sample data)" : " read from the chain") + " and yours from " + n + " forecast seeds (match lengths and random moves). " +
+    "The league draws your real seed only after the program enters, so the chain's run can land anywhere in this range, or outside it. The arithmetic is an exact port of the realm's integers (<code>tools/replay.mjs</code>; <code>tools/ecodry-check.mjs</code> compares it byte for byte with the realm's own <code>TrialJSON</code>)." + (ms ? " Took " + (ms / 1000).toFixed(1) + " s." : "");
+  $("fc-why").innerHTML = R.why ? "<b>Why a league place and a share differ</b> (the median seed). " + esc(R.why.text) : "";
+  const ms_ = R.matches || [], vs = ms_.filter((m) => m.k < 15);
+  const won = vs.filter((m) => m.mine > m.theirs).length, lost = vs.filter((m) => m.mine < m.theirs).length;
+  $("fc-matches-sum").textContent = "Its matches in the median seed, against the 15 programs of 1980: outscored " + won + ", tied " + (vs.length - won - lost) + ", outscored by " + lost;
   $("fc-matches").innerHTML = '<caption class="sr">Forecast matches</caption><thead><tr><th>Against</th><th class="n">Its points</th><th class="n">Theirs</th><th class="n">Moves</th><th class="n hide-s">Its points per move</th></tr></thead><tbody>' +
-    [...ms_].sort((a, b) => (b.mine - b.theirs) - (a.mine - a.theirs)).map((m) => "<tr><td>" + esc(nameOf(m.id)) + '</td><td class="n">' + fmt(m.mine) + '</td><td class="n">' + fmt(m.theirs) + '</td><td class="n">' + fmt(m.moves) + '</td><td class="n hide-s">' + (m.mine / m.moves).toFixed(3) + "</td></tr>").join("") +
-    (fc.selfMoves ? '<tr><td>itself</td><td class="n">' + fmt(fc.self) + '</td><td class="n"></td><td class="n">' + fmt(fc.selfMoves) + '</td><td class="n hide-s">' + (fc.self / fc.selfMoves).toFixed(3) + "</td></tr>" : "") + "</tbody>";
+    [...vs].sort((a, b) => (b.mine - b.theirs) - (a.mine - a.theirs)).map((m) => "<tr><td>" + esc(m.name) + '</td><td class="n">' + fmt(m.mine) + '</td><td class="n">' + fmt(m.theirs) + '</td><td class="n">' + fmt(m.moves) + '</td><td class="n hide-s">' + (m.mine / m.moves).toFixed(3) + "</td></tr>").join("") +
+    ms_.filter((m) => m.k === 15 && m.moves).map((m) => '<tr><td>itself</td><td class="n">' + fmt(m.mine) + '</td><td class="n"></td><td class="n">' + fmt(m.moves) + '</td><td class="n hide-s">' + (m.mine / m.moves).toFixed(3) + "</td></tr>").join("") + "</tbody>";
+}
+
+// ---------- one entry's replay of 1980 (ecology/v2), on its program page ----------
+async function renderReplay(id) {
+  const wrap = $("prog-replay-wrap");
+  wrap.hidden = true; REDRAW.replay = null;
+  if (id.startsWith("1980/")) return;
+  let r;
+  try { r = await api("/api/eco/replay?id=" + encodeURIComponent(id)); }
+  catch (e) {
+    if (PROG_ID !== id || e.code !== 404) return;
+    wrap.hidden = false; $("prog-replay-chart").innerHTML = ""; $("prog-replay-cap").textContent = ""; $("prog-replay-why").textContent = "";
+    $("prog-replay-head").textContent = "Its own replay of 1980 has not run yet: it is queued once the program has played all its league matches, and runs at the next Play.";
+    return;
+  }
+  if (PROG_ID !== id) return;
+  wrap.hidden = false;
+  const nm = r.name;
+  if (!progById(id)) { $("prog-name").textContent = nm; document.title = nm + ": " + r.headline + " · Arena of Realms"; }
+  $("prog-replay-head").innerHTML = '<span class="tagline">On chain: its own replay of 1980' + (MOCK ? ", sample data" : "") + "</span><b>" + esc(r.headline) + "</b>";
+  const draw = () => drawRun($("prog-replay-chart"), r, innerWidth < 640 ? 250 : 310);
+  draw(); REDRAW.replay = draw;
+  $("prog-replay-cap").innerHTML = "The 15 programs of 1980 and " + esc(nm) + " start at 1/16 each, and " + fmt(r.gens) + " generations of Axelrod's rule ran on chain in " + fmt(r.plays) + " transaction" + (r.plays === 1 ? "" : "s") + " (ecology/v2's <code>Play</code>, which anyone may call), with the payoffs of their league matches. " +
+    esc(nm) + " in amber, Tit for Tat in blue, the other 14 in grey; one record every " + fmt(r.every) + " generations, square-root time. " + (r.page ? '<a href="' + esc(r.page) + '">The realm draws the same run on gnoweb</a>.' : "");
+  $("prog-replay-why").innerHTML = r.why ? "<b>Why its league place and its share differ.</b> " + esc(r.why.text) : "";
+}
+
+// ---------- every entry's replay: the leaderboard ----------
+async function loadReplays() {
+  let b;
+  try { b = await api("/api/eco/replays"); }
+  catch (e) { $("replays-cap").textContent = "Could not read the replays: " + e.message; return; }
+  const acc = accentId();
+  const a = (e) => '<a href="' + esc(link(e.id)) + '" data-p="' + esc(e.id) + '">' + esc(e.name) + "</a>";
+  let t = '<caption class="sr">Every entry\'s replay of 1980, by its share at generation ' + fmt(b.gens) + '</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Ends</th><th class="n">Share at ' + fmt(b.gens) + '</th><th class="n hide-s">Peak (gen)</th><th class="n">Extinct (gen)</th><th class="n hide-s">Tit for Tat ends</th></tr></thead><tbody>';
+  for (const e of b.entries) {
+    t += '<tr class="' + (e.id === acc ? "acc" : "") + '"><td class="n">' + e.place + "</td><td>" + a(e) + (e.ours || BUILDER_TESTS.has(e.id) ? '<span class="tag">demo entry by the builder</span>' : "") + (e.id === mineId() ? '<span class="tag acc">yours</span>' : "") +
+      '</td><td class="n">' + ord(e.rank) + " of " + e.of + '</td><td class="n">' + pct(e.share) + '</td><td class="n hide-s">' + pct(e.peak) + " (" + fmt(e.peakGen) + ')</td><td class="n">' + (e.extinctGen >= 0 ? fmt(e.extinctGen) : "") + '</td><td class="n hide-s">' + pct(e.tft.share) + " (" + ord(e.tft.rank) + ")</td></tr>";
+  }
+  $("replays-table").innerHTML = t + "</tbody>";
+  const best = b.entries[0], st = b.state || {};
+  $("replays-lede").innerHTML = best ? "Best so far: <b>" + esc(best.headline) + "</b>" : "No entry's replay has finished yet.";
+  $("replays-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: ecology/v2's <code>BoardJSON</code>. ") + fmt(b.entries.length) + " replay" + (b.entries.length === 1 ? "" : "s") + " finished" + (b.left ? ", " + fmt(b.left) + " generations queued" : "") + ". Each is " + fmt(b.gens) + " generations in " + (st.gensPerPlay >= b.gens ? "one transaction" : Math.ceil(b.gens / (st.gensPerPlay || 1)) + " transactions") + (b.page ? '. <a href="' + esc(b.page) + '">The same board on gnoweb</a>, drawn by the realm.' : ".");
 }
 
 // ---------- entering: the job steps, as the server reports them ----------
-const EXPECT = ["check", "fund", "deploy", "live", "enter", "draw", "play", "ecology"];
+const EXPECT = ["check", "fund", "deploy", "live", "enter", "draw", "play", "replay", "ecology"];
 function txLink(h) {
   if (!h) return "";
   const b64 = /^[0-9a-f]{64}$/i.test(h) ? btoa(h.match(/../g).map((x) => String.fromCharCode(parseInt(x, 16))).join("")) : h;
@@ -715,7 +870,9 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if (tx?.hash) sub.push([tx.height && "block " + fmt(tx.height), tx.gasUsed && "gas " + fmt(tx.gasUsed), txLink(tx.hash), s.txs?.length > 1 ? s.txs.length + " transactions" : ""].filter(Boolean).join(" · "));
     if (s.key === "deploy" && s.path) sub.push(esc(s.path));
     if ((s.key === "fund" || s.key === "connect") && s.address) sub.push("address " + esc(s.address));
-    if (s.key === "check" && s.forecast) { const f = s.forecast; sub.push("forecast: " + (f.extinctGen >= 0 ? "dies out " + fmt(f.extinctGen) + " generations after entry" : pct(f.share) + " after " + fmt(f.gens) + " generations")); }
+    // the forecast's headline here is the same sentence as in the forecast panel; the replay's is the realm's own
+    if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline));
+    if (s.key === "replay" && j.replay) sub.push("on chain: <b>" + esc(j.replay.headline) + "</b>");
     if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
     if (s.key === "live" && s.seconds) sub.push("enabled after " + s.seconds + " s");
     if (s.key === "unstick" && s.benched) sub.push("benched: " + esc(s.benched));
@@ -740,7 +897,7 @@ async function followJob(job, path, expect, labels) {
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
       if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
-      await loadPop(); leagueCache = null; loadLeague(); loadQuota();
+      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays();
       if (path) go(path);
       return j;
     }
@@ -771,7 +928,7 @@ $("adena").addEventListener("click", async () => {
   }
   busy(true, "adena");
   const job = { steps: [] }, ol = $("progress");
-  const step = (key, patch = {}) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job, ol, ["connect", "check", "deploy", "live", "enter", "draw", "play", "ecology"], ALABELS); };
+  const step = (key, patch = {}) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job, ol, ["connect", "check", "deploy", "live", "enter", "draw", "play", "replay", "ecology"], ALABELS); };
   let cur = "connect";
   const sign = async (messages, memo) => {
     const r = await w.DoContract({ messages, memo, networkInfo: { chainId: CFG.chain, rpcUrl: CFG.rpc } });
@@ -793,8 +950,8 @@ $("adena").addEventListener("click", async () => {
     cur = "check"; step("check");
     const wr = await api("/api/eco/wrap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, author: me }) });
     if (!wr.ok) throw new Error(wr.error + (wr.line ? " (line " + wr.line + ")" : ""));
-    step("check", { status: "ok", forecast: wr.forecast });
-    if (wr.forecast) renderForecast(wr.forecast);
+    step("check", { status: "ok", replay: wr.replay && { headline: wr.replay.headline, seeds: wr.replay.seeds } });
+    if (wr.replay) renderForecast(wr);
     cur = "deploy"; step("deploy", { path: wr.path });
     const t1 = await sign([{ type: "/vm.m_addpkg", value: { creator: me, send: "", max_deposit: "1000000ugnot", package: { name: wr.slug, path: wr.path, files: wr.files } } }], "Arena of Realms: deploy " + wr.name);
     step("deploy", { status: "ok", tx: t1 });
@@ -815,11 +972,13 @@ $("adena").addEventListener("click", async () => {
     for (;;) {
       const j = await api("/api/job?id=" + pj);
       job.steps = [...head, ...j.steps];
-      renderJob(job, ol, ["draw", "play", "ecology"], ALABELS);
+      renderJob(job, ol, ["draw", "play", "replay", "ecology"], ALABELS);
       if (j.done) { if (j.error) throw new Error(j.error); break; }
       await sleep(1000);
     }
-    await loadPop(); leagueCache = null; loadLeague();
+    job.replay = await api("/api/eco/replay?id=" + encodeURIComponent(wr.path)).catch(() => null);
+    renderJob(job, ol, null, ALABELS);
+    await loadPop(); leagueCache = null; loadLeague(); loadReplays();
     go(wr.path);
   } catch (e) {
     if (job.steps.some((s) => s.key === cur)) step(cur, { status: "failed", error: e.message });
@@ -900,14 +1059,14 @@ function renderLinks() {
 // ---------- boot ----------
 for (const [id, mode] of [["x-runs", "runs"], ["x-lin", "lin"]]) $(id).addEventListener("click", () => { XMODE = mode; $("x-runs").setAttribute("aria-pressed", String(mode === "runs")); $("x-lin").setAttribute("aria-pressed", String(mode === "lin")); renderPop(); });
 let rz = 0, lastW = innerWidth;
-addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { renderPop(); REDRAW.prog?.(); REDRAW.fc?.(); }, 150); });
+addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { renderPop(); REDRAW.prog?.(); REDRAW.replay?.(); REDRAW.fc?.(); }, 150); });
 (async () => {
   if (MOCK) { $("mockbar").hidden = false; for (const a of document.querySelectorAll('a[href="./"]')) a.href = HOME; }
   try { CFG = { ...CFG, ...(await api("/api/config")) }; } catch {}
   if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = true; }
   await loadPop();
   route(false);
-  loadLeague(); loadProof(); loadQuota();
+  loadLeague(); loadProof(); loadQuota(); loadReplays();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
     busy(true, "enter");

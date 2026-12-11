@@ -1,6 +1,7 @@
 // eco.mjs: the ecology endpoints of the Arena of Realms server (/api/eco/*).
 // Everything is read from the chain: the league gno.land/r/<admin>/ecoleague/v1
-// and the population gno.land/r/<admin>/ecology/v1, through vm/qeval. The free
+// the shared population gno.land/r/<admin>/ecology/v1 and every entry's own replay of
+// 1980, gno.land/r/<admin>/ecology/v2, through vm/qeval. The free
 // dry run (tools/ecodry) runs those realms' own code on this server, on their
 // state read from the chain. Shapes: docs/ecology-api.md.
 import crypto from "node:crypto";
@@ -8,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
+import { runHeadline, memberPay, why } from "../tools/replay.mjs";
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+){1,4})$/;
@@ -19,10 +21,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export function ecoApi(h) {
   const ECO = process.env.ECOLOGY || `gno.land/r/${ADMIN}/ecology/v1`;
   const LEAGUE = process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`;
+  const ECO2 = process.env.ECOLOGY2 || `gno.land/r/${ADMIN}/ecology/v2`;
   const ECODRY = process.env.ECODRY || "";
-  const ECO_NEED = +process.env.ECO_NEED || 5_000_000;        // what one guest entry may cost the treasury: matches, 1,000 generations, storage
+  const ECO_NEED = +process.env.ECO_NEED || 8_000_000;        // what one guest entry may cost the treasury: matches, 1,000 generations in each realm, storage
   const ECO_DAILY_ENTRIES = +process.env.ECO_DAILY_ENTRIES || 4, ECO_IP_ENTRIES = +process.env.ECO_IP_ENTRIES || 2;
-  const ECO_DAILY_BUDGET = +process.env.ECO_DAILY_BUDGET || 12_000_000; // ugnot the treasury may spend on the ecology per UTC day
+  const ECO_DAILY_BUDGET = +process.env.ECO_DAILY_BUDGET || 36_000_000; // ugnot the treasury may spend on the ecology per UTC day
   const PLAY_GAS = 2_900_000_000;
   const { abci, unq, bad, cached } = h;
   const q = async (pkg, expr) => {
@@ -30,7 +33,7 @@ export function ecoApi(h) {
     if (s === "null") return null;
     return JSON.parse(s);
   };
-  const qE = (e) => q(ECO, e), qL = (e) => q(LEAGUE, e);
+  const qE = (e) => q(ECO, e), qL = (e) => q(LEAGUE, e), qR = (e) => q(ECO2, e);
   const num = async (pkg, e) => +unq(await abci("vm/qeval", pkg + "." + e)).replace(/[^0-9-]/g, "") || 0;
   const notFound = (m) => Object.assign(new Error(m), { code: 404 });
   const notDeployed = (e) => /InvalidPkgPath|package not found|unknown realm|invalid package path/i.test(String(e.message || e))
@@ -128,13 +131,15 @@ export function ecoApi(h) {
     return "wait";
   }
   async function playEcology(job, treasury) {
-    let fails = 0;
+    let fails = 0, sent = 0;
     for (let i = 0; i < 20; i++) {
       const st = await qE("StateJSON()");
       const pending = st.leagueDone > st.programs.length;
       if (!st.started && st.leagueDone < 15) return st;
       if (st.left <= 0 && !pending) return st;
-      if (job) h.step(job, "ecology", { label: `The ecology runs ${st.runGens.toLocaleString("en")} generations (up to ${st.maxGensPerPlay} per transaction)` });
+      // the label counts the transactions this job actually sent, never a planned number
+      const gl = `The shared population runs ${st.runGens.toLocaleString("en")} generations after the entry`;
+      if (job && !sent) h.step(job, "ecology", { label: gl });
       let tx;
       try { tx = await h.locked(treasury.name, () => h.call(treasury, "Play", ["100000"], { pkg: ECO, max: PLAY_GAS, deposit: 6_000_000 })); }
       catch (e) {
@@ -144,11 +149,47 @@ export function ecoApi(h) {
         continue;
       }
       logTx(job, "ecology", "ecology.Play", tx);
+      sent++;
+      if (job) h.step(job, "ecology", { label: `${gl}, in ${sent} transaction${sent > 1 ? "s" : ""}` });
       const after = await qE("StateJSON()");
       if (after.left <= 0 && after.leagueDone <= after.programs.length) return after;
       if (after.gen === st.gen && after.programs.length === st.programs.length) return after; // nothing more to do (e.g. benched before joining)
     }
     return qE("StateJSON()");
+  }
+  // the entry's own replay (ecology/v2): one Play runs one entry's 1,000 generations
+  async function playReplay(job, treasury) {
+    let fails = 0;
+    for (let i = 0; i < 40; i++) {
+      const st = await qR("StateJSON()");
+      if (st.leagueDone < 15 || (st.left <= 0 && st.queued >= st.leagueDone)) return st;
+      const txs = Math.ceil(st.gens / st.gensPerPlay);
+      if (job) h.step(job, "replay", { label: `Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, ${st.gens.toLocaleString("en")} generations in ${txs} transaction${txs > 1 ? "s" : ""}` });
+      let tx;
+      try { tx = await h.locked(treasury.name, () => h.call(treasury, "Play", [String(st.gensPerPlay)], { pkg: ECO2, max: PLAY_GAS, deposit: 3_000_000 })); }
+      catch (e) {
+        if (++fails > 2 || /panic|insufficient/i.test(String(e.message))) throw e;
+        await new Promise((r) => setTimeout(r, 6000));
+        continue;
+      }
+      logTx(job, "replay", "replay.Play", tx);
+      const after = await qR("StateJSON()");
+      if (after.left === st.left && after.runs === st.runs && after.finished === st.finished) return after; // nothing ran
+    }
+    return qR("StateJSON()");
+  }
+  // one entry's replay from the chain, with its headline (the realm's own sentence) and why
+  async function replayOf(id) {
+    let r;
+    try { r = await qR("ReplayJSON(" + JSON.stringify(id) + ")"); }
+    catch (e) { if (/no run for/.test(String(e.message))) throw notFound("no replay for " + id + " yet: it runs once the program has played all its league matches (see /api/eco/where?path=" + id + ")"); throw e; }
+    r.headline = runHeadline(r);
+    r.page = h.gnoweb + "/r/" + ECO2.replace(/^gno\.land\/r\//, "") + ":entry/" + id;
+    if (r.done) {
+      const cells = await cached("eco-cells", 30_000, () => qL("CellsJSON()")).catch(() => null);
+      if (cells && cells.members[r.league] && cells.members[r.league].id === id) { r.why = why(memberPay(cells, r.league), r); r.why.from = "the league's stored matches (CellsJSON)"; }
+    }
+    return r;
   }
   function playAll(job) {
     if (playState.busy) return playState.busy.then(() => (job ? playAll(job) : null));
@@ -158,6 +199,8 @@ export function ecoApi(h) {
       if (left < 1_500_000) throw Object.assign(new Error("today's testnet GNOT for playing the ecology is used up; anyone can call the league's and the ecology's Play with gnokey (see the README)"), { code: 429 });
       await playLeague(job, treasury);
       if (job) { const s = job.steps.find((x) => x.key === "play"); if (s && s.status === "running") h.step(job, "play", { status: "ok" }); }
+      const rs = await playReplay(job, treasury).catch((e) => { if (notDeployed(e) !== e) return null; throw e; });
+      if (job) { const s = job.steps.find((x) => x.key === "replay"); if (s && s.status === "running") h.step(job, "replay", { status: "ok", runs: rs && rs.runs }); }
       const st = await playEcology(job, treasury);
       if (job) { const s = job.steps.find((x) => x.key === "ecology"); if (s && s.status === "running") h.step(job, "ecology", { status: "ok", gen: st.gen }); }
       playState.error = null;
@@ -168,9 +211,10 @@ export function ecoApi(h) {
   async function tick() {
     if (!h.hasTreasury() || process.env.ECO_TICK === "off" || playState.busy) return;
     try {
-      const [left, st] = await Promise.all([num(LEAGUE, "Left()"), qE("StateJSON()")]);
+      const [left, st, rs] = await Promise.all([num(LEAGUE, "Left()"), qE("StateJSON()"), qR("StateJSON()").catch(() => null)]);
       const stuck = await qL("StuckJSON()");
-      if (left > 0 || st.left > 0 || st.leagueDone > st.programs.length || stuck) await playAll(null);
+      const replays = rs && rs.leagueDone >= 15 && (rs.left > 0 || rs.queued < rs.leagueDone);
+      if (left > 0 || st.left > 0 || st.leagueDone > st.programs.length || stuck || replays) await playAll(null);
     } catch {}
   }
   if (h.hasTreasury() && process.env.ECO_TICK !== "off") { setTimeout(tick, 25_000); setInterval(tick, 3 * 60_000); }
@@ -287,7 +331,9 @@ export function ecoApi(h) {
     return { name, body };
   }
   const slugFor = (name) => h.slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
-  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, cached: r.cached || undefined, forecast: r.forecast, gas: r.gas, chain: r.chain });
+  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, cached: r.cached || undefined, replay: r.replay, forecast: r.forecast, gas: r.gas, chain: r.chain });
+  // the forecast as the job log keeps it: the headline and the ranges, not the curves
+  const brief = (x) => (x ? { headline: x.headline, seeds: x.seeds, rank: x.rank, share: x.share, extinct: x.extinct, note: x.note } : undefined);
 
   // ---- the guest entry
   async function enterJob(job, key, w, ip) {
@@ -295,8 +341,8 @@ export function ecoApi(h) {
       h.step(job, "check", { label: "Type-check, then the league's and the ecology's own code on their state from the chain (off chain): the forecast" });
       const r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body });
       if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
-      h.step(job, "check", { status: "ok", forecast: r.forecast });
-      job.forecast = r.forecast;
+      h.step(job, "check", { status: "ok", replay: brief(r.replay), forecast: r.forecast || undefined });
+      job.forecast = r.forecast; job.replayForecast = brief(r.replay);
       const treasury = await h.getTreasury();
       const { bal, left } = await budgetLeft();
       if (bal < ECO_NEED + h.reserve || left < ECO_NEED) {
@@ -322,9 +368,10 @@ export function ecoApi(h) {
       const tx2 = await h.locked(treasury.name, () => h.call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
       h.step(job, "enter", { status: "ok", tx: tx2 });
       await playAll(job);
+      job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
       job.result = p ? { ...p, page: page(w.path) } : null;
-      if (!p) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
+      if (!p && !job.replay) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
       job.timing = { seconds: Math.round((Date.now() - job.t0) / 1000), steps: job.steps.map((s) => ({ key: s.key, seconds: s.t1 ? Math.round((s.t1 - s.t0) / 1000) : null })) };
       h.bust();
       job.done = true;
@@ -354,6 +401,17 @@ export function ecoApi(h) {
         return { ...(await qE("ProgJSON(" + JSON.stringify(id) + ")")), page: page(id) };
       }));
     },
+    // every entry's replay of 1980 (ecology/v2): the leaderboard, and one entry's run
+    "GET /api/eco/replays": async () => cached("eco-replays", 5000, () => read(async () => {
+      const [b, st] = await Promise.all([qR("BoardJSON()"), qR("StateJSON()")]);
+      for (const e of b.entries) e.headline = runHeadline(e);
+      return { ...b, state: st, ecology2: ECO2, page: h.gnoweb + "/r/" + ECO2.replace(/^gno\.land\/r\//, "") };
+    })),
+    "GET /api/eco/replay": async (req, res, url) => {
+      const id = url.searchParams.get("id") || "";
+      if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
+      return cached("eco-replay" + id, 10_000, () => read(() => replayOf(id)));
+    },
     "GET /api/eco/matrix": async () => cached("eco-matrix", 30_000, () => read(() => qE("MatrixJSON()"))),
     "GET /api/eco/founding": async () => cached("eco-founding", 60_000, () => read(async () => ({ ...(await qE("FoundingJSON()")), parity }))),
     "GET /api/eco/league": async () => cached("eco-league", 4000, () => read(() => qL("LeagueJSON()"))),
@@ -382,7 +440,7 @@ export function ecoApi(h) {
       const r = await ecodry({ name, slug, author: b.author, body });
       if (!r.ok) return short(r);
       return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })).sort((a, c) => (a.name < c.name ? -1 : 1)),
-        forecast: r.forecast, league: LEAGUE, ecology: ECO, chain: h.chain, rpc: h.rpc };
+        replay: r.replay, forecast: r.forecast, league: LEAGUE, ecology: ECO, ecology2: ECO2, chain: h.chain, rpc: h.rpc };
     },
     // what is left today (UTC) of the no-wallet ecology entries, for everyone and for this visitor
     "GET /api/eco/quota": async (req) => {

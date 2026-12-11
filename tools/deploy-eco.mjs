@@ -1,5 +1,5 @@
 // deploy-eco.mjs: deploys the ecology (p/replicator, r/ecoleague/v1,
-// r/ecology/v1, r/rps/v1), plays the league's founding queue (the 15 programs
+// r/ecology/v1, r/rps/v1; --only replay: r/ecology/v2), plays the league's founding queue (the 15 programs
 // of 1980) and the ecology's founding run (1,000 generations), then enters the
 // demo programs below (labelled ours: they are deployed under this key, which
 // is in the league's builders list) and records how long each took from deploy
@@ -45,6 +45,8 @@ const PKGS = [
   ["rps", `gno.land/r/${ADMIN}/rps/v1`],
 ];
 const LEAGUE = PKGS[1][1], ECO = PKGS[2][1];
+// ecology/v2: each entry's own replay of 1980 from generation 0 (deployed with --only replay)
+const ECO2 = `gno.land/r/${ADMIN}/ecology/v2`;
 const CAP = 3_000_000_000;
 // Demo entries, deployed under the paying key's address.
 const DEMOS = [
@@ -196,5 +198,16 @@ if (!ONLY || ONLY.has("demo")) {
     const p = JSON.parse(qeval(`${ECO}.ProgJSON("${w.path}")`)).program;
     log({ step: `eco:demo:${d.slug}:result`, ok: true, path: w.path, seconds: Math.round((Date.now() - t0) / 1000), share: p.share, peak: p.peak, peakGen: p.peakGen, extinctGen: p.extinctGen, taker: p.taker });
   }
+}
+if (ONLY && ONLY.has("replay")) {
+  await deployPkg("eco:addpkg:ecology2", ECO2, path.join(ROOT, "gno", ECO2.replace(/^gno\.land\//, "")));
+  // one Play runs one entry's 1,000 generations (about 1.25B gas); anyone may call it
+  for (let guard = 0; guard < 100; guard++) {
+    const st = JSON.parse(qeval(ECO2 + ".StateJSON()"));
+    if (st.left <= 0 && st.queued >= st.leagueDone) break; // queued: league members looked at
+    if (st.left <= 0 && st.leagueDone < 15) break;
+    await tx(nextStep("eco:replay:play:"), "call", call(ECO2, "Play", 1000), { deposit: 6_000_000, margin: 1.15 });
+  }
+  log({ step: "eco:replay:state", ok: true, ...JSON.parse(qeval(ECO2 + ".StateJSON()")) });
 }
 console.error("done; spent since the baseline " + (realSpent() / 1e6).toFixed(3) + " GNOT");
