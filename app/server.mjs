@@ -36,8 +36,12 @@ const PW = crypto.randomBytes(18).toString("hex"); // keybase password, this boo
 // the RPC sometimes drops a connection ("fetch failed"): retry network errors, never chain answers
 async function rpcFetch(url, opts) {
   for (let i = 0; ; i++) {
-    try { return await fetch(url, { ...opts, signal: AbortSignal.timeout(30_000) }); }
-    catch (e) { if (i >= 3) throw e; await new Promise((r) => setTimeout(r, 1500 * (i + 1))); }
+    let r;
+    try { r = await fetch(url, { ...opts, signal: AbortSignal.timeout(30_000) }); }
+    catch (e) { if (i >= 3) throw Object.assign(new Error("the Onyx RPC is not answering (" + e.message + "); try again in a few minutes"), { code: 503 }); await new Promise((r) => setTimeout(r, 1500 * (i + 1))); continue; }
+    if (r.status < 500) return r;
+    if (i >= 3) throw Object.assign(new Error("the Onyx RPC answers HTTP " + r.status + "; try again in a few minutes"), { code: 503 });
+    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
   }
 }
 async function abci(p, data = "") {

@@ -270,6 +270,7 @@ export function ecoApi(h) {
     } catch (e) {
       const code = typeof e.code === "number" ? e.code : 0;
       const msg = code ? e.message : h.chainError(e);
+      if (!code) console.error("eco job " + job.id + ": " + String(e && e.stack || e).slice(0, 1500));
       const s = job.steps.find((x) => x.status === "running");
       if (s) h.step(job, s.key, { status: "failed", error: msg });
       job.error = msg; job.done = true;
