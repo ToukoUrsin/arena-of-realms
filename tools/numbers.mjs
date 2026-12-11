@@ -266,6 +266,8 @@ n.noisy = await (async () => {
     replays: b.entries.map((e) => { const cid = re.get(e.id) || e.id, c = clean.get(cid);
       return { name: e.name, noisyId: e.id, cleanId: c ? cid : null, clean: c ? { rank: c.rank, share: r4(c.share), extinctGen: c.extinctGen, tftShare: r4(c.tft.share) } : null,
         noisy: { rank: e.rank, share: r4(e.share), extinctGen: e.extinctGen, tftShare: r4(e.tft.share), tftExtinctGen: e.tft.extinctGen } }; }),
+    // the population at generation 16,000, Nice Tester's entry and the Play txs of the runs 13,000 to 16,000 (written by hand from the chain and its tx indexer)
+    gen16000: fs.existsSync(path.join(ROOT, "ref/noisy/gen16000.json")) ? read("ref/noisy/gen16000.json") : null,
   };
 })();
 const out = JSON.stringify(n, null, 1) + "\n";

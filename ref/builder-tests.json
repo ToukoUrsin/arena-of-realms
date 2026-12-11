@@ -1,0 +1,20 @@
+{
+ "note": "Entries the builder made through the guest path (no wallet) to test it, by hand or by the test-judge agents the builder runs. The chain counts them as visitors' (their guest keys are not on the clean league's builders list), so the app labels them as builder test entries from this list. Every later entry made by our own agents is added here.",
+ "ids": [
+  "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
+  "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
+  "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
+  "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7",
+  "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c",
+  "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b",
+  "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
+  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd",
+  "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a",
+  "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c",
+  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+  "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b",
+  "gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df",
+  "gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71",
+  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b"
+ ]
+}

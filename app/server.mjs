@@ -13,6 +13,18 @@ import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 
 const PORT = +process.env.PORT || 8080;
+// Entries made by us are labelled in every /api/eco answer (ours: true): the ones under the admin address, and the
+// builder's test entries made from guest keys (ref/builder-tests.json), which the chain counts as visitors'.
+const BUILDER_TESTS = new Set((() => { try { return JSON.parse(fs.readFileSync(new URL("../ref/builder-tests.json", import.meta.url), "utf8")).ids; } catch { return []; } })());
+const OUR_NS = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/";
+function markOurs(x, d = 0) {
+  if (!x || typeof x !== "object" || d > 6) return x;
+  if (Array.isArray(x)) { for (const y of x) if (y && typeof y === "object") markOurs(y, d + 1); return x; }
+  const id = typeof x.id === "string" ? x.id : typeof x.path === "string" ? x.path : null;
+  if (id && (BUILDER_TESTS.has(id) || (id.startsWith(OUR_NS) && !x.legend))) x.ours = true;
+  for (const k in x) if (x[k] && typeof x[k] === "object") markOurs(x[k], d + 1);
+  return x;
+}
 // GNO_RPC first; GNO_RPC_FALLBACK (comma-separated, other public onyx-1 nodes) is used while GNO_RPC is down or
 // catching up (Onyx's own RPC went 502 or answered from a node thousands of blocks behind for hours on 2026-12-11)
 const RPCS = [...new Set([process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443", ...(process.env.GNO_RPC_FALLBACK || "").split(",").map((s) => s.trim()).filter(Boolean)])];
@@ -819,7 +831,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
     const h = handlers[req.method + " " + url.pathname];
-    if (h) return send(res, 200, await h(req, res, url));
+    if (h) { const out = await h(req, res, url); return send(res, 200, url.pathname.startsWith("/api/eco/") ? markOurs(out) : out); }
     if (url.pathname.startsWith("/api/")) return send(res, 404, { error: "not found" });
     let f = path.normalize(path.join(PUBLIC, url.pathname === "/" ? "index.html" : url.pathname));
     if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUBLIC, "index.html");

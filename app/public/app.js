@@ -35,6 +35,7 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b", // entered by a test-judge agent the builder ran
   "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780", // entered by a test-judge agent the builder ran
   "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd", // entered by a test-judge agent the builder ran
+  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b", // entered by the round-3 core judge agent the builder ran, 2026-12-11
   "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a", // entered by a test-judge agent the builder ran
   "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c", // entered by a test-judge agent the builder ran
   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756", // the live test of the noisy world, 2026-12-11
@@ -1080,7 +1081,7 @@ async function loadRooms() {
   const cell = (w) => !w ? "not played yet" : w.extinctGen >= 0 ? "died out at gen " + fmt(w.extinctGen) : ord(w.rank) + " of " + w.of + ", " + pct(w.share);
   let t = '<caption class="sr">' + esc(r.name) + ': entries ranked by their replays of 1980</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Clean world</th><th class="n">With 1% noise</th><th class="n">Mean share</th></tr></thead><tbody>';
   for (const x of r.rows) {
-    t += '<tr class="' + (x.path === mineId() ? "acc" : "") + '"><td class="n">' + x.place + '</td><td><a href="' + esc(link(x.path)) + '" data-p="' + esc(x.path) + '">' + esc(x.name) + "</a>" + (x.path === mineId() ? '<span class="tag acc">yours</span>' : "") +
+    t += '<tr class="' + (x.path === mineId() ? "acc" : "") + '"><td class="n">' + x.place + '</td><td><a href="' + esc(link(x.path)) + '" data-p="' + esc(x.path) + '">' + esc(x.name) + "</a>" + (x.ours || BUILDER_TESTS.has(x.path) ? '<span class="tag">demo entry by the builder</span>' : "") + (x.path === mineId() ? '<span class="tag acc">yours</span>' : "") +
       '</td><td class="n">' + cell(x.clean) + '</td><td class="n">' + cell(x.noisy) + (x.noisyReentry ? ' <small title="This entry came before the noisy world; its noisy replay is the builder\'s re-entry of the same code">(re-entry)</small>' : "") + '</td><td class="n">' + (x.mean == null ? "" : pct(x.mean)) + "</td></tr>";
   }
   $("room-table").innerHTML = t + "</tbody>";

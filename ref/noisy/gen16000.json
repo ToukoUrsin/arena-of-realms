@@ -1,0 +1,102 @@
+{
+ "gen": 16000,
+ "readAt": "2026-12-11T20:09:35.378Z",
+ "source": "noisy/ecology StateJSON() at generation 16,000 (shareExact / 2^40); the runs' Play txs from the Onyx tx indexer (each Play returns the generations left)",
+ "shares": [
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "name": "Nice Tester",
+   "share": 0.945639069,
+   "shareExact": 1039741152182
+  },
+  {
+   "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/generoustitfortatb724",
+   "name": "Generous Tit for Tat",
+   "share": 0.037773976,
+   "shareExact": 41532925977
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "name": "Odd Grudge",
+   "share": 0.016586806,
+   "shareExact": 18237386534
+  },
+  {
+   "id": "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b",
+   "name": "Builder load test A",
+   "share": 9.7e-8,
+   "shareExact": 106549
+  },
+  {
+   "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/forgivingcopycat0b3c",
+   "name": "Forgiving Copycat",
+   "share": 4.8e-8,
+   "shareExact": 52388
+  },
+  {
+   "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/twobetrayalstrike4780",
+   "name": "Two-Betrayal Strike",
+   "share": 4e-9,
+   "shareExact": 4146
+  }
+ ],
+ "niceTester": {
+  "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+  "name": "Nice Tester",
+  "enteredGen": 13000,
+  "enteredHeight": 1787557,
+  "cleanEnteredHeight": 1787493,
+  "builderTest": "released through the no-wallet path by the round-3 core judge agent the builder ran, 2026-12-11 17:57 UTC",
+  "rule": "cooperate; defect on every 50th move as a test; defect once (never twice in a row) when 2 or more of the opponent's last 5 moves were defections"
+ },
+ "runs": [
+  {
+   "fromGen": 13000,
+   "toGen": 14000,
+   "playTxs": 5,
+   "firstBlock": 1787557,
+   "lastBlock": 1787573,
+   "blocks": [
+    1787557,
+    1787564,
+    1787567,
+    1787570,
+    1787573
+   ],
+   "gasMax": 531927317
+  },
+  {
+   "fromGen": 14000,
+   "toGen": 15000,
+   "playTxs": 6,
+   "firstBlock": 1788496,
+   "lastBlock": 1788501,
+   "blocks": [
+    1788496,
+    1788497,
+    1788498,
+    1788499,
+    1788500,
+    1788501
+   ],
+   "gasMax": 518759380
+  },
+  {
+   "fromGen": 15000,
+   "toGen": 16000,
+   "playTxs": 7,
+   "firstBlock": 1788814,
+   "lastBlock": 1788827,
+   "blocks": [
+    1788814,
+    1788817,
+    1788819,
+    1788821,
+    1788823,
+    1788825,
+    1788827
+   ],
+   "gasMax": 510226296
+  }
+ ]
+}
