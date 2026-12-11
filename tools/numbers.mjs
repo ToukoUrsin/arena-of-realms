@@ -177,6 +177,12 @@ n.ecology = await (async () => {
       forecastMedianShare: 0.118, forecastMedianTftShare: 0.133,
       // axis labels of the charts on screen; labels, not claims
       chartTicks: { sharePct: [0, 5, 10, 15], gens: [0, 10, 100, 1000] },
+      // the same entry's page, captured for film v12: its noisy re-entry headline (peak and Tit for Tat's rank) and chart ticks
+      noisyPage: {
+        capturedUTC: "2026-12-11 13:56", source: "https://hk-gnome-tavern-eco.fly.dev/?p=<Forgiving Copycat> (film-eco/src/screen/steps-pg12.json, headless Chrome)",
+        noisyShare: 0.7321, noisyPeakShare: 0.7412, noisyPeakGen: 217, noisyTftRank: 3, noisyTftShare: 0.0853, noiseShownPct: 1,
+        chartTicks: { sharePct: [0, 20, 40, 60, 80, 100] },
+      },
     },
   };
 })();

@@ -392,6 +392,26 @@
      100,
      1000
     ]
+   },
+   "noisyPage": {
+    "capturedUTC": "2026-12-11 13:56",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/?p=<Forgiving Copycat> (film-eco/src/screen/steps-pg12.json, headless Chrome)",
+    "noisyShare": 0.7321,
+    "noisyPeakShare": 0.7412,
+    "noisyPeakGen": 217,
+    "noisyTftRank": 3,
+    "noisyTftShare": 0.0853,
+    "noiseShownPct": 1,
+    "chartTicks": {
+     "sharePct": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100
+     ]
+    }
    }
   }
  },
