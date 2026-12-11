@@ -1,0 +1,211 @@
+{
+ "axelrod": "4.14.0",
+ "source": "gno test gno/tests/eco4_ecology (gno 1.8.1 test VM, test seeds, not chain)",
+ "gens": 1000,
+ "programs": 15,
+ "start": "equal shares",
+ "extinctBelow": 1e-06,
+ "maxAbsDiff": 4.100241257631865e-10,
+ "maxAbsDiffUnits": 451,
+ "unit": "share units of 2**-40",
+ "winner": "1980/shubik",
+ "survivors": [
+  "1980/shubik",
+  "1980/steinrapoport",
+  "1980/tft",
+  "1980/grofman",
+  "1980/tidemanchieruzzi",
+  "1980/nydegger",
+  "1980/grudger",
+  "1980/davis"
+ ],
+ "dead": [
+  {
+   "id": "1980/anonymous",
+   "extinctGen": 20,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/joss",
+   "extinctGen": 22,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/random",
+   "extinctGen": 22,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/feld",
+   "extinctGen": 26,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/tullock",
+   "extinctGen": 26,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/downing",
+   "extinctGen": 37,
+   "peakGen": 0
+  },
+  {
+   "id": "1980/graaskamp",
+   "extinctGen": 57,
+   "peakGen": 1
+  }
+ ],
+ "perProgram": [
+  {
+   "id": "1980/tft",
+   "python": 0.13678745482790705,
+   "chain": 0.1367874547468091,
+   "absDiff": 8.109796167943273e-11,
+   "peak": 0.13678745482790705,
+   "peakGen": 164,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "python": 0.12230023721073897,
+   "chain": 0.1223002371361872,
+   "absDiff": 7.455176753712323e-11,
+   "peak": 0.12230023721073897,
+   "peakGen": 164,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/nydegger",
+   "python": 0.11451900994085949,
+   "chain": 0.11451900987322006,
+   "absDiff": 6.763943571908015e-11,
+   "peak": 0.11451900994085949,
+   "peakGen": 164,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/grofman",
+   "python": 0.12671426085231885,
+   "chain": 0.12671426077304204,
+   "absDiff": 7.927680734098885e-11,
+   "peak": 0.12671426085231885,
+   "peakGen": 165,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/shubik",
+   "python": 0.14871216004228127,
+   "chain": 0.1487121604523054,
+   "absDiff": 4.100241257631865e-10,
+   "peak": 0.14871216004228127,
+   "peakGen": 165,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/steinrapoport",
+   "python": 0.14727652066783034,
+   "chain": 0.14727652069268515,
+   "absDiff": 2.485481265246392e-11,
+   "peak": 0.14727652066783034,
+   "peakGen": 160,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/grudger",
+   "python": 0.1042798254067856,
+   "chain": 0.10427982534474722,
+   "absDiff": 6.203837443763405e-11,
+   "peak": 0.1042798254067856,
+   "peakGen": 154,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/davis",
+   "python": 0.09941053105127844,
+   "chain": 0.09941053098100383,
+   "absDiff": 7.02746055791792e-11,
+   "peak": 0.09942574135019319,
+   "peakGen": 20,
+   "extinctGen": null,
+   "shape": "grows"
+  },
+  {
+   "id": "1980/graaskamp",
+   "python": 2.4910800649634908e-95,
+   "chain": 0.0,
+   "absDiff": 2.4910800649634908e-95,
+   "peak": 0.06694904648511726,
+   "peakGen": 1,
+   "extinctGen": 57,
+   "shape": "rises then dies"
+  },
+  {
+   "id": "1980/downing",
+   "python": 2.3234948891531626e-153,
+   "chain": 0.0,
+   "absDiff": 2.3234948891531626e-153,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 37,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/feld",
+   "python": 1.6835617070821e-216,
+   "chain": 0.0,
+   "absDiff": 1.6835617070821e-216,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 26,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/joss",
+   "python": 3.5317926644242385e-258,
+   "chain": 0.0,
+   "absDiff": 3.5317926644242385e-258,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 22,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/tullock",
+   "python": 3.747182141337825e-203,
+   "chain": 0.0,
+   "absDiff": 3.747182141337825e-203,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 26,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/anonymous",
+   "python": 2.4207304744122355e-269,
+   "chain": 0.0,
+   "absDiff": 2.4207304744122355e-269,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 20,
+   "shape": "dies"
+  },
+  {
+   "id": "1980/random",
+   "python": 8.540960410121827e-254,
+   "chain": 0.0,
+   "absDiff": 8.540960410121827e-254,
+   "peak": 0.06666666666666667,
+   "peakGen": 0,
+   "extinctGen": 22,
+   "shape": "dies"
+  }
+ ]
+}

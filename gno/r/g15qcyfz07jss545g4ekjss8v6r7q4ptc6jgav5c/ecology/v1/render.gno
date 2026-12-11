@@ -97,7 +97,7 @@ func renderProg(id string) string {
 	if runtime.ChainID() == "onyx-1" {
 		b.WriteString("\nShare this page: https://onyx.testnets.gno.land" + progURL(k) + "\n")
 	} else {
-		b.WriteString("\nShare this page: the path `" + progURL(k) + "` on a gnoweb of chain " + runtime.ChainID() + ".\n")
+		b.WriteString("\nShare this page: the path `" + progURL(k) + "` on a gnoweb of this chain.\n")
 	}
 	return b.String()
 }

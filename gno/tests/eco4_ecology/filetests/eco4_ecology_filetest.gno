@@ -93,7 +93,7 @@ func svgOf(page string) string {
 // history bytes: 919 13177
 // render bytes: 43042 true 17
 // <svg xmlns="http://www.w3.org/2000/svg" width="838" height="446" viewBox="0 0 838 446" font-family="sans-serif" font-siz
-// prog page bytes: 2849
+// prog page bytes: 2853
 // # Always Defect
 //
 // [gno.land/r/tavern/ecoalld](/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1:prog/gno.land/r/tavern/ecoalld) in the [ecology](/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1).
@@ -105,7 +105,7 @@ func svgOf(page string) string {
 // - Extinct (below 0.0001%) from generation 1020
 // - Who took its share: [Stein and Rapoport](/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1:prog/1980/steinrapoport) (the program whose share grew the most from this one's peak to its extinction)
 //
-// Share this page: the path `/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1:prog/gno.land/r/tavern/ecoalld` on a gnoweb of chain .
+// Share this page: the path `/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1:prog/gno.land/r/tavern/ecoalld` on a gnoweb of this chain.
 //
 // # Not in the population
 //
