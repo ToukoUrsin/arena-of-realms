@@ -188,16 +188,36 @@ export function ecoApi(h) {
     fs.writeFileSync(path.join(d, ".ok"), "");
     return d;
   }
-  // The Onyx RPC sometimes stops answering for minutes. Once this server has read the population,
-  // a dry run does not wait more than 8 s for a fresh copy: it uses the last one it read and says so
-  // (chain.staleSince), and the fresh read goes on and replaces it when it arrives.
-  let lastState = null;
+  // The Onyx RPC sometimes stops answering for minutes. A dry run does not wait more than 8 s for
+  // a fresh copy of the population: it uses the last one read from the chain and says so
+  // (chain.staleSince, chain.staleHeight), and the fresh read goes on and replaces it when it arrives.
+  // Before the first read after a boot, the copy baked into the image at deploy time
+  // (ref/eco-state, written by tools/eco-state.mjs) is the one to fall back on.
+  let lastState = (() => {
+    try {
+      const base = new URL("../ref/eco-state/", import.meta.url);
+      const b = JSON.parse(fs.readFileSync(new URL("state.json", base), "utf8"));
+      const realms = b.realms.map((r) => ({ path: r.path, dir: path.join(base.pathname, "src", r.path.replace(/^gno\.land\//, "")) }));
+      return { s: { cells: b.cells, state: b.state, realms, readHeight: b.height }, at: Date.parse(b.at) };
+    } catch { return null; }
+  })();
   function freshState() {
     return cached("eco-chainstate", 15_000, async () => {
-      const [cells, state] = await Promise.all([qL("CellsJSON()"), qE("StateJSON()")]);
+      // The RPC's nodes are not always at the same height, so the league and the ecology can come
+      // from different nodes: the two are read again until every entered program is the league
+      // member the ecology says it is, at most three times, else this read fails (and the last
+      // consistent copy is used).
+      let cells, state, hgt;
+      for (let i = 1; ; i++) {
+        [cells, state, hgt] = await Promise.all([qL("CellsJSON()"), qE("StateJSON()"), h.height().catch(() => null)]);
+        if (state.programs.every((p) => p.legend || (cells.members[p.league] && cells.members[p.league].id === p.id))) break;
+        if (i >= 3) throw new Error("the RPC's nodes disagree about the population");
+      }
+      // the height a node reported in the same moment; dropped when that node was behind the ecology
+      if (hgt != null && state.programs.some((p) => p.enteredHeight > hgt)) hgt = null;
       const realms = [];
       for (const m of cells.members) if (!m.id.startsWith("1980/")) realms.push({ path: m.id, dir: await realmDir(m.id) });
-      return { cells, state, realms };
+      return { cells, state, realms, readHeight: hgt };
     }).then((s) => { lastState = { s, at: Date.now() }; return s; });
   }
   async function chainState() {
@@ -217,29 +237,40 @@ export function ecoApi(h) {
   // population gives the same forecast, so a repeat (a second visitor trying Tit for Tat, the writer
   // re-checking) costs no processor time. Only answers that depend on nothing else are kept.
   const dryDone = new Map(), dryRunning = new Map();
+  // The type check runs first (ecodry --lint-only), before anything is read from the chain, so a
+  // syntax error comes back at once even when the Onyx RPC is slow.
+  const lintDone = new Map();
+  const hashOf = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex");
   async function ecodry(a) {
     if (!ECODRY) throw Object.assign(new Error("this server has no ecology dry run"), { code: 503 });
+    const lk = hashOf([a.name, a.slug, a.author, a.body]);
+    let lr = lintDone.get(lk);
+    if (!lr) {
+      lr = await ecodry1(a, null, ["--lint-only"]);
+      if (lr && (lr.ok || lr.stage === "compile" || lr.stage === "input")) { lintDone.set(lk, lr); if (lintDone.size > 400) lintDone.delete(lintDone.keys().next().value); }
+    }
+    if (!lr || !lr.ok) return lr;
     const st = await read(chainState);
-    const key = crypto.createHash("sha256").update(JSON.stringify([a.name, a.slug, a.author, a.body, st.cells, st.state])).digest("hex");
-    const note = (r) => (st.staleSince && r && r.chain ? { ...r, chain: { ...r.chain, staleSince: st.staleSince } } : r);
+    const key = hashOf([a.name, a.slug, a.author, a.body, st.cells, st.state]);
+    const note = (r) => (st.staleSince && r && r.chain ? { ...r, chain: { ...r.chain, staleSince: st.staleSince, staleHeight: st.readHeight || null } } : r);
     if (dryDone.has(key)) { const r = dryDone.get(key); dryDone.delete(key); dryDone.set(key, r); return note({ ...r, cached: true }); }
     if (dryRunning.has(key)) return dryRunning.get(key).then(note);
-    const p = ecodry1(a, st).then((r) => {
+    const p = ecodry1(a, st, ["--no-lint"]).then((r) => {
       if (r && (r.ok || r.stage === "compile" || r.stage === "input" || (r.stage === "run" && !/MB of memory/.test(r.error || "")))) { dryDone.set(key, r); if (dryDone.size > 200) dryDone.delete(dryDone.keys().next().value); }
       return r;
     }).finally(() => dryRunning.delete(key));
     dryRunning.set(key, p);
     return p.then(note);
   }
-  async function ecodry1({ name, slug, author, body }, st) {
+  async function ecodry1({ name, slug, author, body }, st, extra) {
     if (line.length >= 4) throw Object.assign(new Error(`${line.length} dry runs are queued on this small server; try again in a minute`), { code: 429 });
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ecodry-"));
-    fs.writeFileSync(path.join(dir, "state.json"), JSON.stringify(st));
+    if (st) fs.writeFileSync(path.join(dir, "state.json"), JSON.stringify(st));
     fs.writeFileSync(path.join(dir, ".body"), body);
     if (active >= SLOTS) await new Promise((r) => line.push(r));
     active++;
     try {
-      const out = await new Promise((res) => execFile(ECODRY, ["--name", name, "--slug", slug, "--author", author, "--body-file", path.join(dir, ".body"), "--state", path.join(dir, "state.json"), "--json"],
+      const out = await new Promise((res) => execFile(ECODRY, ["--name", name, "--slug", slug, "--author", author, "--body-file", path.join(dir, ".body"), ...(st ? ["--state", path.join(dir, "state.json")] : []), "--json", ...extra],
         { timeout: (+process.env.ECODRY_DEADLINE_MS || 110_000) + 20_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
       try { return JSON.parse(out.so); } catch { return { ok: false, stage: "internal", error: (out.se || out.so || "dry run failed").trim().split("\n").slice(-4).join("\n") }; }
     } finally {

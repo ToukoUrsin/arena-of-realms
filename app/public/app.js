@@ -28,6 +28,7 @@ class ApiError extends Error { constructor(m, code) { super(m); this.code = code
 const BUILDER_TESTS = new Set([
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
+  "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
@@ -611,6 +612,16 @@ TEMPLATES.forEach(([n], k) => { const b = document.createElement("button"); b.ty
 { const saved = load("eco:code"); if (saved && saved.trim()) { code.value = saved; nameIn.value = load("eco:name") || ""; lines(); pressed(TEMPLATES.findIndex(([, b]) => b === saved)); } else useTemplate(1); }
 const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.className = "out " + cls; o.innerHTML = html; };
 
+// The idea field holds at most 500 characters (the server's limit too). The counter shows the
+// count and says so when a paste was cut, instead of cutting silently.
+{
+  const idea = $("idea"), max = idea.maxLength, cnt = $("ideacount");
+  let cut = false;
+  const show = () => { cnt.textContent = idea.value.length + " of " + max + " characters" + (cut ? ". What you pasted was cut at " + max + "." : idea.value.length >= max ? ", the limit" : ""); cnt.classList.toggle("full", cut || idea.value.length >= max); };
+  idea.addEventListener("paste", (e) => { const t = (e.clipboardData && e.clipboardData.getData("text")) || ""; cut = idea.value.length - (idea.selectionEnd - idea.selectionStart) + t.length > max; setTimeout(show); });
+  idea.addEventListener("input", () => { if (idea.value.length < max) cut = false; show(); });
+  show();
+}
 $("ask").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const b = $("write"), idea = $("idea").value.trim();

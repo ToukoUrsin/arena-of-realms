@@ -1,6 +1,7 @@
 ref
 !ref/sample30.json
 !ref/ecology_parity.json
+!ref/eco-state
 **/node_modules
 .git
 app/public/mock

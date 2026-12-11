@@ -530,7 +530,7 @@ async function writeJob(job, idea) {
     for (let attempt = 1; attempt <= 3; attempt++) {
       const wk = "write" + attempt, ck = "check" + attempt;
       step(job, wk, { label: attempt === 1 ? "An AI model writes the Go from your words" : "The model reads the error and rewrites its code" });
-      const w = await writeStrategy(job.idea, history);
+      const w = await writeStrategy(job.idea, history, { eco: job.eco });
       if (w.refuse) { step(job, wk, { status: "failed", error: "The model declined: " + w.refuse }); job.error = "The model declined: " + w.refuse; job.done = true; return; }
       let body = normalizeBody(w.body);
       step(job, wk, { status: "ok", model: w.model, how: w.how, lines: body.split("\n").length });
@@ -691,7 +691,7 @@ const handlers = {
     const b = await body(req);
     const idea = typeof b.idea === "string" ? b.idea.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";
     if (idea.length < 3 || !/\p{L}{2,}/u.test(idea)) throw bad("describe the strategy in a few words first");
-    if (idea.length > 500) throw bad(`the description is ${idea.length} characters; keep it under 500`);
+    if (idea.length > 500) throw bad(`the description is ${idea.length} characters; the limit is 500`);
     if (!writerReady()) throw Object.assign(new Error("this server has no AI writer configured; write the code by hand or pick a known strategy"), { code: 503 });
     if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
     if (writesDay !== today()) { writesDay = today(); writes = 0; writeIp.clear(); }

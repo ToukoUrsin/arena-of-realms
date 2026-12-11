@@ -42,7 +42,7 @@ const argv = process.argv.slice(2);
 const opt = {};
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === "--json" || a === "--keep") opt[a.slice(2)] = true;
+  if (["--json", "--keep", "--lint-only", "--no-lint"].includes(a)) opt[a.slice(2)] = true;
   else if (a.startsWith("--")) opt[a.slice(2)] = argv[++i];
 }
 const JSON_OUT = !!opt.json;
@@ -71,6 +71,172 @@ try {
   if (e instanceof WrapError || e instanceof TypeError) finish({ ok: false, stage: "input", field: e.field, error: e.message });
   throw e;
 }
+// ---- the temporary directory; the type check needs no chain state, so it runs first
+tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ecodry-"));
+const relOf = (p) => p.replace(/^gno\.land\//, "");
+
+// ---- running gno, sandboxed
+const GNOROOT = process.env.GNOROOT || "";
+if (!GNOROOT || !fs.existsSync(path.join(GNOROOT, "gnovm/stdlibs"))) finish({ ok: false, stage: "setup", error: "set GNOROOT to a gno v1.8 source tree (it needs gnovm/stdlibs and gnovm/tests/stdlibs)" });
+const SANDBOX = fs.existsSync("/usr/bin/bwrap") && process.env.DRYRUN_NO_SANDBOX !== "1";
+const MEM_LIMIT_MB = Number(process.env.DRYRUN_MEM_MB || 700);
+// Resident memory (MB) and processor time used so far (ms) of pid and all its descendants, from /proc.
+const TICK_MS = 10; // USER_HZ is 100 on Linux
+function treeStats(root) {
+  const kids = new Map(), rss = new Map(), cpu = new Map();
+  for (const d of fs.readdirSync("/proc")) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      const st = fs.readFileSync("/proc/" + d + "/stat", "utf8");
+      const f = st.slice(st.lastIndexOf(")") + 2).split(" ");
+      const pp = Number(f[1]);
+      if (!kids.has(pp)) kids.set(pp, []);
+      kids.get(pp).push(Number(d));
+      rss.set(Number(d), Number(f[21]) * 4096);
+      cpu.set(Number(d), (Number(f[11]) + Number(f[12])) * TICK_MS);
+    } catch {}
+  }
+  let sum = 0, ms = 0;
+  const todo = [root];
+  while (todo.length) { const x = todo.pop(); sum += rss.get(x) || 0; ms += cpu.get(x) || 0; for (const c of kids.get(x) || []) todo.push(c); }
+  return { mb: sum / 1048576, cpuMs: ms };
+}
+const MEM_MSG = "the strategy used more than " + MEM_LIMIT_MB + " MB of memory and was stopped: usually a function that calls itself without end.";
+function run(args, timeoutMs, cpuMs = Infinity, cwd = ws) {
+  return new Promise((resolve) => {
+    const env = { GOMAXPROCS: process.env.DRYRUN_GOMAXPROCS || "1", PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
+    if (GNOROOT) env.GNOROOT = GNOROOT;
+    // a soft heap limit makes Go collect sooner, so a dry run fits a small machine
+    if (process.env.DRYRUN_GOMEMLIMIT) env.GOMEMLIMIT = process.env.DRYRUN_GOMEMLIMIT;
+    let cmd = GNO, full = args;
+    if (SANDBOX) {
+      cmd = "/usr/bin/bwrap";
+      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", cwd, GNO, ...args];
+    }
+    const p = spawn(cmd, full, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+    CHILDREN.add(p);
+    p.on("close", () => CHILDREN.delete(p));
+    let out = "", timedOut = false;
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (out += d));
+    const timer = setTimeout(() => { timedOut = true; p.kill("SIGKILL"); }, Math.max(1000, timeoutMs));
+    // An endless recursion grows the VM's memory until the kernel kills something, maybe the server.
+    // Watch the whole process tree and stop it at MEM_LIMIT_MB first.
+    let memOut = false, cpuOut = false, used = 0, peak = 0;
+    const watch = setInterval(() => {
+      const s = treeStats(p.pid);
+      used = Math.max(used, s.cpuMs); peak = Math.max(peak, s.mb);
+      if (s.mb > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); }
+      else if (s.cpuMs > cpuMs) { cpuOut = true; timedOut = true; p.kill("SIGKILL"); }
+    }, 200);
+    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: used, peakMB: Math.round(peak) }); });
+  });
+}
+const left = () => DEADLINE_MS - (Date.now() - t0);
+const slugRe = w.slug + "\\.gno:(\\d+)(?::(\\d+))?";
+// file:line in the generated realm -> line of the user's function body
+function mapLines(s) {
+  return s.replace(new RegExp("[^\\s:]*" + slugRe, "g"), (m, l, c) => { const n = Number(l) - w.bodyLine + 1; return n >= 1 ? "line " + n + (c ? ":" + c : "") : "the generated wrapper"; });
+}
+function firstLine(s) { const m = new RegExp(slugRe).exec(s); if (!m) return null; const n = Number(m[1]) - w.bodyLine + 1; return n >= 1 ? n : null; }
+// compile errors -> messages about the user's own lines. Errors past the last line come
+// from the wrapper around the body: a missing final return, or a block Go could not parse.
+function compileError(out) {
+  const re = new RegExp(slugRe + ":?\\s*(.*)");
+  const items = [];
+  for (const l of out.split("\n")) {
+    const m = re.exec(l);
+    if (!m) continue;
+    items.push({ n: Number(m[1]) - w.bodyLine + 1, col: m[2], msg: m[3].replace(/\s*\(code=\w+\)\s*$/, "").trim() });
+  }
+  const pyHint = /^\s*(if|for|else|elif|while|def)\b[^{]*:\s*$/m.test(fs.readFileSync(path.join(sdir, w.slug + ".gno"), "utf8").split("\n").slice(w.bodyLine - 1, w.bodyLine - 1 + BODY_LINES).join("\n"))
+    ? "\nGo writes blocks with braces and no colon: if n > 0 { return D }" : "";
+  const inside = items.filter((x) => x.n >= 1 && x.n <= BODY_LINES);
+  if (inside.length) {
+    const seen = new Set();
+    const lines = inside.map((x) => "line " + x.n + (x.col ? ", column " + x.col : "") + ": " + x.msg).filter((s) => !seen.has(s) && seen.add(s));
+    return { line: inside[0].n, error: lines.slice(0, 4).join("\n") + pyHint };
+  }
+  if (items.some((x) => /missing return/.test(x.msg)))
+    return { line: BODY_LINES, error: "missing return at the end of the function (after line " + BODY_LINES + "): every path has to end with return C or return D" };
+  if (items.length) return { line: null, error: "the body is not valid Go: " + items[0].msg + " (reported after your last line, so a block was probably left open)" + pyHint };
+  return null;
+}
+function hint(msg) {
+  const ic = /illegal character U\+([0-9A-Fa-f]{4,6})/.exec(msg);
+  if (ic) {
+    const ch = String.fromCodePoint(parseInt(ic[1], 16));
+    const known = { "200B": "zero-width space", FEFF: "byte-order mark", "00A0": "non-breaking space", "200C": "zero-width non-joiner", "200D": "zero-width joiner", "2060": "word joiner" }[ic[1].toUpperCase()];
+    if (ch === "?") return msg + "\nGo has no ?: operator: write if cond { return C } and then return D.";
+    if (/[\p{C}\p{Z}]/u.test(ch)) return msg + "\nU+" + ic[1].toUpperCase() + " is an invisible character" + (known ? " (" + known + ")" : "") + ", often pasted from a web page or chat; delete it or retype the line.";
+  }
+  const u = /undefined: (\S+)/.exec(msg);
+  if (u && /[^\x00-\x7f]/.test(u[1])) {
+    const odd = [...u[1]].filter((ch) => ch.charCodeAt(0) > 127).map((ch) => {
+      const cp = ch.codePointAt(0), hex = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+      const script = cp >= 0x400 && cp <= 0x4ff ? "Cyrillic" : cp >= 0x370 && cp <= 0x3ff ? "Greek" : cp >= 0xff00 && cp <= 0xffef ? "full-width" : "non-Latin";
+      return `"${ch}" is ${hex}, a ${script} letter`;
+    });
+    return msg + "\n" + odd.join("; ") + ", not the Latin letter it looks like. Retype it on a Latin keyboard.";
+  }
+  if (/found 'import'|expected statement, found import|import/.test(msg) && /expected|found/.test(msg)) return msg + "\nthe body cannot import packages: pd and arena are already in scope, and r is your random generator (no time, no math/rand).";
+  if (/undefined: rand\b/.test(msg)) return msg + "\nthe body cannot import math/rand: use r, the player's own seeded generator, as r.Float64() or r.IntN(n).";
+  if (/expected boolean expression, found assignment/.test(msg)) return msg.replace(/\s*\(missing parentheses around composite literal\?\)/, "") + "\n= assigns a value; to compare two values in an if, use ==, as in if theirs[len(theirs)-1] == D {.";
+  if (/division by zero|divide by zero/i.test(msg)) return msg + "\non the first move len(mine) and len(theirs) are 0: check before dividing by them.";
+  const negs = /(?:invalid slice index|index out of (?:range|bounds)[: \[]*)\s*(-\d+)/.exec(msg);
+  if (negs) return msg + "\nindex " + negs[1] + " is before the start of the history: early in a match there are fewer moves than your window needs, so check len(theirs) >= k before reading theirs[len(theirs)-k] or slicing theirs[len(theirs)-k:].";
+  if (/index out of (bounds|range)/.test(msg)) {
+    const ix = /index out of (?:range|bounds)[: \[]*(-?\d+)\]?(?:,? with length |\s*\(len=)(\d+)/.exec(msg);
+    if (ix && +ix[2] === 0) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
+    if (ix && +ix[1] >= +ix[2]) return msg + "\nindex " + ix[1] + " is past the end of a history of " + ix[2] + (ix[2] === "1" ? " move" : " moves") + ": the last move is theirs[len(theirs)-1], not theirs[len(theirs)].";
+    if (ix && +ix[1] < 0) return msg + "\na negative index: check len(theirs) is large enough before reading theirs[len(theirs)-k].";
+    return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
+  }
+  if (/readonly tainted|cannot directly modify|cannot modify external/i.test(msg)) return "The Gno VM refused the write. mine and theirs belong to the league realm (ecoleague), and another realm's code may only read them. The VM's own message: " + msg;
+  if (/stack overflow|stack exceeds|call depth|signal: killed|out of memory/i.test(msg)) return "the strategy ran out of stack or memory: usually a function that calls itself without end.";
+  return msg;
+}
+
+// The type check runs in a small workspace of its own: the strategy realm, the real pd package
+// and a stub of the league with the same Enter signature. The strategy can only use pd and its
+// own code, so the errors are the same as with the whole league, and it costs a fraction of the
+// processor time (the full league imports legends, second and arena; on a shared Fly vCPU every
+// processor-second counts).
+const lws = path.join(tmp, "lint");
+fs.mkdirSync(lws, { recursive: true });
+fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(lws, "gnowork.toml"));
+copyPkg(path.join(GNODIR, "p", ADMIN, "pd"), path.join(lws, "p", ADMIN, "pd"));
+{
+  const stub = path.join(lws, "r", ADMIN, "ecoleague/v1");
+  fs.mkdirSync(stub, { recursive: true });
+  fs.copyFileSync(path.join(GNODIR, "r", ADMIN, "ecoleague/v1/gnomod.toml"), path.join(stub, "gnomod.toml"));
+  fs.writeFileSync(path.join(stub, "ecoleague.gno"), `// Package ecoleague here is tools/ecodry's type-check stub of the league.
+package ecoleague
+
+import "gno.land/p/${ADMIN}/pd"
+
+// Enter has the league's signature.
+func Enter(cur realm, s pd.Strategy) int { return 0 }
+`);
+}
+const lsdir = path.join(lws, relOf(w.path));
+fs.mkdirSync(lsdir, { recursive: true });
+for (const [f, t] of Object.entries(w.files)) fs.writeFileSync(path.join(lsdir, f), t);
+sdir = lsdir;
+const relS = "./" + path.relative(lws, lsdir);
+const LINT_MS = Number(process.env.ECODRY_LINT_MS || 25_000);
+// --no-lint: the caller (app/eco.mjs) ran --lint-only on the same name and body first
+const lint = opt["no-lint"] ? { code: 0, cpuMs: 0, peakMB: 0 } : await run(["lint", relS], Math.min(LINT_MS, left()), Infinity, lws);
+if (lint.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
+if (lint.code !== 0) {
+  const ce = lint.timedOut ? null : compileError(lint.out);
+  if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: hint(ce.error).slice(0, 2000) });
+  finish({ ok: false, stage: lint.timedOut ? "busy" : "compile", path: w.path, line: firstLine(lint.out),
+    error: lint.timedOut ? `the type check took over ${Math.round(LINT_MS / 1000)} s; the server is busy, try again in a minute` : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
+}
+// --lint-only: the type check alone, before any chain state is read
+if (opt["lint-only"]) finish({ ok: true, stage: "lint", path: w.path, cpuMs: lint.cpuMs });
+
 let st;
 try { st = JSON.parse(fs.readFileSync(opt.state, "utf8")); } catch (e) { finish({ ok: false, stage: "setup", error: "no chain state for the dry run (--state): " + e.message }); }
 const cellsJ = st.cells, ecoJ = st.state;
@@ -81,7 +247,6 @@ const entries = cellsJ.members.filter((m) => !m.id.startsWith("1980/"));
 for (const m of entries) if (!realmOf.has(m.id)) finish({ ok: false, stage: "setup", error: "no source for the entry " + m.id });
 
 // ---- the temporary workspace
-tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ecodry-"));
 ws = path.join(tmp, "ws");
 function copyPkg(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
@@ -89,7 +254,6 @@ function copyPkg(src, dst) {
 }
 fs.mkdirSync(ws, { recursive: true });
 fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(ws, "gnowork.toml"));
-const relOf = (p) => p.replace(/^gno\.land\//, "");
 for (const m of entries) copyPkg(realmOf.get(m.id), path.join(ws, relOf(m.id)));
 // The league imports the old open field (r/second, which imports r/arena) only for Forecast of an
 // old entry. The dry-run program has entered the league, so Forecast never reaches second; loading
@@ -230,162 +394,7 @@ ${enters.join("\n")}
 // 0
 `);
 
-// ---- running gno, sandboxed
-const GNOROOT = process.env.GNOROOT || "";
-if (!GNOROOT || !fs.existsSync(path.join(GNOROOT, "gnovm/stdlibs"))) finish({ ok: false, stage: "setup", error: "set GNOROOT to a gno v1.8 source tree (it needs gnovm/stdlibs and gnovm/tests/stdlibs)" });
-const SANDBOX = fs.existsSync("/usr/bin/bwrap") && process.env.DRYRUN_NO_SANDBOX !== "1";
-const MEM_LIMIT_MB = Number(process.env.DRYRUN_MEM_MB || 700);
-// Resident memory (MB) and processor time used so far (ms) of pid and all its descendants, from /proc.
-const TICK_MS = 10; // USER_HZ is 100 on Linux
-function treeStats(root) {
-  const kids = new Map(), rss = new Map(), cpu = new Map();
-  for (const d of fs.readdirSync("/proc")) {
-    if (!/^\d+$/.test(d)) continue;
-    try {
-      const st = fs.readFileSync("/proc/" + d + "/stat", "utf8");
-      const f = st.slice(st.lastIndexOf(")") + 2).split(" ");
-      const pp = Number(f[1]);
-      if (!kids.has(pp)) kids.set(pp, []);
-      kids.get(pp).push(Number(d));
-      rss.set(Number(d), Number(f[21]) * 4096);
-      cpu.set(Number(d), (Number(f[11]) + Number(f[12])) * TICK_MS);
-    } catch {}
-  }
-  let sum = 0, ms = 0;
-  const todo = [root];
-  while (todo.length) { const x = todo.pop(); sum += rss.get(x) || 0; ms += cpu.get(x) || 0; for (const c of kids.get(x) || []) todo.push(c); }
-  return { mb: sum / 1048576, cpuMs: ms };
-}
-const MEM_MSG = "the strategy used more than " + MEM_LIMIT_MB + " MB of memory and was stopped: usually a function that calls itself without end.";
-function run(args, timeoutMs, cpuMs = Infinity, cwd = ws) {
-  return new Promise((resolve) => {
-    const env = { GOMAXPROCS: process.env.DRYRUN_GOMAXPROCS || "1", PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
-    if (GNOROOT) env.GNOROOT = GNOROOT;
-    // a soft heap limit makes Go collect sooner, so a dry run fits a small machine
-    if (process.env.DRYRUN_GOMEMLIMIT) env.GOMEMLIMIT = process.env.DRYRUN_GOMEMLIMIT;
-    let cmd = GNO, full = args;
-    if (SANDBOX) {
-      cmd = "/usr/bin/bwrap";
-      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", cwd, GNO, ...args];
-    }
-    const p = spawn(cmd, full, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
-    CHILDREN.add(p);
-    p.on("close", () => CHILDREN.delete(p));
-    let out = "", timedOut = false;
-    p.stdout.on("data", (d) => (out += d));
-    p.stderr.on("data", (d) => (out += d));
-    const timer = setTimeout(() => { timedOut = true; p.kill("SIGKILL"); }, Math.max(1000, timeoutMs));
-    // An endless recursion grows the VM's memory until the kernel kills something, maybe the server.
-    // Watch the whole process tree and stop it at MEM_LIMIT_MB first.
-    let memOut = false, cpuOut = false, used = 0, peak = 0;
-    const watch = setInterval(() => {
-      const s = treeStats(p.pid);
-      used = Math.max(used, s.cpuMs); peak = Math.max(peak, s.mb);
-      if (s.mb > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); }
-      else if (s.cpuMs > cpuMs) { cpuOut = true; timedOut = true; p.kill("SIGKILL"); }
-    }, 200);
-    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: used, peakMB: Math.round(peak) }); });
-  });
-}
-const left = () => DEADLINE_MS - (Date.now() - t0);
-const slugRe = w.slug + "\\.gno:(\\d+)(?::(\\d+))?";
-// file:line in the generated realm -> line of the user's function body
-function mapLines(s) {
-  return s.replace(new RegExp("[^\\s:]*" + slugRe, "g"), (m, l, c) => { const n = Number(l) - w.bodyLine + 1; return n >= 1 ? "line " + n + (c ? ":" + c : "") : "the generated wrapper"; });
-}
-function firstLine(s) { const m = new RegExp(slugRe).exec(s); if (!m) return null; const n = Number(m[1]) - w.bodyLine + 1; return n >= 1 ? n : null; }
-// compile errors -> messages about the user's own lines. Errors past the last line come
-// from the wrapper around the body: a missing final return, or a block Go could not parse.
-function compileError(out) {
-  const re = new RegExp(slugRe + ":?\\s*(.*)");
-  const items = [];
-  for (const l of out.split("\n")) {
-    const m = re.exec(l);
-    if (!m) continue;
-    items.push({ n: Number(m[1]) - w.bodyLine + 1, col: m[2], msg: m[3].replace(/\s*\(code=\w+\)\s*$/, "").trim() });
-  }
-  const pyHint = /^\s*(if|for|else|elif|while|def)\b[^{]*:\s*$/m.test(fs.readFileSync(path.join(sdir, w.slug + ".gno"), "utf8").split("\n").slice(w.bodyLine - 1, w.bodyLine - 1 + BODY_LINES).join("\n"))
-    ? "\nGo writes blocks with braces and no colon: if n > 0 { return D }" : "";
-  const inside = items.filter((x) => x.n >= 1 && x.n <= BODY_LINES);
-  if (inside.length) {
-    const seen = new Set();
-    const lines = inside.map((x) => "line " + x.n + (x.col ? ", column " + x.col : "") + ": " + x.msg).filter((s) => !seen.has(s) && seen.add(s));
-    return { line: inside[0].n, error: lines.slice(0, 4).join("\n") + pyHint };
-  }
-  if (items.some((x) => /missing return/.test(x.msg)))
-    return { line: BODY_LINES, error: "missing return at the end of the function (after line " + BODY_LINES + "): every path has to end with return C or return D" };
-  if (items.length) return { line: null, error: "the body is not valid Go: " + items[0].msg + " (reported after your last line, so a block was probably left open)" + pyHint };
-  return null;
-}
-function hint(msg) {
-  const ic = /illegal character U\+([0-9A-Fa-f]{4,6})/.exec(msg);
-  if (ic) {
-    const ch = String.fromCodePoint(parseInt(ic[1], 16));
-    const known = { "200B": "zero-width space", FEFF: "byte-order mark", "00A0": "non-breaking space", "200C": "zero-width non-joiner", "200D": "zero-width joiner", "2060": "word joiner" }[ic[1].toUpperCase()];
-    if (ch === "?") return msg + "\nGo has no ?: operator: write if cond { return C } and then return D.";
-    if (/[\p{C}\p{Z}]/u.test(ch)) return msg + "\nU+" + ic[1].toUpperCase() + " is an invisible character" + (known ? " (" + known + ")" : "") + ", often pasted from a web page or chat; delete it or retype the line.";
-  }
-  const u = /undefined: (\S+)/.exec(msg);
-  if (u && /[^\x00-\x7f]/.test(u[1])) {
-    const odd = [...u[1]].filter((ch) => ch.charCodeAt(0) > 127).map((ch) => {
-      const cp = ch.codePointAt(0), hex = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
-      const script = cp >= 0x400 && cp <= 0x4ff ? "Cyrillic" : cp >= 0x370 && cp <= 0x3ff ? "Greek" : cp >= 0xff00 && cp <= 0xffef ? "full-width" : "non-Latin";
-      return `"${ch}" is ${hex}, a ${script} letter`;
-    });
-    return msg + "\n" + odd.join("; ") + ", not the Latin letter it looks like. Retype it on a Latin keyboard.";
-  }
-  if (/found 'import'|expected statement, found import|import/.test(msg) && /expected|found/.test(msg)) return msg + "\nthe body cannot import packages: pd and arena are already in scope, and r is your random generator (no time, no math/rand).";
-  if (/undefined: rand\b/.test(msg)) return msg + "\nthe body cannot import math/rand: use r, the player's own seeded generator, as r.Float64() or r.IntN(n).";
-  if (/expected boolean expression, found assignment/.test(msg)) return msg.replace(/\s*\(missing parentheses around composite literal\?\)/, "") + "\n= assigns a value; to compare two values in an if, use ==, as in if theirs[len(theirs)-1] == D {.";
-  if (/division by zero|divide by zero/i.test(msg)) return msg + "\non the first move len(mine) and len(theirs) are 0: check before dividing by them.";
-  const negs = /(?:invalid slice index|index out of (?:range|bounds)[: \[]*)\s*(-\d+)/.exec(msg);
-  if (negs) return msg + "\nindex " + negs[1] + " is before the start of the history: early in a match there are fewer moves than your window needs, so check len(theirs) >= k before reading theirs[len(theirs)-k] or slicing theirs[len(theirs)-k:].";
-  if (/index out of (bounds|range)/.test(msg)) {
-    const ix = /index out of (?:range|bounds)[: \[]*(-?\d+)\]?(?:,? with length |\s*\(len=)(\d+)/.exec(msg);
-    if (ix && +ix[2] === 0) return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
-    if (ix && +ix[1] >= +ix[2]) return msg + "\nindex " + ix[1] + " is past the end of a history of " + ix[2] + (ix[2] === "1" ? " move" : " moves") + ": the last move is theirs[len(theirs)-1], not theirs[len(theirs)].";
-    if (ix && +ix[1] < 0) return msg + "\na negative index: check len(theirs) is large enough before reading theirs[len(theirs)-k].";
-    return msg + "\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].";
-  }
-  if (/readonly tainted|cannot directly modify|cannot modify external/i.test(msg)) return "the Gno VM refused a write: anything the arena realm owns (mine, theirs, arena.Entrants() and their scores) is read-only to another realm's code.\n(" + msg + ")";
-  if (/stack overflow|stack exceeds|call depth|signal: killed|out of memory/i.test(msg)) return "the strategy ran out of stack or memory: usually a function that calls itself without end.";
-  return msg;
-}
 
-// The type check runs in a small workspace of its own: the strategy realm, the real pd package
-// and a stub of the league with the same Enter signature. The strategy can only use pd and its
-// own code, so the errors are the same as with the whole league, and it costs a fraction of the
-// processor time (the full league imports legends, second and arena; on a shared Fly vCPU every
-// processor-second counts).
-const lws = path.join(tmp, "lint");
-fs.mkdirSync(lws, { recursive: true });
-fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(lws, "gnowork.toml"));
-copyPkg(path.join(GNODIR, "p", ADMIN, "pd"), path.join(lws, "p", ADMIN, "pd"));
-{
-  const stub = path.join(lws, "r", ADMIN, "ecoleague/v1");
-  fs.mkdirSync(stub, { recursive: true });
-  fs.copyFileSync(path.join(GNODIR, "r", ADMIN, "ecoleague/v1/gnomod.toml"), path.join(stub, "gnomod.toml"));
-  fs.writeFileSync(path.join(stub, "ecoleague.gno"), `// Package ecoleague here is tools/ecodry's type-check stub of the league.
-package ecoleague
-
-import "gno.land/p/${ADMIN}/pd"
-
-// Enter has the league's signature.
-func Enter(cur realm, s pd.Strategy) int { return 0 }
-`);
-}
-const lsdir = path.join(lws, relOf(w.path));
-copyPkg(sdir, lsdir);
-const relS = "./" + path.relative(lws, lsdir);
-const LINT_MS = Number(process.env.ECODRY_LINT_MS || 25_000);
-const lint = await run(["lint", relS], Math.min(LINT_MS, left()), Infinity, lws);
-if (lint.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
-if (lint.code !== 0) {
-  const ce = lint.timedOut ? null : compileError(lint.out);
-  if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: hint(ce.error).slice(0, 2000) });
-  finish({ ok: false, stage: lint.timedOut ? "busy" : "compile", path: w.path, line: firstLine(lint.out),
-    error: lint.timedOut ? `the type check took over ${Math.round(LINT_MS / 1000)} s; the server is busy, try again in a minute` : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
-}
 const test = await run(["test", "-update-golden-tests", "./dry/fc"], left() - 500, CPU_LIMIT_MS);
 if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 const src = fs.readFileSync(path.join(d, "filetests", "fc_filetest.gno"), "utf8");

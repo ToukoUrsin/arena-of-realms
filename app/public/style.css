@@ -198,6 +198,8 @@ button:disabled { opacity: 0.55; cursor: progress; }
 #code.fresh { animation: fresh 1.4s cubic-bezier(.2,.7,.2,1); }
 @keyframes fresh { from { background: var(--you-wash); } to { background: transparent; } }
 .hint { font: 400 0.86rem/1.5 var(--serif); color: var(--ink-2); margin: 10px 0 0; max-width: 80ch; }
+.hint.count { margin-top: 6px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.hint.count.full { color: var(--defect); }
 .namerow { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .namerow label { margin: 0; }
 .namerow input { width: min(320px, 100%); }
