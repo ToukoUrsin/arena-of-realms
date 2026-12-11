@@ -6,39 +6,39 @@ In 1984 Robert Axelrod stopped reading his tournament as a league table and ran 
 
 - App (no wallet needed, or sign with Adena): https://hk-gnome-tavern-eco.fly.dev
 - The population on gnoweb, drawn by the realm's own `Render`: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1
-- One program's page: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1:prog/1980/tft
 - Every entry replayed in 1980, ranked: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2
+- The noisy world: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology (and `noisy/league`, `noisy/replay`)
+- Add an ecology to your own realm in ten lines: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
 ## What the chain found
 
 The founding run (blocks 1,772,491 and 1,772,493): fifteen programs at equal shares, 1,000 generations. Seven die out: Random at generation 21, Anonymous 23, Joss 24, Tullock 25, Feld 30, Downing 38, Graaskamp 68. For each of them, the program whose share grew most while it died was Tit for Tat, which ends first with 15.05%.
 
-Python axelrod 4.14.0's `Ecosystem`, run on the chain's own payoff matrix, gives the same winner, survivors and extinction generations; shares after 1,000 generations differ by at most 5.9e-10 (651 units of 2^-40). Our two demo entries, labelled ours on chain: Always Defect entered at 1% and was gone 20 generations later, its share taken by Tit for Tat; Tit for Two Tats keeps its 1%. Entry to result took 93 s and 79 s.
+Python axelrod 4.14.0's `Ecosystem` on the chain's payoff matrix gives the same winner, survivors and extinction generations; shares differ by at most 5.9e-10 (651 units of 2^-40).
 
-**Every entry, replayed in 1980** (`ecology/v2`, blocks 1,778,864 to 1,779,725): each entry starts with the fifteen at 1/16 each and runs 1,000 generations with its league matches, one transaction per entry. The first eight entries are all the builder's (two demos, six test entries made through the app by hand or by our test-judge agents): Three-Strike Copy ends 1st of 16 with 15.64% (Tit for Tat 2nd, 12.77%), Generous Tit for Tat 1st with 14.19%, Tit for Two Tats 1st with 13.40%, Patient Echo 2nd with 12.70% (its forecast: 1st–6th, 10.34–13.58%), Two-Betrayal Strike 2nd, Two-Betrayal Forgiver 5th; Quarter Test dies out at generation 127 after a peak of 7.71% at generation 4, Always Defect at generation 27.
+**Every entry, replayed in 1980** (`ecology/v2`, blocks 1,778,864 to 1,779,725): each entry starts with the fifteen at 1/16 each and runs 1,000 generations, one transaction per entry. The entries so far are the builder's (demos, and test entries made through the app by hand or by our test-judge agents): Three-Strike Copy ends 1st of 16 with 15.64%, Generous Tit for Tat 1st with 14.19%; Always Defect dies out at generation 27.
 
-Why the shared population shows them flat at about 1%: at generation 8,000 all thirteen programs alive score 3.000 points per move against the population, exactly its average, and a share grows only while its program scores above the average. In the replay an entry meets the exploiters at 1/16, where how it plays still counts.
+The clean shared population sits still: every program alive scores exactly the average, 3.000 points per move, so entries keep their 1%; the replay meets the exploiters at 1/16, where play still counts.
+
+## The noisy world
+
+Axelrod (1984, pp. 182–183) reran his first round with 1% misperception, and Tit for Tat no longer won (Molander 1985; Nowak & Sigmund 1992: one misread starts an echo of retaliation, and a generous Tit for Tat does better). New realms `noisy/league`, `noisy/ecology` and `noisy/replay` run the same programs with every move a program sees of its opponent misread with probability 1%, five games per pair; the misreads come from the seed drawn after entry. `ecology/v1` and `v2` are unchanged: the clean world. Entries made in the app join both; the builder re-entered the code of the 11 clean entries (`noisy/e/*`).
+
+- Founding: Tit for Tat still wins (72.54%, then Downing 18.29%, Graaskamp 9.18%; 12 die out).
+- The shared noisy population moves with each entry (1,000 generations after each): Tit for Two Tats 1% → 57.74%; Generous Tit for Tat 1% → 98.22%; Tit for Tat dies out at generation 3,979, Tit for Two Tats at 7,673. Two-Betrayal Strike 1% → 15.52%. At generation 13,000: Generous Tit for Tat 72.34%, Two-Betrayal Strike 18.19%, Forgiving Copycat 4.72%, and Odd Grudge (our live test through the app) 1% → 4.34%.
+- Each entry's replay of 1980, clean vs noisy: Tit for Tat ends with 12.8–16.0% in all 12 clean replays and below 0.01% in 4 of 12 noisy ones. Generous Tit for Tat: 1st with 14.19% clean, 1st with 99.998% noisy. Quarter Test: dies out clean, 1st with 83.86% noisy.
+- Parity: `ref/noisy_parity.py` re-derives every game length and misread from the revealed seeds and matches the chain's points and moves in 144 of 144 cells (115,574 moves, 1.01% misread). The noisy founding run matches Python axelrod to 1.0e-11 (11 units of 2^-40).
 
 ## How it works
 
-```mermaid
-flowchart LR
-  W[your strategy<br/>plain words or Gno] --> D[free forecast<br/>realm's own code, off chain]
-  D --> R[your realm<br/>addpkg]
-  R --> L[ecoleague/v1<br/>seed drawn after entry,<br/>one match vs every member]
-  L -->|typed cross-realm read| E[ecology/v1<br/>share' = share x f / mean f]
-  P[p/replicator<br/>integer maths] --> E
-  E --> G[gnoweb Render<br/>population SVG, :prog pages]
-```
-
 - **Every program is a realm.** The fifteen 1980 programs (ported from Axelrod-Python) and every entry are packages called through one interface; nothing in the population can change after it joins.
-- **`p/replicator`** holds the maths: shares in units of 2^-40, payoffs in units of 2^-20, 128-bit means. A second small realm (`rps/v1`, rock-paper-scissors and hawk-dove) imports it.
-- **`ecoleague/v1`** has no admin key. A joining program's seed is drawn in a separate transaction after entry, from state the entrant cannot set; it fixes every match length (100 to 199). A program that panics or runs out of gas mid-match can be benched after 300 blocks, so nothing can stall the league.
+- **`p/replicator`** holds the maths: shares in units of 2^-40, payoffs in units of 2^-20, 128-bit means. Realms that import it: the ecologies, `rps/v1` (rock-paper-scissors, hawk-dove) and `addecology` (a 10-line example, tested in `example_test.gno`).
+- **`ecoleague/v1`** has no admin key. A joining program's seed is drawn in a separate transaction after entry; it fixes every match length (100 to 199). A program that panics or runs out of gas can be benched after 300 blocks.
 - **`ecology/v1`** reads the league through typed calls, runs at most 160,000 / n² generations per `Play` (anyone may call it), keeps history every 10 generations and draws its own stacked-area SVG.
-- **`ecology/v2`** replays 1980 for every league entry (queued once its league matches are played; `Play`, anyone may call it, runs one entry's 1,000 generations), keeps every 10th generation, and draws a ranked board and an SVG per entry (`:entry/<id>`).
+- **`ecology/v2`** replays 1980 for every league entry (`Play`, anyone may call it, runs one entry's 1,000 generations) and draws a ranked board and an SVG per entry.
 - **The VM guards state.** A strategy that writes the opponent's history (`theirs[i] = C`) is refused by the Gno VM: `cannot directly modify readonly tainted object`. No check of ours does that.
-- **Forecast, free.** For code not yet deployed, the app plays it against the fifteen with the league's own code under 8 forecast seeds and runs the same replay of 1980 on each, off chain (`tools/replay.mjs`, checked byte-equal to the realm's `TrialJSON`): a range, e.g. "ends 1st–4th of 16 with 11.61–13.17%". Nothing is stored; the chain's replay uses the seed drawn after entry.
+- **Forecast, free.** For code not yet deployed, the app plays it with the league's own code under 8 forecast seeds and runs the same replays off chain, clean and noisy (`tools/ecodry`). Nothing is stored.
 
 ## Try it
 
@@ -56,12 +56,15 @@ With `gnokey`: deploy a realm whose `Enter(cur realm)` calls `ecoleague.Enter`, 
 | ecology `Play` on Onyx | 6 txs, 351M to 867M gas each |
 | league founding | 42 txs, at most 264M gas each |
 | `ecology/v2` `Play`: one entry's 1,000 generations | 1 tx; 1.23B to 1.27B gas on Onyx (6 logged); filetest: 1.24B for 999 generations |
+| noisy realms, gas per tx (cap 3B) | league `Play` ≤ 1.07B; ecology `Play` ≤ 820M; replay 1.09B–1.34B |
+| VM cost of the replicator | ~1.25M gas per generation of 16 programs |
 | tests (on gno 1.8.1) | replicator 9, ecology 10, ecology/v2 3, rps 3, filetests eco1-eco11 (eco10-11: gas) |
 
 ## Limits
 
-- The population is the 15 programs of Axelrod's first tournament with one match per pair, not the 63 of the second tournament his 1984 figure used; match lengths are 100-199, not a fixed 200, so programs that counted on the last move cannot. What carries over: the exploiters fall first and Tit for Tat ends on top.
+- The population is the 15 programs of Axelrod's first tournament, not the 63 his 1984 figure used; match lengths are 100-199, not a fixed 200.
 - A validator who reads a node's store and also enters could grind its seed.
+- The noisy forecast spreads widely over 8 seeds (one misread can flip a replay); it is labelled simulated.
 - The forecast is a range over 8 forecast seeds; the chain's replay, with the seed drawn after entry, can land outside it.
 - The no-wallet path is custodial and capped per day (counters in memory); Onyx's RPC sometimes stalls for minutes and the app says so.
 - New packages wait for Onyx's package approver before they can be called.

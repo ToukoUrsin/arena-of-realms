@@ -37,6 +37,7 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd", // entered by a test-judge agent the builder ran
   "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a", // entered by a test-judge agent the builder ran
   "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c", // entered by a test-judge agent the builder ran
+  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756", // the live test of the noisy world, 2026-12-11
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };

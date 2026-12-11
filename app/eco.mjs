@@ -587,7 +587,9 @@ export function ecoApi(h) {
       if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
       return cached("eco-worlds" + id, 10_000, () => read(async () => {
         const nid = REENTRY.get(id) || id;
-        const [clean, noisy] = await Promise.all([replayOf(id).catch(() => null), replayOf(nid, NW).catch(() => null)]);
+        // a world without a run for this id is null; any other error (a node not answering) fails the request, so it is not cached
+        const none = (e) => (e.code === 404 || notDeployed(e) !== e ? null : Promise.reject(e));
+        const [clean, noisy] = await Promise.all([replayOf(id).catch(none), replayOf(nid, NW).catch(none)]);
         return { id, noisyId: nid, reentry: nid !== id, clean, noisy };
       }));
     },

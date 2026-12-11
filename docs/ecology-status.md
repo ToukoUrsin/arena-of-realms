@@ -1,7 +1,7 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 10:20 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 13:40 UTC.
 
 ## On chain (onyx-1)
 
@@ -12,6 +12,11 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 | ecology | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1` | 1,772,043 | live |
 | rock-paper-scissors / hawk-dove importer | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/rps/v1` | 1,772,645 | live, Advance(1000) at 1,772,659 |
 | replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 8 runs played |
+| noisy league (1% misread, 5 games per pair) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/league` | 1,782,138 | live |
+| noisy shared population | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology` | 1,782,146 | live, generation 13,000 |
+| noisy replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/replay` | 1,782,156 | live, 12 runs |
+| builder's re-entries of the 11 clean entries | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/*` | 1,782,234 to 1,782,458 | entered (noisy league only) |
+| how-to: p/replicator in your own realm | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology` | 1,782,598 | live after 29 s |
 | demo entry "Tit for Two Tats" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t` | 1,772,495 | entered |
 | demo entry "Always Defect" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld` | 1,772,515 | entered, extinct at generation 2,020 |
 
@@ -28,6 +33,35 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
    ("not enough gnot for storage"). ecoleague needs about 8.4 GNOT; tools/deploy-eco.mjs now caps at 40.
 2. init runs in the approver's enable transaction. rps/v1 first ran 400 generations in init; the approver
    marked it "passed" but never enabled it. Resubmitted with no generations in init; it went live.
+
+## Noisy world (round 3, 2026-12-11)
+
+- Sources: Axelrod 1984 pp. 182-183 (first round rerun with 1% misperception), Molander 1985, Nowak & Sigmund 1992.
+  Noise = 100/10,000 per move a player sees of its opponent; 5 games per pair; game lengths and misreads come from
+  sha256 of the joiner's seed (drawn after entry, revealed by `Seed(i)`). v1/v2 untouched: the clean world.
+- Deploy (tools/deploy-eco.mjs --only noisy, log steps `noisy:*`): addpkg gas league 54.7M, ecology 44.7M, replay
+  33.1M; league Play 82 txs, 6.4M to 1,066M gas; ecology Play 39 txs, 47M to 820M; replay Play 11 txs, 1,094M to
+  1,342M (all under the 3B cap); Enter 9M to 12M. About 109 GNOT in fees and storage for the whole noisy world.
+- Founding: Tit for Tat 72.54%, Downing 18.29%, Graaskamp 9.18%, 12 extinct. Python axelrod 4.14.0 on the realm's
+  matrix: max difference 1.0e-11 (11 units of 2^-40), same deaths (`ref/noisy_eco_parity.json`).
+- Cells: `ref/noisy_parity.py` (independent port, 12 programs) matches the chain in 144 of 144 cells, 115,574
+  moves, misread rate 1.006% (`ref/noisy_parity.json`, league at block 1,782,570).
+- Shared population, each entry 1% then 1,000 generations (`numbers.json` `noisy.entries`): Tit for Two Tats ->
+  57.74%; Always Defect extinct at 2,013; Generous TFT -> 98.22%; Tit for Tat extinct at 3,979; Two-Betrayal Strike
+  -> 15.52%; Odd Grudge (live test) -> 4.34%. At 13,000: GTFT 72.34%, Two-Betrayal Strike 18.19%, Forgiving
+  Copycat 4.72%, Odd Grudge 4.34%.
+- Replays clean vs noisy (`numbers.json` `noisy.replays`): TFT ends 12.8-16.0% in all 12 clean replays, below
+  0.01% in 4 noisy ones; GTFT 1st 14.19% clean, 1st 99.998% noisy; Quarter Test extinct clean, 1st 83.86% noisy.
+- App: entries made in the app now enter both leagues (tools/wrap.mjs); the forecast also runs the noisy replay
+  over 8 seeds (labelled simulated); the program page shows both worlds (/api/eco/worlds); the replays table has a
+  noisy column; a chart of the shared noisy population; noisy parity on the Proof section.
+- Live test (13:1x UTC, guest path): "Odd Grudge" (oddgrudge6756), forecast 31 s (clean 1st-9th, noisy 1st-4th
+  with 5.76-75.78%); release to the end of the noisy shared run about 270 s, 22 txs; clean replay 1st 13.60%,
+  noisy replay 4th 1.99%. Marked as the builder's in noisy/league (Mark, block 1,783,059) and in BUILDER_TESTS.
+- Cost per app entry now: about 19 GNOT from tavern-treasury (both worlds, ~10B gas). Tavern moved 60 GNOT
+  (block 1,782,117) and 80 GNOT (block 1,783,065) to the treasury.
+- VM finding: one replicator generation of 16 programs costs about 1.25M gas (clean replay: 1.23B-1.27B per
+  1,000 generations); so the per-tx cap of 3B allows roughly 2,000 to 2,400 generations of 16 programs per transaction (an estimate from these numbers).
 
 ## Replays of 1980 (ecology/v2, 2026-12-11)
 
@@ -199,6 +233,10 @@ and the four-deep queue limit the damage. What would remove the limit costs mone
   (patientechodfb7), the live replay test: page, league, leaderboard, and numbers.json
   (`replays.leaderboard[].builderDemo`, `replays.builderTests`). All 8 entries so far are ours. Every later
   entry made by our agents goes into BUILDER_TESTS in app/public/app.js the same way.
+
+## Balances (2026-12-11 13:35 UTC)
+
+tavern 133.12 GNOT; tavern-treasury 135.05 GNOT.
 
 ## Balances (2026-12-11 04:45 UTC)
 

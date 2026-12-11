@@ -207,6 +207,57 @@ n.replays = await (async () => {
       share: r4(e.share), peak: r4(e.peak), peakGen: e.peakGen, extinctGen: e.extinctGen, tft: { rank: e.tft.rank, share: r4(e.tft.share) }, playTxs: e.plays })),
   };
 })();
+// The noisy world (r/noisy/*): Axelrod's 1% misperception (1984, pp. 182-183), five games per pair.
+// The league and the shared population from the chain, the deploy log's transactions, the two parity files,
+// how each entry moved the shared population (its history at the entry's generation and 1,000 later),
+// and each entry's noisy replay of 1980 next to its clean one (ecology/v2).
+n.noisy = await (async () => {
+  const P = (s) => ARENA.replace(/\/arena$/, "/noisy/" + s), NL = P("league"), NE = P("ecology"), NR = P("replay");
+  const lsrc = fs.readFileSync(path.join(ROOT, "gno/r", NL.replace(/^gno\.land\/r\//, ""), "league.gno"), "utf8");
+  const cst = (k) => +(new RegExp("\\b" + k + "\\s*=\\s*(\\d+)").exec(lsrc) || [])[1] || null;
+  const parity = { cells: fs.existsSync(path.join(ROOT, "ref/noisy_parity.json")) ? (({ differing, ported, ...c }) => ({ ...c, ported: ported.length }))(read("ref/noisy_parity.json")) : null,
+    founding: fs.existsSync(path.join(ROOT, "ref/noisy_eco_parity.json")) ? (({ perProgram, dead, survivors, ...f }) => ({ ...f, dead: dead.length, survivors }))(read("ref/noisy_eco_parity.json")) : null };
+  let st, b, b2;
+  try { st = await qeval("StateJSON()", NE); b = await qeval("BoardJSON()", NR); b2 = await qeval("BoardJSON()", ARENA.replace(/\/arena$/, "/ecology/v2")); } catch { return { deployed: false, parity }; }
+  const L = log.filter((l) => l.ok && /^noisy:/.test(l.step));
+  const gas = (re) => { const x = L.filter((l) => re.test(l.step) && l.gasUsed); return x.length ? { txs: x.length, min: Math.min(...x.map((l) => l.gasUsed)), max: Math.max(...x.map((l) => l.gasUsed)) } : null; };
+  const r4 = (x) => Math.round(Number(x) * 1e4) / 1e4;
+  // the history (one record every 10 generations; an entry adds a record at its generation)
+  const h = await qeval("HistoryJSON(1)", NE).catch(() => qeval("HistoryJSON(2)", NE));
+  // the record at generation g already holds a program entering at g (at its entry share, the others scaled down to make room):
+  // the population just before that entry is the record without it, rescaled
+  const rowAt = (g) => {
+    const r = h.rows.find((x) => x[0] >= g);
+    if (!r || r[0] !== g) return r;
+    const joins = h.ids.map((id, i) => (st.programs.find((p) => p.id === id && !p.legend && p.startGen === g) ? i : -1)).filter((i) => i >= 0);
+    const gone = joins.reduce((s, i) => s + r[1 + i], 0);
+    return gone ? r.map((v, k) => (k === 0 ? v : joins.includes(k - 1) ? 0 : (v * h.unit) / (h.unit - gone))) : r;
+  };
+  const top = (r, k = 4) => r ? h.ids.map((id, i) => ({ id, name: h.names[i], share: r4(r[1 + i] / h.unit) })).filter((x) => x.share > 0).sort((a, c) => c.share - a.share).slice(0, k) : null;
+  const ents = st.programs.filter((p) => !p.legend).sort((a, c) => a.startGen - c.startGen);
+  const re = new Map((read("ref/noisy/v1-entries.json").order || []).map((p) => [P("e/" + p.split("/").pop()), p]));
+  const clean = new Map(b2.entries.map((e) => [e.id, e]));
+  return {
+    deployed: true, league: NL, ecology: NE, replay: NR,
+    noisePer10000: cst("Noise"), gamesPerPair: cst("Games"), source: "Axelrod 1984, The Evolution of Cooperation, pp. 182-183 (his first round rerun with 1% misperception)",
+    generations: st.gen, programs: st.programs.length, entryShare: st.entryShare, runGens: st.runGens,
+    tft: (({ share, peak, extinctGen }) => ({ share: r4(share), peak: r4(peak), extinctGen }))(st.programs.find((p) => p.id === "1980/tft")),
+    founding: { gens: st.foundingGens, after: top(rowAt(st.foundingGens), 3) },
+    entries: ents.map((p) => ({ id: p.id, name: p.name, cleanId: re.get(p.id) || null, builder: p.ours || re.has(p.id), enteredGen: p.startGen,
+      peak: r4(p.peak), peakGen: p.peakGen, shareNow: r4(p.share), extinctGen: p.extinctGen,
+      populationBefore: top(rowAt(p.startGen)), populationAfter1000: top(rowAt(p.startGen + 1000)),
+      shareAfter1000: rowAt(p.startGen + 1000) ? r4(rowAt(p.startGen + 1000)[1 + h.ids.indexOf(p.id)] / h.unit) : null })),
+    now: top(h.rows.at(-1), 6),
+    gas: { addpkg: Object.fromEntries(L.filter((l) => /^noisy:addpkg:[a-z]+$/.test(l.step)).map((l) => [l.step.split(":")[2], l.gasUsed])),
+      leaguePlay: gas(/:league:\d+$/), ecologyPlay: gas(/:ecology:\d+$/), replayPlay: gas(/^noisy:replay:play:\d+$/), enter: gas(/:enter$/), txCap: 3e9 },
+    deployGnot: Math.round(L.reduce((s, l) => s + (l.fee || 0) + (l.storageFee || 0), 0) / 1e4) / 100,
+    parity,
+    // each entry's replay of 1980, clean (ecology/v2) and noisy (noisy/replay); a v1 entry's noisy run is the builder's re-entry of its code
+    replays: b.entries.map((e) => { const cid = re.get(e.id) || e.id, c = clean.get(cid);
+      return { name: e.name, noisyId: e.id, cleanId: c ? cid : null, clean: c ? { rank: c.rank, share: r4(c.share), extinctGen: c.extinctGen, tftShare: r4(c.tft.share) } : null,
+        noisy: { rank: e.rank, share: r4(e.share), extinctGen: e.extinctGen, tftShare: r4(e.tft.share), tftExtinctGen: e.tft.extinctGen } }; }),
+  };
+})();
 const out = JSON.stringify(n, null, 1) + "\n";
 const file = path.join(ROOT, "numbers.json");
 if (process.argv.includes("--check")) {
