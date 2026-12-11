@@ -487,10 +487,12 @@ function runChart(box, o) {
     if (o.peak.label) { const left = x > m.l + pw * 0.55; const t = el("text", { x: x + (left ? -7 : 7), y: Math.max(m.t + 10, y - 6), "text-anchor": left ? "end" : "start", class: "blab" }, svg); t.textContent = o.peak.label; }
   }
   // the keyed series named at the right edge, at their last value, without overlap
-  const keyed = o.series.filter((s) => s.key).map((s) => ({ s, y: Y(s.pts.at(-1)[1]) })).sort((a, b) => a.y - b.y);
-  let last = -1e9;
+  // (pushed down 16 px apart, then back up from the bottom of the plot when the last ones would fall below it)
+  const keyed = o.series.filter((s) => s.key).map((s) => ({ s, y: Y(s.pts.at(-1)[1]) - 5 })).sort((a, b) => a.y - b.y);
+  for (let i = 0; i < keyed.length; i++) keyed[i].y = Math.max(keyed[i].y, i ? keyed[i - 1].y + 16 : m.t + 8);
+  for (let i = keyed.length - 1; i >= 0; i--) keyed[i].y = Math.min(keyed[i].y, i < keyed.length - 1 ? keyed[i + 1].y - 16 : m.t + ph - 4);
   for (const k of keyed) {
-    const y = Math.max(k.y - 5, last + 15, m.t + 8); last = y;
+    const y = k.y;
     const t = el("text", { x: m.l + pw - 3, y, "text-anchor": "end", class: "blab" }, svg);
     t.textContent = k.s.name + " " + pctShort(k.s.pts.at(-1)[1]);
     t.setAttribute("style", "fill:" + (k.s.ink || "#1d1b17"));
@@ -568,13 +570,20 @@ function renderPop() {
     (XMODE === "runs" ? "Time: each run (the founding run, then the run after each entry) gets equal width, with square-root time inside it, so the first generations after an entry, where most of the change happens, stay readable." : "Time: linear, every generation the same width.") +
     " Point at the chart, or focus it and use the arrow keys, to read any generation; click a band to open that program.";
 }
+// a page served from the server's last good copy (every RPC failing, or slow) says how old it is
+function asOfNote(...xs) {
+  const a = xs.map((x) => x && x.asOf).filter((x) => x && x.live === false).sort((p, q) => (p.at < q.at ? -1 : 1))[0];
+  if (!a) return "";
+  const mins = Math.max(0, Math.round((Date.now() - Date.parse(a.at)) / 60000));
+  return " · <b>as of block " + (a.height ? fmt(a.height) : "?") + "</b>, read " + (mins < 1 ? "under a minute" : mins === 1 ? "1 minute" : fmt(mins) + " minutes") + " ago" + (a.why ? " (the chain's RPCs are not answering now)" : "");
+}
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
 const word = (n) => WORDS[n] ?? fmt(n);
 function renderNow() {
   const el = $("now"); el.classList.remove("down");
   const ps = STATE.programs, n = ps.length, alive = ps.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length;
   el.innerHTML = '<span class="live" aria-hidden="true"></span><b>Generation ' + fmt(STATE.gen) + "</b>" + (MOCK ? " in sample data" : " on " + esc(CFG.chain || "onyx-1")) + " · " +
-    fmt(alive) + " of " + fmt(n) + " programs alive" +
+    fmt(alive) + " of " + fmt(n) + " programs alive" + asOfNote(STATE, HIST) +
     (STATE.left > 0 ? " · " + fmt(STATE.left) + " generations wait for the next Play transaction" : "") +
     (STATE.leagueDone > n ? " · " + (STATE.leagueDone - n) + " finished the league and enter" + (STATE.leagueDone - n > 1 ? "" : "s") + " at the next Play" : "");
   // the headline and the line under it say only what the state from the chain says
@@ -653,7 +662,7 @@ async function loadNoisyPop() {
   draw(); REDRAW.npop = draw;
   const entered = st.programs.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => a.startGen - b.startGen);
   const fate = (p) => p.extinctGen >= 0 ? "extinct at " + fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched" : "now " + pct(p.share);
-  $("npop-cap").innerHTML = "Read from noisy/ecology on " + esc(CFG.chain || "onyx-1") + ", generation " + fmt(st.gen) + ". One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% of the population when the noisy league has played its matches, then the realm runs 1,000 more generations. The shares move on the noisy league's payoffs (five games per pair, 1% of moves misread). Tit for Tat in blue, the entries that reached the largest shares in colour, the other programs in grey. Entries in order: " +
+  $("npop-cap").innerHTML = "Read from noisy/ecology on " + esc(CFG.chain || "onyx-1") + ", generation " + fmt(st.gen) + asOfNote(st, hi) + ". One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% of the population when the noisy league has played its matches, then the realm runs 1,000 more generations. The shares move on the noisy league's payoffs (five games per pair, 1% of moves misread). Tit for Tat in blue, the entries that reached the largest shares in colour, the other programs in grey. Entries in order: " +
     entered.map((p) => '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology") + ":prog/" + p.id) + '">' + esc(p.name) + "</a> (gen " + fmt(p.startGen) + ", peak " + pct(p.peak) + ", " + fate(p) + ")").join("; ") + ". " +
     (st.programs.find((p) => p.id === "1980/tft")?.extinctGen >= 0 ? "Tit for Tat died out at generation " + fmt(st.programs.find((p) => p.id === "1980/tft").extinctGen) + ". " : "") +
     '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology")) + '">The realm draws the same population on gnoweb</a>.';
@@ -819,7 +828,7 @@ const code = $("code"), gutter = $("gutter"), nameIn = $("name");
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 10) }, (_, i) => i + 1).join("\n"); }
-function saveCode() { store("eco:code", code.value); store("eco:name", nameIn.value); }
+function saveCode() { store("eco:code", code.value); store("eco:name", nameIn.value); store("eco:codeAt", String(Date.now())); }
 function pressed(k) { for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
 function staleForecast() { $("fc").hidden = true; $("fc-status").hidden = true; REDRAW.fc = null; }
 code.addEventListener("input", () => { lines(); saveCode(); pressed(-1); staleForecast(); showMismatch(); });
@@ -828,7 +837,11 @@ code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
 code.addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "\t"); } });
 function useTemplate(k) { const [n, body] = TEMPLATES[k]; code.value = body; nameIn.value = n; lines(); saveCode(); pressed(k); staleForecast(); try { localStorage.removeItem("eco:differs"); } catch {} $("mismatch").hidden = true; }
 TEMPLATES.forEach(([n], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", () => useTemplate(k)); $("templates").append(b); });
-{ const saved = load("eco:code"); if (saved && saved.trim()) { code.value = saved; nameIn.value = load("eco:name") || ""; lines(); pressed(TEMPLATES.findIndex(([, b]) => b === saved)); } else useTemplate(1); }
+// The editor opens on the visitor's own code from the last 2 hours, else on a neutral starter (not one of the programs above)
+const STARTER = ["My strategy", "// Your program. Return C to cooperate or D to defect.\n// mine and theirs are the moves so far; pick a strategy above, ask the AI\n// in plain words, or edit this one. This starter is Tit for Two Tats: it\n// defects only when the opponent defected on both of the last two moves.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nreturn C"];
+{ const saved = load("eco:code"), at = +load("eco:codeAt") || 0;
+  if (saved && saved.trim() && Date.now() - at < 2 * 3600_000) { code.value = saved; nameIn.value = load("eco:name") || ""; lines(); pressed(TEMPLATES.findIndex(([, b]) => b === saved)); }
+  else { code.value = STARTER[1]; nameIn.value = STARTER[0]; lines(); pressed(-1); } }
 const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.className = "out " + cls; o.innerHTML = html; };
 
 // The idea field holds at most 500 characters (the server's limit too). The counter shows the
@@ -1028,10 +1041,10 @@ async function loadReplays() {
   const a = (e) => '<a href="' + esc(link(e.id)) + '" data-p="' + esc(e.id) + '">' + esc(e.name) + "</a>";
   let t = '<caption class="sr">Every entry\'s replay of 1980, by its share at generation ' + fmt(b.gens) + '</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Ends</th><th class="n">Share at ' + fmt(b.gens) + '</th><th class="n hide-s">Peak (gen)</th><th class="n hide-s">Extinct (gen)</th><th class="n hide-s">Tit for Tat ends</th>' + (nb ? '<th class="n">With 1% noise</th>' : "") + "</tr></thead><tbody>";
   const noisyOf = new Map(((nb && nb.entries) || []).map((e) => [e.cleanId || e.id, e]));
-  const ncell = (e) => { const x = noisyOf.get(e.id); return !nb ? "" : '<td class="n">' + (!x ? "" : x.extinctGen >= 0 ? "extinct, gen " + fmt(x.extinctGen) : ord(x.rank) + ", " + pct(x.share)) + "</td>"; };
+  const ncell = (e) => { const x = noisyOf.get(e.id); return !nb ? "" : '<td class="n">' + (!x ? "" : x.extinctGen >= 0 ? "died out at gen " + fmt(x.extinctGen) : ord(x.rank) + ", " + pct(x.share)) + "</td>"; };
   for (const e of b.entries) {
     t += '<tr class="' + (e.id === acc ? "acc" : "") + '"><td class="n">' + e.place + "</td><td>" + a(e) + (e.ours || BUILDER_TESTS.has(e.id) ? '<span class="tag">demo entry by the builder</span>' : "") + (e.id === mineId() ? '<span class="tag acc">yours</span>' : "") +
-      '</td><td class="n">' + ord(e.rank) + " of " + e.of + '</td><td class="n">' + pct(e.share) + '</td><td class="n hide-s">' + pct(e.peak) + " (" + fmt(e.peakGen) + ')</td><td class="n hide-s">' + (e.extinctGen >= 0 ? fmt(e.extinctGen) : "") + '</td><td class="n hide-s">' + pct(e.tft.share) + " (" + ord(e.tft.rank) + ")</td>" + ncell(e) + "</tr>";
+      '</td><td class="n">' + (e.extinctGen >= 0 ? "died out at gen " + fmt(e.extinctGen) : ord(e.rank) + " of " + e.of) + '</td><td class="n">' + (e.extinctGen >= 0 ? "under 0.0001%" : pct(e.share)) + '</td><td class="n hide-s">' + pct(e.peak) + " (" + fmt(e.peakGen) + ')</td><td class="n hide-s">' + (e.extinctGen >= 0 ? fmt(e.extinctGen) : "") + '</td><td class="n hide-s">' + pct(e.tft.share) + " (" + ord(e.tft.rank) + ")</td>" + ncell(e) + "</tr>";
   }
   $("replays-table").innerHTML = t + "</tbody>";
   const best = b.entries[0], st = b.state || {};
@@ -1062,6 +1075,9 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline) + "<br>The " + s.replay.seeds + " forecast seeds depend only on your code, so the same code gets the same forecast; the league draws its real seed after entry.");
     if (s.key === "replay" && j.replay) sub.push("on chain: <b>" + esc(j.replay.headline) + "</b>");
     if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
+    // the clean world's result, on chain, as soon as it is there (the noisy world's steps run after it)
+    if (s.key === "ecology" && j.result && j.result.program) { const p = j.result.program; sub.push("<b>On chain, clean world: " + esc(p.name || "your program") + (p.extinctGen >= 0 ? " died out at generation " + fmt(p.extinctGen) : " has " + pct(p.share) + " of the shared population") + "</b>" + (j.done ? "" : " · the noisy world plays next") + (j.result.page ? ' · <a href="' + esc(j.result.page) + '" target="_blank" rel="noopener">its page on gnoweb</a>' : "")); }
+    if (s.status === "waiting" && j.expect && j.expect[s.key] != null) sub.push("usually about " + j.expect[s.key] + " s");
     if (s.key === "live" && s.seconds) sub.push("enabled after " + s.seconds + " s");
     if (s.key === "unstick" && s.benched) sub.push("benched: " + esc(s.benched));
     if (s.key.startsWith("write") && s.how) sub.push(esc(s.model || "") + " · " + (s.lines || "?") + " lines · “" + esc(s.how) + "”");
@@ -1074,7 +1090,19 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
   const all = j.steps.flatMap(stepTxs);
   tot.hidden = !all.length;
   const g = gasSum(all, true);
-  tot.innerHTML = all.length ? "All the transactions above: <b>" + fmt(all.length) + "</b>" + (g ? ", " + g : "") + (j.done ? "." : " so far.") : "";
+  tot.innerHTML = (all.length ? "All the transactions above: <b>" + fmt(all.length) + "</b>" + (g ? ", " + g : "") + (j.done ? "." : " so far.") : "") + (!j.done && j.expect ? " " + etaText(j, steps) : "");
+  if (!all.length && !j.done && j.expect) tot.hidden = false;
+}
+// the time left: the steps still waiting at their usual length, plus what is left of the running one
+function etaText(j, steps) {
+  let left = 0;
+  for (const s of steps) {
+    const e = j.expect[s.key]; if (e == null) continue;
+    if (s.status === "waiting") left += e;
+    else if (s.status === "running") left += Math.max(5, e - Math.round((Date.now() - s.t0) / 1000));
+  }
+  const t = left < 90 ? "under 2 minutes" : "about " + Math.round(left / 60) + " minutes";
+  return "Time left: " + t + " (an estimate from " + esc(j.expectFrom || "earlier releases") + ").";
 }
 // a step's transactions (its own tx and the txs logged under it), each once
 function stepTxs(s) {

@@ -38,6 +38,9 @@ swap_size_mb = 1024
   TREASURY_RESERVE = "3800000"
   BUILDER_UNTIL = "1687511"
   REPO_URL = "https://github.com/ToukoUrsin/arena-of-realms"
+  # the video link in /api/config and /api/eco/config: empty until the ecology's own video is published
+  # (set it here, or as a Fly secret VIDEO_URL, which wins over this)
+  VIDEO_URL = ""
 
 [http_service]
   internal_port = 8080

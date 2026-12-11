@@ -56,25 +56,47 @@ const PUBLIC = path.join(path.dirname(new URL(import.meta.url).pathname), "publi
 const PW = crypto.randomBytes(18).toString("hex"); // keybase password, this boot only
 
 // ---------- chain reads ----------
-// the RPC sometimes drops a connection ("fetch failed"): retry network errors, never chain answers
-async function rpcFetch(url, opts) {
-  for (let i = 0; ; i++) {
-    let r;
-    try { r = await fetch(url, { ...opts, signal: AbortSignal.timeout(30_000) }); }
-    catch (e) { if (i >= 3) throw Object.assign(new Error("the Onyx RPC is not answering (" + e.message + "); try again in a few minutes"), { code: 503 }); await new Promise((r) => setTimeout(r, 1500 * (i + 1))); continue; }
-    if (r.status < 500) return r;
-    if (i >= 3) throw Object.assign(new Error("the Onyx RPC answers HTTP " + r.status + "; try again in a few minutes"), { code: 503 });
-    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+// A read (abci_query, /status) is tried on the chosen RPC first, then on every other one in turn, so one node
+// answering 502, timing out or refusing a heavy query (its own query gas limit) does not fail the read.
+// Errors from reads carry read: true, so a page never calls a failed read "a transaction the chain did not accept".
+const readErr = (m, code = 503) => Object.assign(new Error(m), { code, read: true });
+async function rpcFetch(url, opts, ms = 10_000) {
+  let r;
+  try { r = await fetch(url, { ...opts, signal: AbortSignal.timeout(ms) }); }
+  catch (e) { throw readErr("the RPC " + new URL(url).host + " is not answering (" + (e.name === "TimeoutError" ? "no answer in " + ms / 1000 + " s" : e.message) + ")"); }
+  if (r.status >= 500) throw readErr("the RPC " + new URL(url).host + " answers HTTP " + r.status);
+  return r;
+}
+// an RPC that just failed goes to the end of the line for a minute, so the next reads do not wait on it again
+const rpcBad = new Map();
+const rpcOrder = () => { const now = Date.now(), all = [RPC, ...RPCS.filter((u) => u !== RPC)]; return [...all.filter((u) => !(rpcBad.get(u) > now)), ...all.filter((u) => rpcBad.get(u) > now)]; };
+// the query's own answer (a panic in the realm, "no run for ...") is the same on every node: it is not retried
+async function abciAt(u, p, data) {
+  const r = await rpcFetch(u, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: p, data: Buffer.from(data).toString("base64") } }) });
+  const j = await r.json().catch(() => null);
+  const rb = j?.result?.response?.ResponseBase;
+  if (!rb) throw readErr("the RPC " + new URL(u).host + " gave no answer to the query");
+  if (rb.Error) {
+    const t = rb.Error["@type"] || "", log = rb.Log || "";
+    // a query too heavy for one node (its query gas limit) is too heavy for the others too: not retried
+    if (/OutOfGas|out of gas/i.test(t + log + (rb.Error.value || ""))) throw Object.assign(readErr("the query needs more gas than the node " + new URL(u).host + " allows"), { final: true });
+    if (/Timeout/i.test(t + log)) throw Object.assign(readErr("the node " + new URL(u).host + " timed out on the query"), { heavy: true });
+    const line = log.split("\n").find((l) => l.includes("Msg") || l.includes("Data")) || rb.Error.value || t || "query failed";
+    throw Object.assign(new Error("rpc: " + line), { read: true, final: true });
   }
+  return rb.Data ? Buffer.from(rb.Data, "base64").toString() : "";
 }
 async function abci(p, data = "") {
-  const r = await rpcFetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: p, data: Buffer.from(data).toString("base64") } }) });
-  const j = await r.json();
-  const rb = j.result?.response?.ResponseBase;
-  if (!rb) throw new Error("rpc: no response");
-  if (rb.Error) throw new Error("rpc: " + (rb.Log || "").split("\n").find((l) => l.includes("Msg") || l.includes("Data")) || "query failed");
-  return rb.Data ? Buffer.from(rb.Data, "base64").toString() : "";
+  let last, heavy = null;
+  for (let pass = 0; pass < 2 && !heavy; pass++) {
+    for (const u of rpcOrder()) {
+      try { return await abciAt(u, p, data); }
+      catch (e) { if (e.final) throw e; if (e.heavy) heavy = e; else rpcBad.set(u, Date.now() + 60_000); last = e; }
+    }
+    if (pass === 0 && !heavy) await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw heavy || last;
 }
 const render = (p) => abci("vm/qrender", PKG + ":" + p);
 const unq = (s) => { const m = /^\("((?:[^"\\]|\\.)*)" string\)/.exec(s.trim()); return m ? JSON.parse('"' + m[1] + '"') : s; };
@@ -501,8 +523,12 @@ const GAS_ADVICE = "it does too much work on every move. For counts over the who
 const PATH_RE = /^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9_]{0,30}$/;
 const RESERVE = +process.env.TREASURY_RESERVE || 6_000_000; // keep this much for demos; refuse new entries below it
 async function height() {
-  const r = await rpcFetch(RPC.replace(/\/$/, "") + "/status"); const j = await r.json();
-  return +j.result.sync_info.latest_block_height;
+  let last;
+  for (const u of rpcOrder()) {
+    try { const j = await (await rpcFetch(u.replace(/\/$/, "") + "/status", {}, 8_000)).json(); const s = j.result.sync_info; if (!s.catching_up) return +s.latest_block_height; }
+    catch (e) { last = e; }
+  }
+  throw last || readErr("no RPC is in sync");
 }
 // Two dry runs at a time, the rest wait. Each dry run limits itself by processor time, not wall
 // time, so two sharing the CPU slow each other down without either being refused for it, and an
@@ -606,6 +632,8 @@ async function writeJob(job, idea) {
   }
 }
 const handlers = {
+  // video: VIDEO_URL (fly.eco.toml [env], or a Fly secret, which wins); empty until the ecology's video is published
+  "GET /api/eco/config": async () => handlers["GET /api/config"](),
   "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED, builderUntil: +process.env.BUILDER_UNTIL || 0 }),
   // how many free no-wallet entries are left today, so nobody writes code only to be refused
   "GET /api/quota": async (req) => {
@@ -781,6 +809,7 @@ http.createServer(async (req, res) => {
   } catch (e) {
     const code = typeof e.code === "number" ? e.code : 0;
     if (!code) console.error(new Date().toISOString(), req.method, url.pathname, String(e.message || e).slice(0, 600));
-    send(res, code || 502, { error: code ? e.message : chainError(e) });
+    // a failed read is never called a refused transaction
+    send(res, code || (e.read || req.method === "GET" ? 503 : 502), { error: code ? e.message : e.read || req.method === "GET" ? "could not read from the chain: " + String(e.message || e).replace(/^rpc: /, "") : chainError(e) });
   }
 }).listen(PORT, () => console.log("arena on", PORT, "pkg", PKG, "rpc", RPC));

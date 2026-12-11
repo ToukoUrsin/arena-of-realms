@@ -34,6 +34,72 @@ export function ecoApi(h) {
     return JSON.parse(s);
   };
   const qE = (e) => q(ECO, e), qL = (e) => q(LEAGUE, e), qR = (e) => q(ECO2, e);
+  // ---- last-good snapshots of the chain reads the pages need (A1/A2, round 4)
+  // Every read the home page makes is kept as the last answer that came back, with the block height read at
+  // the same moment. A request gets the answer that is fresh enough at once; when it is older, a new read
+  // starts and the request waits for it at most WAIT ms, then gets the last good answer, labelled
+  // asOf: { height, at, live: false } so the page can say "as of block N". When every RPC fails the last
+  // good answer is served the same way instead of an error. The hot ones are read again every minute in the
+  // background, written to disk (os.tmpdir()), and a copy is baked into the image at deploy time
+  // (ref/eco-state/snap.json), so a first visitor after a restart gets a chart in well under 2 s.
+  const SNAPFILE = path.join(os.tmpdir(), "eco-snap.json");
+  const snaps = new Map(), snapP = new Map();
+  for (const f of [new URL("../ref/eco-state/snap.json", import.meta.url).pathname, SNAPFILE]) {
+    try { for (const [k, x] of Object.entries(JSON.parse(fs.readFileSync(f, "utf8")))) if (!snaps.has(k) || snaps.get(k).at < x.at) snaps.set(k, { ...x, t: 0 }); } catch {}
+  }
+  let heightC = null;
+  const heightNow = async () => { if (heightC && Date.now() - heightC.t < 10_000) return heightC.v; const v = await h.height().catch(() => null); if (v) heightC = { t: Date.now(), v }; return v; };
+  const HOT = new Set();
+  let saveT = null;
+  const saveSnaps = () => { if (saveT) return; saveT = setTimeout(() => { saveT = null; const o = {}; for (const k of HOT) if (snaps.has(k)) { const { v, at, height } = snaps.get(k); o[k] = { v, at, height }; } fs.promises.writeFile(SNAPFILE + ".tmp", JSON.stringify(o)).then(() => fs.promises.rename(SNAPFILE + ".tmp", SNAPFILE)).catch(() => {}); }, 2000); };
+  function snapRead(key, fn) {
+    if (snapP.has(key)) return snapP.get(key);
+    const p = (async () => {
+      const [v, height] = await Promise.all([fn(), heightNow()]);
+      snaps.set(key, { v, at: Date.now(), height, t: Date.now() });
+      if (snaps.size > 400) for (const k of snaps.keys()) { if (!HOT.has(k)) { snaps.delete(k); break; } }
+      if (HOT.has(key)) saveSnaps();
+      return v;
+    })().finally(() => snapP.delete(key));
+    snapP.set(key, p);
+    return p;
+  }
+  const labelled = (x, why) => (x.v && typeof x.v === "object" && !Array.isArray(x.v) ? { ...x.v, asOf: { height: x.height || null, at: new Date(x.at).toISOString(), live: false, why: why || undefined } } : x.v);
+  // ttl: how old an answer may be and still count as fresh; wait: how long a request waits for a new read
+  // when the last answer is older than that (0: never, the background refresh brings the next one)
+  async function snap(key, ttl, fn, { wait = 3000, hot = false } = {}) {
+    if (hot) HOT.add(key);
+    const x = snaps.get(key);
+    if (x && Date.now() - x.t < ttl) return x.v;
+    const p = snapRead(key, fn);
+    if (!x) return p;
+    p.catch(() => {});
+    let timer;
+    const late = new Promise((ok) => { timer = setTimeout(() => ok(null), wait); });
+    try {
+      const v = await Promise.race([p, late]);
+      return v === null ? labelled(x) : v;
+    } catch (e) {
+      if (e.code === 400 || e.code === 404) throw e;
+      return labelled(x, String(e.message || e).replace(/^rpc: /, "").slice(0, 200));
+    } finally { clearTimeout(timer); }
+  }
+  // the history of a world, at the finest stride the nodes answer: about 700 records, coarser when a node
+  // refuses the query for its gas limit (the clean HistoryJSON(2) did from about 17:50 UTC on 2026-12-11)
+  async function historyOf(W, target) {
+    const st = await W.qE("StateJSON()");
+    let s = Math.max(1, Math.ceil((Math.floor(st.gen / (st.every || 10)) + 1) / target));
+    for (let i = 0; ; i++) {
+      try { return await W.qE("HistoryJSON(" + s + ")"); }
+      catch (e) { if (i >= 5 || !/gas|timed out/i.test(String(e.message))) throw e; s *= 2; }
+    }
+  }
+  // a coarser view of a kept history, for a page that asks for a larger stride than the one kept
+  const thin = (hx, stride) => {
+    if (!hx || !hx.rows || !(stride >= 2 * (hx.stride || 1))) return hx;
+    const f = Math.floor(stride / (hx.stride || 1)), n = hx.rows.length;
+    return { ...hx, stride: (hx.stride || 1) * f, rows: hx.rows.filter((r, i) => i % f === 0 || i === n - 1) };
+  };
   // the two worlds: the clean one (ecoleague/v1, ecology/v1, ecology/v2) and the noisy one
   // (noisy/league, noisy/ecology, noisy/replay: 5 games per pair, 1% of moves misread)
   const NLEAGUE = process.env.NOISY_LEAGUE || `gno.land/r/${ADMIN}/noisy/league`;
@@ -219,6 +285,8 @@ export function ecoApi(h) {
       if (job) { const s = job.steps.find((x) => x.key === "replay"); if (s && s.status === "running") h.step(job, "replay", { status: "ok", runs: rs && rs.runs }); }
       const st = await playEcology(job, treasury);
       if (job) { const s = job.steps.find((x) => x.key === "ecology"); if (s && s.status === "running") h.step(job, "ecology", { status: "ok", gen: st.gen }); }
+      // the clean world's result is on chain now: the page shows it while the noisy world plays
+      if (job && job.onClean) await job.onClean().catch(() => {});
       // the noisy world: the same three steps on noisy/league, noisy/replay and noisy/ecology
       if (NW.on) {
         try {
@@ -328,6 +396,41 @@ export function ecoApi(h) {
   // read it once after a boot, so the first visitor's dry run has a copy to fall back on, then every
   // minute, so a check rarely waits for the RPC and the copy it falls back on is never old
   if (ECODRY) { setTimeout(() => freshState().catch(() => {}), 3_000); setInterval(() => freshState().catch(() => {}), 60_000); }
+  // ---- the processor: Fly's shared-cpu-1x runs at full speed while its burst balance lasts, then at 1/16
+  // of a core (docs.fly.io/docs/machines/cpu-performance). /proc/stat shows the throttling as steal time, so
+  // the server keeps its own estimate of the balance: it grows by 1/16 s per second, shrinks by the
+  // processor time used, starts at 5 s, is capped at 500 s, and is set to 0 whenever the machine is
+  // seen throttled (steal over a third of a busy interval). It is an estimate, and the page says so.
+  const cpu = { ok: false, balance: 5, throttled: false, at: 0, last: null };
+  const BASE = 1 / 16;
+  function cpuTick() {
+    let f;
+    try { f = fs.readFileSync("/proc/stat", "utf8").split("\n")[0].trim().split(/\s+/).slice(1).map(Number); } catch { return; }
+    const tps = 100, now = Date.now(), [user, nice, sys, idle, iow, irq, sirq, steal] = f, busy = user + nice + sys + irq + sirq;
+    if (cpu.last) {
+      const dt = (now - cpu.last.now) / 1000, used = (busy - cpu.last.busy) / tps, st = (steal - cpu.last.steal) / tps;
+      cpu.balance = Math.min(500, Math.max(0, cpu.balance + dt * BASE - used));
+      cpu.throttled = used + st > 0.3 * dt && st > 0.33 * (used + st);
+      if (cpu.throttled) cpu.balance = 0;
+      cpu.ok = true;
+    }
+    cpu.last = { now, busy, steal };
+  }
+  if (fs.existsSync("/proc/stat")) { cpuTick(); setInterval(cpuTick, 2000).unref(); }
+  // processor seconds a forecast needs on this machine: the median of the last finished checks
+  const needS = () => { const xs = recent.filter((x) => x.ok && x.cpuMs).map((x) => x.cpuMs).sort((a, b) => a - b); return xs.length ? xs[Math.floor((xs.length - 1) / 2)] / 1000 : 20; };
+  // wall seconds to get w processor seconds done starting with balance b
+  const wallFor = (w, b) => (w <= b ? w : b + (w - b) / BASE);
+  // the estimate for one more check: the work ahead of it (the running one counted at half) and its own
+  function estimate() {
+    const need = needS(), ahead = line.length + active;
+    if (!cpu.ok) return { ahead, need, startS: ahead * need, ownS: need, known: false };
+    const before = (active ? need / 2 : 0) + line.length * need;
+    const startS = wallFor(before, cpu.balance), b = Math.max(0, cpu.balance - before);
+    return { ahead, need, startS, ownS: wallFor(need, b), balance: Math.round(cpu.balance), throttled: cpu.throttled, known: true };
+  }
+  const DEADLINE_S = (+process.env.ECODRY_DEADLINE_MS || 110_000) / 1000;
+  const mins = (s) => (s < 90 ? Math.max(1, Math.round(s / 10) * 10) + " s" : Math.round(s / 60) + " min");
   let active = 0;
   const line = [];
   const SLOTS = +process.env.ECODRY_SLOTS || 1;
@@ -348,7 +451,9 @@ export function ecoApi(h) {
     return { lastMs: lastPace?.ms ?? null, lastCpuMs: lastPace?.cpuMs ?? null, lastOk: lastPace ? lastPace.ok : null, lastStage: lastPace?.stage ?? null,
       at: lastPace ? new Date(lastPace.at).toISOString() : null,
       throttled: !!(lastPace && lastPace.cpuMs && lastPace.ms > 2.5 * lastPace.cpuMs), queued: line.length + active,
-      recent: { checks: recent.length, finished: ok.length, outOfTime: out.length, medianMs: med } };
+      recent: { checks: recent.length, finished: ok.length, outOfTime: out.length, medianMs: med },
+      // the server's own estimate of the shared processor (see cpuTick): the next check's wait and run, in seconds
+      next: (() => { const e = estimate(); return e.known ? { ahead: e.ahead, waitS: Math.round(e.startS), runS: Math.round(e.ownS), burstS: e.balance, throttled: e.throttled, estimate: true } : { ahead: e.ahead }; })() };
   };
   const paceNote = () => {
     const p = pace();
@@ -359,33 +464,59 @@ export function ecoApi(h) {
   // syntax error comes back at once even when the Onyx RPC is slow.
   const lintDone = new Map();
   const hashOf = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex");
-  async function ecodry(a) {
+  // What a lean forecast depends on besides the program's name and code: each league's member count, how many
+  // members have played, and which of the 15 programs of 1980 are benched (tools/ecodry LEAN; its seeds come from
+  // the code alone). So a check that passed is not run again for the same code (a release right after a
+  // forecast reuses it) until a program joins a league. The full dry run reads the whole state and the path.
+  const legendBench = (c) => c.members.slice(0, 15).map((m) => (Number(m.benched) ? "1" : "0")).join("");
+  const stateKey = (a, st) => (LEAN_DRY
+    ? [a.name, a.body, st.cells.members.length, st.cells.done, legendBench(st.cells), st.noisy ? [st.noisy.cells.members.length, st.noisy.cells.done, legendBench(st.noisy.cells)] : null]
+    : [a.name, a.slug, a.author, a.body, st.cells, st.state, st.noisy && st.noisy.cells, st.noisy && st.noisy.state]);
+  async function ecodry(a, onPos) {
     if (!ECODRY) throw Object.assign(new Error("this server has no ecology dry run"), { code: 503 });
-    const lk = hashOf([a.name, a.slug, a.author, a.body]);
+    const lk = hashOf(LEAN_DRY ? [a.name, a.body] : [a.name, a.slug, a.author, a.body]);
     let lr = lintDone.get(lk);
     if (!lr) {
-      lr = await ecodry1(a, null, ["--lint-only"]);
+      lr = await ecodry1(a, null, ["--lint-only"], onPos);
       if (lr && (lr.ok || lr.stage === "compile" || lr.stage === "input")) { lintDone.set(lk, lr); if (lintDone.size > 400) lintDone.delete(lintDone.keys().next().value); }
     }
     if (!lr || !lr.ok) return lr;
     const st = await read(chainState);
-    const key = hashOf([a.name, a.slug, a.author, a.body, st.cells, st.state, st.noisy && st.noisy.cells, st.noisy && st.noisy.state]);
+    const key = hashOf(stateKey(a, st));
     const note = (r) => (st.staleSince && r && r.chain ? { ...r, chain: { ...r.chain, staleSince: st.staleSince, staleHeight: st.readHeight || null } } : r);
-    if (dryDone.has(key)) { const r = dryDone.get(key); dryDone.delete(key); dryDone.set(key, r); return note({ ...r, cached: true }); }
+    if (dryDone.has(key)) {
+      const x = dryDone.get(key); dryDone.delete(key); dryDone.set(key, x);
+      return note({ ...x.r, cached: true, checkedAt: new Date(x.at).toISOString(), chain: x.r.chain && { ...x.r.chain, gen: st.state.gen } });
+    }
     if (dryRunning.has(key)) return dryRunning.get(key).then(note);
-    const p = ecodry1(a, st, ["--no-lint"]).then((r) => {
-      if (r && (r.ok || r.stage === "compile" || r.stage === "input" || (r.stage === "run" && !/MB of memory/.test(r.error || "")))) { dryDone.set(key, r); if (dryDone.size > 200) dryDone.delete(dryDone.keys().next().value); }
+    const p = ecodry1(a, st, ["--no-lint"], onPos).then((r) => {
+      if (r && (r.ok || r.stage === "compile" || r.stage === "input" || (r.stage === "run" && !/MB of memory/.test(r.error || "")))) { dryDone.set(key, { r, at: Date.now() }); if (dryDone.size > 200) dryDone.delete(dryDone.keys().next().value); }
       return r;
     }).finally(() => dryRunning.delete(key));
     dryRunning.set(key, p);
     return p.then(note);
   }
-  async function ecodry1({ name, slug, author, body }, st, extra) {
-    if (line.length >= 4) throw Object.assign(new Error(`${line.length} dry runs are queued on this small server; try again in a minute`), { code: 429 });
+  // A check that would not finish in time is refused before it starts, with the reason and when to come back,
+  // instead of failing after minutes. onPos(n) hears its place in the line while it waits.
+  async function ecodry1({ name, slug, author, body }, st, extra, onPos) {
+    if (st) {
+      const e = estimate();
+      if (line.length >= 3 || (e.known && e.ownS > 0.9 * DEADLINE_S) || (e.known && e.startS + e.ownS > 2 * DEADLINE_S)) {
+        const back = e.known ? Math.max(60, ((e.ahead ? e.need * e.ahead : 0) + e.need - cpu.balance) / BASE) : 60 * Math.max(1, e.ahead);
+        throw Object.assign(new Error((e.ahead ? `${e.ahead} check${e.ahead > 1 ? "s are" : " is"} ahead of yours on this small server, which runs one at a time` : "this small server's processor is slowed down right now") +
+          (e.known && cpu.balance < e.need ? ` (it has used up its burst allowance and runs at 1/16 of a core until it earns it back, so a check that takes about 15 s at full speed would take ${mins(wallFor(e.need, 0))})` : "") +
+          `. Your check was not started, so it did not count against anything; try again in about ${mins(back)}.`), { code: 429, busy: true, retryS: Math.round(back) });
+      }
+    }
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ecodry-"));
     if (st) fs.writeFileSync(path.join(dir, "state.json"), JSON.stringify(st));
     fs.writeFileSync(path.join(dir, ".body"), body);
-    if (active >= SLOTS) await new Promise((r) => line.push(r));
+    if (active >= SLOTS) {
+      const me = { go: null, onPos };
+      const p = new Promise((r) => { me.go = r; });
+      line.push(me); if (onPos) onPos(line.length);
+      await p;
+    }
     active++;
     try {
       const out = await new Promise((res) => execFile(ECODRY, ["--name", name, "--slug", slug, "--author", author, "--body-file", path.join(dir, ".body"), ...(st ? ["--state", path.join(dir, "state.json")] : []), "--json", ...extra],
@@ -398,7 +529,7 @@ export function ecoApi(h) {
       }
       return r;
     } finally {
-      active--; const n = line.shift(); if (n) n();
+      active--; const n = line.shift(); if (n) n.go(); line.forEach((x, i) => x.onPos && x.onPos(i + 1));
       fs.rm(dir, { recursive: true, force: true }, () => {});
     }
   }
@@ -411,17 +542,41 @@ export function ecoApi(h) {
     return { name, body };
   }
   const slugFor = (name) => h.slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
-  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, cached: r.cached || undefined, replay: r.replay, forecast: r.forecast, noisy: r.noisy || undefined, gas: r.gas, chain: r.chain });
+  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, cached: r.cached || undefined, checkedAt: r.checkedAt, replay: r.replay, forecast: r.forecast, noisy: r.noisy || undefined, gas: r.gas, chain: r.chain });
   // the forecast as the job log keeps it: the headline and the ranges, not the curves
   const brief = (x) => (x ? { headline: x.headline, seeds: x.seeds, rank: x.rank, share: x.share, extinct: x.extinct, note: x.note } : undefined);
 
   // ---- the guest entry
+  // How long each step of a release took in the last 5 releases on this server, in seconds; before there are
+  // any, rough figures from the releases of 2026-12-11 (about 270 to 400 s in all). The page's ETA is their sum.
+  const stepTimes = new Map(Object.entries({ check: 20, fund: 8, deploy: 10, live: 30, enter: 8, draw: 10, play: 35, replay: 45, ecology: 40,
+    "noisy-draw": 10, "noisy-play": 80, "noisy-replay": 45, "noisy-ecology": 60 }).map(([k, v]) => [k, { xs: [v], seed: true }]));
+  const expectS = () => Object.fromEntries([...stepTimes].map(([k, o]) => [k, [...o.xs].sort((a, b) => a - b)[Math.floor((o.xs.length - 1) / 2)]]));
+  function learnTimes(job) {
+    for (const s of job.steps) {
+      if (s.status !== "ok" || !s.t1 || (s.key === "check" && s.cached)) continue;
+      const o = stepTimes.get(s.key) || { xs: [], seed: false };
+      if (o.seed) { o.xs = []; o.seed = false; }
+      o.xs.push(Math.round((s.t1 - s.t0) / 1000)); if (o.xs.length > 5) o.xs.shift();
+      stepTimes.set(s.key, o);
+    }
+  }
   async function enterJob(job, key, w, ip) {
+    job.expect = expectS(); job.expectFrom = [...stepTimes.values()].some((o) => !o.seed) ? "the last releases on this server" : "the releases of 2026-12-11";
+    Object.defineProperty(job, "onClean", { enumerable: false, value: async () => {
+      job.replay = await replayOf(w.path).catch(() => null);
+      const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
+      job.result = p ? { ...p, page: page(w.path) } : null;
+      job.cleanAt = Date.now();
+    } });
     try {
-      h.step(job, "check", { label: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast." + paceNote() });
-      const r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body });
+      const CL = "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast.";
+      h.step(job, "check", { label: CL + paceNote() });
+      let r;
+      try { r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body }, (n) => h.step(job, "check", { label: CL + ` Waiting: ${n} check${n > 1 ? "s" : ""} ahead of yours (the server runs one at a time).` })); }
+      catch (e) { if (!e.busy) throw e; r = { ok: false, stage: "busy", error: e.message }; }
       if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
-      h.step(job, "check", { status: "ok", replay: brief(r.replay), forecast: r.forecast || undefined, noisyReplay: r.noisy ? brief(r.noisy.replay) : undefined });
+      h.step(job, "check", { status: "ok", label: r.cached ? "The forecast for this exact code passed " + Math.max(1, Math.round((Date.now() - Date.parse(r.checkedAt)) / 1000)) + " s ago with the league as it is now, so it is not run again" : CL, cached: !!r.cached, replay: brief(r.replay), forecast: r.forecast || undefined, noisyReplay: r.noisy ? brief(r.noisy.replay) : undefined });
       job.forecast = r.forecast; job.replayForecast = brief(r.replay); job.noisyReplayForecast = r.noisy ? brief(r.noisy.replay) : null;
       const treasury = await h.getTreasury();
       const { bal, left } = await budgetLeft();
@@ -458,7 +613,8 @@ export function ecoApi(h) {
       }
       if (!p && !job.replay) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
       job.timing = { seconds: Math.round((Date.now() - job.t0) / 1000), steps: job.steps.map((s) => ({ key: s.key, seconds: s.t1 ? Math.round((s.t1 - s.t0) / 1000) : null })) };
-      h.bust();
+      learnTimes(job);
+      h.bust(); expire();
       job.done = true;
     } catch (e) {
       const code = typeof e.code === "number" ? e.code : 0;
@@ -470,17 +626,48 @@ export function ecoApi(h) {
     } finally { if (w.dir) fs.rm(w.dir, { recursive: true, force: true }, () => {}); }
   }
 
+  // the reads every visitor's first page makes, kept warm (see snap above)
+  const HOTREADS = {
+    "eco-state": [4000, async () => ({ ...(await qE("StateJSON()")), ecology: ECO, league: LEAGUE, legends: `gno.land/p/${ADMIN}/legends` })],
+    "eco-hist": [30_000, () => historyOf(CW, 700)],
+    "eco-matrix": [30_000, () => qE("MatrixJSON()")],
+    "eco-founding": [600_000, async () => ({ ...(await qE("FoundingJSON()")), parity })],
+    "eco-league": [4000, () => qL("LeagueJSON()")],
+    "eco-replays": [5000, async () => {
+      const [b, st] = await Promise.all([qR("BoardJSON()"), qR("StateJSON()")]);
+      for (const e of b.entries) e.headline = runHeadline(e);
+      return { ...b, state: st, ecology2: ECO2, page: h.gnoweb + "/r/" + ECO2.replace(/^gno\.land\/r\//, "") };
+    }],
+    ...(NW.on ? {
+      "n-eco-state": [4000, async () => ({ ...(await NW.qE("StateJSON()")), ecology: NECO, league: NLEAGUE, replay: NREPLAY, noise: "1% of moves misread, 5 games per pair" })],
+      "n-eco-hist": [30_000, () => historyOf(NW, 500)],
+      "n-eco-league": [4000, () => NW.qL("LeagueJSON()")],
+      "n-eco-replays": [5000, async () => {
+        const [b, st] = await Promise.all([NW.qR("BoardJSON()"), NW.qR("StateJSON()")]);
+        for (const e of b.entries) { e.headline = runHeadline(e); if (UNENTRY.has(e.id)) e.cleanId = UNENTRY.get(e.id); }
+        return { ...b, state: st, replay: NREPLAY, page: h.gnoweb + "/r/" + NREPLAY.replace(/^gno\.land\/r\//, "") };
+      }],
+    } : {}),
+  };
+  const HOTREAD = (k) => snap(k, HOTREADS[k][0], () => read(HOTREADS[k][1]), { hot: true, wait: 1500 });
+  // read them all at boot and every minute, one after another (a few queries, no processor time to speak of)
+  const warm = async () => { for (const k of Object.keys(HOTREADS)) { HOT.add(k); await snapRead(k, () => read(HOTREADS[k][1])).catch(() => {}); } };
+  setTimeout(warm, 2000); setInterval(warm, 60_000);
+  // after an entry has played, the next read of each is a fresh one
+  const expire = () => { for (const x of snaps.values()) x.t = 0; };
+
   return {
-    "GET /api/eco/state": async () => cached("eco-state", 4000, () => read(async () => ({ ...(await qE("StateJSON()")), ecology: ECO, league: LEAGUE, legends: `gno.land/p/${ADMIN}/legends`, playing: !!playState.busy, playError: playState.error }))),
+    "GET /api/eco/state": async () => ({ ...(await HOTREAD("eco-state")), playing: !!playState.busy, playError: playState.error }),
+    // the stride asked for is a ceiling on detail: the kept history (about 700 records) is thinned to it when coarser
     "GET /api/eco/history": async (req, res, url) => {
       const s = +(url.searchParams.get("stride") || 1);
       if (!Number.isInteger(s) || s < 1 || s > 10000) throw bad("stride is a whole number from 1 to 10000");
-      return cached("eco-hist" + s, 10_000, () => read(() => qE("HistoryJSON(" + s + ")")));
+      return thin(await HOTREAD("eco-hist"), s);
     },
     "GET /api/eco/program": async (req, res, url) => {
       const id = url.searchParams.get("id") || "";
       if (!ID_RE.test(id)) throw bad("bad program id: 1980/<name> or a realm path");
-      return cached("eco-prog" + id, 5000, () => read(async () => {
+      return snap("eco-prog" + id, 5000, () => read(async () => {
         const st = await qE("StateJSON()");
         if (!st.programs.some((p) => p.id === id)) throw notFound("no program " + id + " in the population (yet): see /api/eco/where?path=" + id);
         return { ...(await qE("ProgJSON(" + JSON.stringify(id) + ")")), page: page(id) };
@@ -488,20 +675,18 @@ export function ecoApi(h) {
     },
     // every entry's replay of 1980 (ecology/v2): the leaderboard, and one entry's run
     "GET /api/eco/pace": async () => pace(),
-    "GET /api/eco/replays": async () => cached("eco-replays", 5000, () => read(async () => {
-      const [b, st] = await Promise.all([qR("BoardJSON()"), qR("StateJSON()")]);
-      for (const e of b.entries) e.headline = runHeadline(e);
-      return { ...b, state: st, ecology2: ECO2, page: h.gnoweb + "/r/" + ECO2.replace(/^gno\.land\/r\//, "") };
-    })),
+    "GET /api/eco/replays": async () => HOTREAD("eco-replays"),
     "GET /api/eco/replay": async (req, res, url) => {
       const id = url.searchParams.get("id") || "";
       if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
-      return cached("eco-replay" + id, 10_000, () => read(() => replayOf(id)));
+      return snap("eco-replay" + id, 10_000, () => read(() => replayOf(id)));
     },
-    "GET /api/eco/matrix": async () => cached("eco-matrix", 30_000, () => read(() => qE("MatrixJSON()"))),
-    "GET /api/eco/founding": async () => cached("eco-founding", 60_000, () => read(async () => ({ ...(await qE("FoundingJSON()")), parity }))),
-    "GET /api/eco/league": async () => cached("eco-league", 4000, () => read(() => qL("LeagueJSON()"))),
-    "GET /api/eco/stuck": async () => cached("eco-stuck", 4000, () => read(async () => ({ stuck: await qL("StuckJSON()") }))),
+    "GET /api/eco/matrix": async () => HOTREAD("eco-matrix"),
+    "GET /api/eco/founding": async () => HOTREAD("eco-founding"),
+    "GET /api/eco/league": async () => HOTREAD("eco-league"),
+    "GET /api/eco/stuck": async () => snap("eco-stuck", 4000, () => read(async () => ({ stuck: await qL("StuckJSON()") }))),
+    // the kept answers of the hot reads, for tools/eco-snap.mjs (baked into the image at deploy time)
+    "GET /api/eco/snapshot": async () => { const o = {}; for (const k of HOT) if (snaps.has(k)) { const { v, at, height } = snaps.get(k); o[k] = { v, at, height }; } return o; },
     "GET /api/eco/forecast": async (req, res, url) => {
       const p = url.searchParams.get("path") || "", g = +(url.searchParams.get("gens") || 0);
       if (!PATH_RE.test(p)) throw bad("that is not a realm path of the form gno.land/r/<address>/<name>");
@@ -513,8 +698,8 @@ export function ecoApi(h) {
     },
     "POST /api/eco/check": async (req) => {
       const { name, body } = input(await h.body(req));
-      const r = await ecodry({ name, slug: h.slugify(name).slice(0, 24) + "dry", author: "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", body });
-      return short(r);
+      try { return short(await ecodry({ name, slug: h.slugify(name).slice(0, 24) + "dry", author: "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", body })); }
+      catch (e) { if (e.busy) return { ok: false, stage: "busy", error: e.message, retryS: e.retryS }; throw e; }
     },
     "POST /api/eco/wrap": async (req) => {
       const b = await h.body(req);
@@ -523,7 +708,8 @@ export function ecoApi(h) {
       const slug = slugFor(name);
       let w;
       try { w = h.wrap({ name, slug, author: b.author, body, eco: true }); } catch (e) { if (e instanceof h.WrapError) throw bad(e.message); throw e; }
-      const r = await ecodry({ name, slug, author: b.author, body });
+      let r;
+      try { r = await ecodry({ name, slug, author: b.author, body }); } catch (e) { if (e.busy) return { ok: false, stage: "busy", error: e.message, retryS: e.retryS }; throw e; }
       if (!r.ok) return short(r);
       return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })).sort((a, c) => (a.name < c.name ? -1 : 1)),
         replay: r.replay, forecast: r.forecast, noisy: r.noisy || undefined, league: LEAGUE, ecology: ECO, ecology2: ECO2, noisyLeague: NLEAGUE, noisyEcology: NECO, noisyReplay: NREPLAY, chain: h.chain, rpc: h.rpc };
@@ -564,48 +750,44 @@ export function ecoApi(h) {
       if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key; call the league's and the ecology's Play with gnokey"), { code: 503 });
       const job = { id: crypto.randomBytes(8).toString("hex"), kind: "eco-play", steps: [], t0: Date.now(), done: false };
       h.jobs.set(job.id, job);
-      playAll(job).then((st) => { job.result = st ? { gen: st.gen, left: st.left, programs: st.programs.length } : null; job.done = true; h.bust(); },
+      playAll(job).then((st) => { job.result = st ? { gen: st.gen, left: st.left, programs: st.programs.length } : null; job.done = true; h.bust(); expire(); },
         (e) => { const s = job.steps.find((x) => x.status === "running"); const msg = typeof e.code === "number" ? e.message : h.chainError(e); if (s) h.step(job, s.key, { status: "failed", error: msg }); job.error = msg; job.done = true; });
       return { job: job.id };
     },
     // ---- the noisy world: the same reads on noisy/league, noisy/ecology and noisy/replay
-    "GET /api/eco/noisy/state": async () => cached("n-eco-state", 4000, () => read(async () => ({ ...(await NW.qE("StateJSON()")), ecology: NECO, league: NLEAGUE, replay: NREPLAY, noise: "1% of moves misread, 5 games per pair", playing: !!playState.busy, playError: playState.error }))),
+    "GET /api/eco/noisy/state": async () => ({ ...(await HOTREAD("n-eco-state")), playing: !!playState.busy, playError: playState.error }),
     "GET /api/eco/noisy/history": async (req, res, url) => {
       const s = +(url.searchParams.get("stride") || 1);
       if (!Number.isInteger(s) || s < 1 || s > 10000) throw bad("stride is a whole number from 1 to 10000");
-      return cached("n-eco-hist" + s, 10_000, () => read(() => NW.qE("HistoryJSON(" + s + ")")));
+      return thin(await HOTREAD("n-eco-hist"), s);
     },
     "GET /api/eco/noisy/program": async (req, res, url) => {
       const id = url.searchParams.get("id") || "";
       if (!ID_RE.test(id)) throw bad("bad program id: 1980/<name> or a realm path");
-      return cached("n-eco-prog" + id, 5000, () => read(async () => {
+      return snap("n-eco-prog" + id, 5000, () => read(async () => {
         const st = await NW.qE("StateJSON()");
         if (!st.programs.some((p) => p.id === id)) throw notFound("no program " + id + " in the noisy population (yet)");
         return { ...(await NW.qE("ProgJSON(" + JSON.stringify(id) + ")")), page: h.gnoweb + "/r/" + NECO.replace(/^gno\.land\/r\//, "") + ":prog/" + id };
       }));
     },
-    "GET /api/eco/noisy/replays": async () => cached("n-eco-replays", 5000, () => read(async () => {
-      const [b, st] = await Promise.all([NW.qR("BoardJSON()"), NW.qR("StateJSON()")]);
-      for (const e of b.entries) { e.headline = runHeadline(e); if (UNENTRY.has(e.id)) e.cleanId = UNENTRY.get(e.id); }
-      return { ...b, state: st, replay: NREPLAY, page: h.gnoweb + "/r/" + NREPLAY.replace(/^gno\.land\/r\//, "") };
-    })),
+    "GET /api/eco/noisy/replays": async () => HOTREAD("n-eco-replays"),
     "GET /api/eco/noisy/replay": async (req, res, url) => {
       const id = url.searchParams.get("id") || "";
       if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
-      return cached("n-eco-replay" + id, 10_000, () => read(() => replayOf(id, NW)));
+      return snap("n-eco-replay" + id, 10_000, () => read(() => replayOf(id, NW)));
     },
     "GET /api/eco/noisy/parity": async () => {
       const c = noisyParity.cells, f = noisyParity.founding;
       if (!c && !f) throw notFound("this server has no noisy parity files (ref/noisy_parity.json, ref/noisy_eco_parity.json)");
       return { cells: c && { ...c, differing: c.differing.slice(0, 20) }, founding: f && { ...f, perProgram: undefined } };
     },
-    "GET /api/eco/noisy/league": async () => cached("n-eco-league", 4000, () => read(() => NW.qL("LeagueJSON()"))),
-    "GET /api/eco/noisy/stuck": async () => cached("n-eco-stuck", 4000, () => read(async () => ({ stuck: await NW.qL("StuckJSON()") }))),
+    "GET /api/eco/noisy/league": async () => HOTREAD("n-eco-league"),
+    "GET /api/eco/noisy/stuck": async () => snap("n-eco-stuck", 4000, () => read(async () => ({ stuck: await NW.qL("StuckJSON()") }))),
     // one match of the noisy league, game by game, with the moves each side misread (lower case)
     "GET /api/eco/noisy/match": async (req, res, url) => {
       const a = url.searchParams.get("a") || "", b = url.searchParams.get("b") || "";
       if (!ID_RE.test(a) || !ID_RE.test(b)) throw bad("a and b are program ids");
-      return cached("n-eco-match" + a + "|" + b, 60_000, () => read(() => NW.qL("MatchJSON(" + JSON.stringify(a) + "," + JSON.stringify(b) + ")")));
+      return snap("n-eco-match" + a + "|" + b, 600_000, () => read(() => NW.qL("MatchJSON(" + JSON.stringify(a) + "," + JSON.stringify(b) + ")")));
     },
     // one program in both worlds: its replay of 1980 clean (ecology/v2) and noisy (noisy/replay).
     // An entry of the clean league before the noisy world existed has its noisy counterpart in the
@@ -613,7 +795,7 @@ export function ecoApi(h) {
     "GET /api/eco/worlds": async (req, res, url) => {
       const id = url.searchParams.get("id") || "";
       if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
-      return cached("eco-worlds" + id, 10_000, () => read(async () => {
+      return snap("eco-worlds" + id, 10_000, () => read(async () => {
         const nid = REENTRY.get(id) || id;
         // a world without a run for this id is null; any other error (a node not answering) fails the request, so it is not cached
         const none = (e) => (e.code === 404 || notDeployed(e) !== e ? null : Promise.reject(e));

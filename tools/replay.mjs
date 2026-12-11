@@ -153,27 +153,32 @@ export function ordinal(n) {
 const range = (a, b, f) => (f(a) === f(b) ? f(a) : f(a) + "–" + f(b));
 const fmtN = (n) => Number(n).toLocaleString("en-US");
 
-// runHeadline: one run's result in one sentence, word for word the realm's
-// headline() on its entry page (h: a run's head from ReplayJSON or TrialJSON).
+// runHeadline: one run's result in one sentence, the realm's headline() on its entry page (h: a run's head
+// from ReplayJSON or TrialJSON) in the same words, except a program that died out: the realm says
+// "ends 6th of 16 with 0.00%, extinct at generation N"; this says "died out at generation N", since the
+// place of a program with no share left means nothing.
 export function runHeadline(h) {
-  let s = h.name + " ends " + ordinal(h.rank) + " of " + h.of + " with " + pct2(h.share);
+  let s = h.name;
   if (h.extinctGen >= 0) {
-    s += ", extinct at generation " + h.extinctGen;
+    s += " died out at generation " + h.extinctGen;
     if (h.peakGen > 0) s += " after a peak of " + pct2(h.peak) + " at generation " + h.peakGen;
-  } else if (Number(h.peak) > Number(h.share) && h.peakGen > 0) s += " (peak " + pct2(h.peak) + " at generation " + h.peakGen + ")";
+  } else s += " ends " + ordinal(h.rank) + " of " + h.of + " with " + pct2(h.share);
+  if (h.extinctGen < 0 && Number(h.peak) > Number(h.share) && h.peakGen > 0) s += " (peak " + pct2(h.peak) + " at generation " + h.peakGen + ")";
   return s + "; Tit for Tat ends " + ordinal(h.tft.rank) + " with " + pct2(h.tft.share) + ".";
 }
 
 // forecastHeadline: the range over the forecast seeds, in the same words, except
 // that the program of 1980 is "1980's Tit for Tat", and a program the visitor
-// also called Tit for Tat is "Your Tit for Tat", so the two are told apart.
+// also called Tit for Tat is "Your Tit for Tat", so the two are told apart, and a program that dies out
+// in every seed is said to die out (when), not given a place with 0.00%.
 // sum: ecodry's replay summary (rank, share, extinct, peak, peakGen, tft, seeds).
 export function forecastHeadline(sum) {
   const pr = (a, b) => (pct2(a) === pct2(b) ? pct2(a) : pct2(a).slice(0, -1) + "–" + pct2(b));
   const self = /^\s*tit[\s-]*for[\s-]*tat\s*$/i.test(sum.self) ? "Your " + sum.self.trim() : sum.self;
-  let s = self + " ends " + range(sum.rank[0], sum.rank[1], ordinal) + " of " + sum.of + " with " + pr(sum.share[0], sum.share[1]);
   const e = sum.extinct;
-  if (e.seeds === sum.seeds) s += ", extinct at generation " + range(e.gens[0], e.gens[1], String) + (sum.peakGen[0] > 0 ? " after a peak of " + pr(sum.peak[0], sum.peak[1]) : "");
+  let s = self + " ends " + range(sum.rank[0], sum.rank[1], ordinal) + " of " + sum.of + " with " + pr(sum.share[0], sum.share[1]);
+  // dead in every seed: when it died, not a place with 0.00%
+  if (e.seeds === sum.seeds) s = self + " dies out at generation " + range(e.gens[0], e.gens[1], String) + " in every seed" + (sum.peakGen[0] > 0 ? " after a peak of " + pr(sum.peak[0], sum.peak[1]) : "");
   else if (e.seeds > 0) s += "; extinct in " + e.seeds + " of " + sum.seeds + " seeds, at generation " + range(e.gens[0], e.gens[1], String);
   return s + "; 1980's Tit for Tat ends " + range(sum.tft.rank[0], sum.tft.rank[1], ordinal) + " with " + pr(sum.tft.share[0], sum.tft.share[1]) + ".";
 }
