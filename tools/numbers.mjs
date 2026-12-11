@@ -183,6 +183,8 @@ n.ecology = await (async () => {
         noisyShare: 0.7321, noisyPeakShare: 0.7412, noisyPeakGen: 217, noisyTftRank: 3, noisyTftShare: 0.0853, noiseShownPct: 1,
         chartTicks: { sharePct: [0, 20, 40, 60, 80, 100] },
       },
+      // film v13: gnoscan's page of that release's deploy transaction (the first of its on-chain steps), captured
+      releaseTx: {capturedUTC: "2026-12-11 18:43", source: "https://gnoscan.io/transactions/details?txhash=Lw9hPU%2FSmTqCcx%2BtCzKuxZ28hcXxyZsOf5tDjX8evOI%3D&chainId=onyx-1 (film-eco/src/screen/steps-gs13b.json, headless Chrome)", what: "the release's first on-chain step: the deploy (AddPackage) of the entry's realm", chainId: "onyx-1", status: "Success", deployHeight: 1779869, blockTimeUTC: "2026-12-11T10:24:16Z", hash: "2f0f613d4fd2993a82731fad0b32aec59dbc85c5f1c99b0e7f9b438d7f1ebce2", hashB64: "Lw9hPU/SmTqCcx+tCzKuxZ28hcXxyZsOf5tDjX8evOI=", msgType: "/vm.m_addpkg", files: ["forgivingcopycat0b3c.gno","gnomod.toml"]},
     },
   };
 })();
