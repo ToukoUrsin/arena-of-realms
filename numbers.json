@@ -655,6 +655,34 @@
       "mean": 0
      }
     ]
+   },
+   "homePage": {
+    "capturedUTC": "2026-12-11 20:52",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/ home page (film-eco/src/screen/steps-hm15.json and steps-hn15.json, headless Chrome); data /api/eco/state",
+    "foundingGen": 17512,
+    "foundingSharesShown": {
+     "Tit For Tat": 0.132756415,
+     "Tideman and Chieruzzi": 0.104862524,
+     "Nydegger": 0.103156394,
+     "Grofman": 0.11489743,
+     "Shubik": 0.118816653,
+     "Stein and Rapoport": 0.125193476,
+     "Grudger (Friedman)": 0.085462424,
+     "Davis": 0.083859432,
+     "Third Strike Forgiver": 0.01
+    },
+    "chartTicksPct": [
+     0,
+     25,
+     50,
+     75,
+     100
+    ],
+    "noisyChart": "the shared noisy population chart, widened so its first generations fill the view (to about generation 4,000)",
+    "codeHelp": {
+     "text": "pd.Choose(r, 0.9) cooperates with probability 0.9",
+     "chooseProb": 0.9
+    }
    }
   }
  },
