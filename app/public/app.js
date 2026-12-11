@@ -23,8 +23,22 @@ const HOME = MOCK ? "?mock=1" : "./";
 
 // ---------- API (and the mock files behind ?mock=1) ----------
 class ApiError extends Error { constructor(m, code) { super(m); this.code = code; } }
+// Entries the builder made through the guest path (no wallet) to test it: the chain counts them as visitors'
+// (their guest keys are not on the league's builders list), so the page names them here.
+const BUILDER_TESTS = new Set([
+  "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
+  "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
+]);
+function markBuilder(j) {
+  const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
+  if (j && typeof j === "object") { (j.programs || []).forEach(mark); (j.standings || []).forEach(mark); mark(j.program); }
+  return j;
+}
 async function api(p, opts) {
   if (MOCK) return mockApi(p, opts);
+  return markBuilder(await apiRaw(p, opts));
+}
+async function apiRaw(p, opts) {
   let r;
   try { r = await fetch(p, opts); }
   catch (e) {
@@ -190,7 +204,7 @@ function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); f
 function stack(box, o) {
   box.innerHTML = "";
   const W = Math.max(280, box.clientWidth), H = o.height, small = W < 560;
-  const m = { l: small ? 30 : 38, r: 4, t: o.entries?.length ? 24 : 10, b: o.ext?.length ? 42 : 26 };
+  const m = { l: small ? 30 : 38, r: 4, t: o.entries?.length ? 24 : 10, b: o.ext?.length ? 50 : 26 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, box);
   const X = xScale(o.segs, o.mode, m.l, pw);
@@ -237,24 +251,29 @@ function stack(box, o) {
       const next = o.entries[k + 1] ? X(o.entries[k + 1].gen) : m.l + pw;
       const room = Math.max(0, next - x - 10), chars = Math.floor(room / 6.1);
       if (chars < 4) return;
+      const lab = e.label.length > chars && e.short ? e.short : e.label;
       const t = el("text", { x: x + (e.gen > o.segs[0][0] ? 4 : 0), y: m.t - 9, class: "elab" }, svg);
-      t.textContent = e.label.length > chars ? e.label.slice(0, chars - 1) + "…" : e.label;
+      t.textContent = lab.length > chars ? lab.slice(0, chars - 1) + "…" : lab;
     });
   }
-  // extinctions: a rail of dots under the plot
-  const railY = m.t + ph + 9, dots = [];
+  // extinctions: a rail of marks under the plot, each cluster named
+  const railY = m.t + ph + 10, dots = [];
   if (o.ext?.length) {
-    const levels = [];
-    for (const e of [...o.ext].sort((a, b) => a.gen - b.gen)) {
-      const x = X(e.gen); let lv = 0;
-      while (levels[lv] !== undefined && x - levels[lv] < 8 && lv < 2) lv++;
-      levels[lv] = x;
-      const c = el("circle", { cx: x, cy: railY + lv * 7, r: 3.2, fill: e.i === o.acc ? ACC : "#554d42", stroke: "#f4efe4", "stroke-width": 1.5 }, svg);
-      dots.push({ e, c, x, y: railY + lv * 7 });
-    }
+    const sorted = [...o.ext].sort((a, b) => a.gen - b.gen), groups = [];
+    for (const e of sorted) { const x = X(e.gen), gp = groups.at(-1); if (gp && x - gp.x1 < 26) { gp.list.push(e); gp.x1 = x; } else groups.push({ list: [e], x0: x, x1: x }); }
+    groups.forEach((gp, k) => {
+      el("line", { x1: gp.x0, x2: gp.x1, y1: railY, y2: railY, stroke: "#8a2f1d", "stroke-width": 2, "stroke-linecap": "round" }, svg);
+      for (const e of gp.list) { const x = X(e.gen); el("line", { x1: x, x2: x, y1: railY - 5, y2: railY + 5, stroke: e.i === o.acc ? ACC : "#8a2f1d", "stroke-width": 1.6 }, svg); dots.push({ e, x, y: railY }); }
+      const next = groups[k + 1] ? groups[k + 1].x0 : m.l + pw, room = next - gp.x1 - 12, chars = Math.floor(room / 6.2);
+      const one = gp.list.length === 1, a = gp.list[0], z = gp.list.at(-1);
+      const full = one ? o.names[a.i] + " dies out, gen " + fmt(a.gen) : gp.list.length + " die out, gen " + fmt(a.gen) + "–" + fmt(z.gen);
+      const brief = one ? "dies out" : gp.list.length + " die out";
+      const lab = full.length <= chars ? full : brief.length <= chars ? brief : "";
+      if (lab) { const t = el("text", { x: gp.x1 + 7, y: railY + 4, class: "xlab" }, svg); t.textContent = lab; }
+    });
   }
   // x axis
-  const axY = m.t + ph + (o.ext?.length ? 32 : 16);
+  const axY = m.t + ph + (o.ext?.length ? 36 : 16);
   for (const t of xTicks(o.segs, o.mode, X, small ? 30 : 36)) {
     el("line", { x1: t.x, x2: t.x, y1: m.t + ph, y2: m.t + ph + 4, stroke: "#554d42", "stroke-width": 1 }, svg);
     const tx = el("text", { x: Math.min(t.x, m.l + pw - 2), y: axY, "text-anchor": t.x > m.l + pw - 20 ? "end" : t.x < m.l + 10 ? "start" : "middle", class: t.strong ? "ax-t" : "ax" }, svg);
@@ -385,10 +404,10 @@ function runSegs(st) {
 }
 function runEntries(st, segs) {
   return segs.map(([a]) => {
-    if (a === 0) return { gen: 0, label: "Gen 0: the fifteen of 1980, equal shares" };
+    if (a === 0) return { gen: 0, label: "The fifteen of 1980, equal shares", short: "1980" };
     const ps = st.programs.filter((p) => p.startGen === a && !p.legend);
-    const nm = ps.length === 1 ? ps[0].name + " enters" : ps.length + " programs enter";
-    return { gen: a, label: "Gen " + fmt(a) + ": " + nm };
+    const nm = ps.length === 1 ? ps[0].name : ps.length + " programs";
+    return { gen: a, label: nm + (ps.length > 1 ? " enter" : " enters"), short: nm };
   });
 }
 function stackOrder(ids) {
@@ -405,7 +424,7 @@ function renderPop() {
   const acc = accentId(), ai = HIST.ids.indexOf(acc), segs = runSegs(STATE);
   const small = box.clientWidth < 560;
   stack(box, {
-    ids: HIST.ids, names: HIST.names, rows: HIST.rows, segs, mode: XMODE, height: small ? 362 : 452,
+    ids: HIST.ids, names: HIST.names, rows: HIST.rows, segs, mode: XMODE, height: small ? 430 : Math.max(420, Math.min(560, innerHeight - 405)),
     order: stackOrder(HIST.ids), color: (i) => colorOf(progById(HIST.ids[i])), acc: ai,
     entries: runEntries(STATE, segs),
     ext: STATE.programs.filter((p) => p.extinctGen >= 0).map((p) => ({ i: HIST.ids.indexOf(p.id), gen: p.extinctGen, taker: p.taker })).filter((e) => e.i >= 0),
@@ -415,18 +434,39 @@ function renderPop() {
   $("pop-cap").innerHTML = (MOCK ? "<b>Sample data</b> from <code>/mock</code>, not the chain. " : "Read from the ecology realm on " + esc(CFG.chain || "onyx-1") + ". ") +
     "Band heights add up to the whole population at each generation (" + fmt(HIST.rows.length) + " records, one every " + fmt(rec) + " generations" + (HIST.stride > 1 ? ", thinned for the page" : "") + "). " +
     (p ? "<b>" + esc(p.name) + "</b>, " + accentWhy(acc) + ", is in amber. " : "") +
-    "Dots under the axis mark extinctions. " +
+    "Red marks under the plot are extinctions (share below one in a million). " +
     (XMODE === "runs" ? "Time: each run (the founding run, then the run after each entry) gets equal width, with square-root time inside it, so the first generations after an entry, where most of the change happens, stay readable." : "Time: linear, every generation the same width.") +
     " Point at the chart, or focus it and use the arrow keys, to read any generation; click a band to open that program.";
 }
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
+const word = (n) => WORDS[n] ?? fmt(n);
 function renderNow() {
   const el = $("now"); el.classList.remove("down");
-  const n = STATE.programs.length, alive = STATE.programs.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length;
-  const lead = [...STATE.programs].sort((a, b) => b.share - a.share).slice(0, 3);
-  el.innerHTML = '<span class="live" aria-hidden="true"></span><b>Generation ' + fmt(STATE.gen) + "</b>" + (MOCK ? " in sample data" : " on " + esc(CFG.chain || "onyx-1")) + ". " +
-    fmt(alive) + " of " + fmt(n) + " programs alive. Leading: " + lead.map((p) => esc(p.name) + " " + pct(p.share)).join(", ") + "." +
-    (STATE.left > 0 ? " " + fmt(STATE.left) + " generations wait for the next Play transaction." : "") +
-    (STATE.leagueDone > n ? " " + (STATE.leagueDone - n) + " program" + (STATE.leagueDone - n > 1 ? "s have" : " has") + " finished the league and enter" + (STATE.leagueDone - n > 1 ? "" : "s") + " at the next Play." : "");
+  const ps = STATE.programs, n = ps.length, alive = ps.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length;
+  el.innerHTML = '<span class="live" aria-hidden="true"></span><b>Generation ' + fmt(STATE.gen) + "</b>" + (MOCK ? " in sample data" : " on " + esc(CFG.chain || "onyx-1")) + " · " +
+    fmt(alive) + " of " + fmt(n) + " programs alive" +
+    (STATE.left > 0 ? " · " + fmt(STATE.left) + " generations wait for the next Play transaction" : "") +
+    (STATE.leagueDone > n ? " · " + (STATE.leagueDone - n) + " finished the league and enter" + (STATE.leagueDone - n > 1 ? "" : "s") + " at the next Play" : "");
+  // the headline and the line under it say only what the state from the chain says
+  if (!STATE.gen) return;
+  const lead = [...ps].sort((a, b) => b.share - a.share)[0];
+  const legends = ps.filter((p) => p.legend > 0), deadL = legends.filter((p) => p.extinctGen >= 0);
+  const where = MOCK ? "In the sample data" : "On chain";
+  $("headline").textContent = lead.id === "1980/tft"
+    ? where + ", as in Axelrod 1984, " + lead.name + (STATE.left > 0 ? " holds" : " ends with") + " the largest share."
+    : where + ", " + lead.name + " holds the largest share at generation " + fmt(STATE.gen) + ".";
+  let l = "";
+  if (deadL.length) {
+    const tk = [...new Set(deadL.map((p) => p.taker))];
+    l += cap1(word(deadL.length)) + " of the " + word(legends.length) + " programs of 1980 die out" +
+      (tk.length === 1 && tk[0] ? ", and as each one declined, " + esc(nameOf(tk[0])) + " gained the most." : ".");
+  } else l += "All " + word(legends.length) + " programs of 1980 are still alive.";
+  const ents = ps.filter((p) => !p.legend);
+  if (ents.length) {
+    const dead = ents.filter((p) => p.extinctGen >= 0).length;
+    l += " Since then " + word(ents.length) + " program" + (ents.length > 1 ? "s have" : " has") + " entered; " + (dead ? word(dead) + (dead > 1 ? " have" : " has") + " died out." : "none has died out.");
+  }
+  $("lede").innerHTML = l;
 }
 function renderEvents() {
   const ps = STATE.programs, acc = accentId();
@@ -456,6 +496,7 @@ function popDown(e) {
   box.innerHTML = '<p class="chart-msg"><b>The population is not answering right now.</b>' + esc(cap1(e.message)) + '. Nothing on this page is filled in without it. <button type="button" class="quiet" id="pop-retry">Try again</button></p>';
   $("pop-retry").onclick = () => loadPop();
   const n = $("now"); n.classList.add("down"); n.innerHTML = '<span class="live" aria-hidden="true"></span>Could not read the population from the chain.';
+  $("lede").textContent = "";
   $("pop-cap").textContent = ""; $("events").innerHTML = "";
 }
 const cap1 = (s) => String(s || "").replace(/^./, (c) => c.toUpperCase()).replace(/\.$/, "");
@@ -494,12 +535,14 @@ async function renderProgram(id) {
   document.title = p.name + ": " + (p.extinctGen >= 0 ? "extinct at generation " + fmt(p.extinctGen) : pct(p.share) + " of the population") + " · Arena of Realms";
   const after = (g) => fmt(g - p.startGen);
   let v = p.legend ? "<b>" + esc(p.name) + "</b> was one of the fifteen programs of 1980 (" + esc(BY[p.legend] || "") + ") and started the founding run with " + pct(p.startShare) + " of the population. "
-    : "<b>" + esc(p.name) + "</b> entered at generation " + fmt(p.startGen) + " with " + pct(p.startShare) + " of the population. ";
+    : "<b>" + esc(p.name) + "</b>" + (p.ours ? ", a demo entry by the builder," : "") + " entered at generation " + fmt(p.startGen) + " with " + pct(p.startShare) + " of the population. ";
   if (p.extinctGen >= 0) v += "It died out at generation " + fmt(p.extinctGen) + (p.legend ? "" : ", " + after(p.extinctGen) + " generations later") + "." + (p.taker ? " The program that gained most as it declined: <b>" + esc(nameOf(p.taker)) + "</b>." : "");
   else if (p.benchedGen >= 0) v += "The league benched it at generation " + fmt(p.benchedGen) + ".";
   else v += "At generation " + fmt(now) + " it holds <b>" + pct(p.share) + "</b>" + (p.peak > p.share * 1.002 ? ", down from a peak of " + pct(p.peak) + " at generation " + fmt(p.peakGen) : p.share > p.startShare * 1.002 ? ", its highest yet" : "") + ".";
   $("prog-verdict").innerHTML = v;
-  const pts = d.curve.map(([g, u]) => [g, u / unit]);
+  // the record at the entry generation was taken before the entry: the share at entry is startShare
+  const pts = d.curve.filter(([g]) => g >= p.startGen).map(([g, u]) => [g, u / unit]);
+  if (pts.length && pts[0][0] === p.startGen && !pts[0][1] && p.startShare > 0) pts[0][1] = p.startShare;
   if (!pts.length) pts.push([p.startGen, p.startShare]);
   const end = pts.at(-1)[0], segs = [[p.startGen, Math.max(end, p.startGen + 1)]];
   const color = ACC;
@@ -575,7 +618,7 @@ $("ask").addEventListener("submit", async (ev) => {
   if (idea.length < 3) { say("askout", "Describe the strategy in a few words first.", "bad"); $("idea").focus(); return; }
   b.disabled = true; b.textContent = "Writing…"; $("askout").hidden = true;
   try {
-    const { job } = await api("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea }) });
+    const { job } = await api("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea, eco: true }) });
     let j;
     for (;;) { j = await api("/api/job?id=" + job); renderJob(j, $("wprogress")); if (j.done) break; await sleep(700); }
     if (j.error) throw new Error(j.error);
@@ -583,11 +626,11 @@ $("ask").addEventListener("submit", async (ev) => {
     code.value = res.body; nameIn.value = res.name; lines(); saveCode(); pressed(-1); staleForecast();
     code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
     if (res.failed) { say("askout", esc(res.model) + " wrote “" + esc(res.name) + "”, but the check stopped it: " + esc(res.failed) + "\nThe code is in the editor below; you can fix it by hand.", "bad"); return; }
-    let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below; the forecast runs now.";
+    let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below" + (res.forecast ? "; its forecast is in step 2." : "; the forecast runs now.");
     if (res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim())) h = "<b>Not exactly what you asked.</b> " + esc(res.differs) + "<br>" + h;
     say("askout", h, res.differs ? "warn" : "");
     $("wprogress").hidden = true;
-    forecast();
+    if (res.forecast) { $("fc-status").hidden = true; renderForecast(res.forecast, res.ms); } else forecast();
   } catch (e) { say("askout", esc(cap1(e.message)) + ".", "bad"); }
   finally { b.disabled = false; b.textContent = "Write it"; }
 });
@@ -686,7 +729,7 @@ async function followJob(job, path, expect, labels) {
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
       if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
-      await loadPop(); leagueCache = null; loadLeague();
+      await loadPop(); leagueCache = null; loadLeague(); loadQuota();
       if (path) go(path);
       return j;
     }
@@ -702,7 +745,7 @@ $("enter").addEventListener("click", async () => {
     store("eco:job", JSON.stringify({ job: r.job, path: r.path, t: Date.now() }));
     await followJob(r.job, r.path, EXPECT, ELABELS);
   } catch (e) { fail(e.message); }
-  finally { busy(false, "enter"); }
+  finally { busy(false, "enter"); loadQuota(); }
 });
 
 // Adena: the visitor's own wallet signs the deploy and the entry; the server only wraps, forecasts and plays.
@@ -784,6 +827,19 @@ addEventListener("load", () => { adenaFirst(); setTimeout(adenaFirst, 800); });
 // ---------- the league ----------
 let leagueCache = null;
 const leagueData = () => (leagueCache ||= api("/api/eco/league").catch((e) => { leagueCache = null; throw e; }));
+// the no-wallet entries left today, from the server's own counters
+async function loadQuota() {
+  if (MOCK) return;
+  try {
+    const q = await api("/api/eco/quota"), s = $("quota");
+    s.hidden = false;
+    s.textContent = !q.treasury ? "This server has no treasury key, so releasing without a wallet is off; Sign with Adena still works."
+      : !q.left ? "Today's " + fmt(q.perDay) + " no-wallet entries are used up (they reset at 00:00 UTC). The forecast still works, and Sign with Adena plays from your own wallet."
+      : !q.visitorLeft ? "You have used your " + fmt(q.perVisitor) + " no-wallet entries for today (UTC). Sign with Adena has no daily limit."
+      : "Without a wallet: " + fmt(q.left) + " of today's " + fmt(q.perDay) + " entries are left (UTC), " + fmt(q.visitorLeft) + " of them for you.";
+    $("enter").disabled = !q.treasury || !q.visitorLeft;
+  } catch {}
+}
 async function loadLeague() {
   let L;
   try { L = await leagueData(); } catch (e) { $("league-cap").textContent = "Could not read the league: " + e.message; return; }
@@ -840,7 +896,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = true; }
   await loadPop();
   route(false);
-  loadLeague(); loadProof();
+  loadLeague(); loadProof(); loadQuota();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
     busy(true, "enter");

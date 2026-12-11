@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -45,11 +45,9 @@
   </section>
 
   <section class="hero" id="hero" aria-labelledby="headline">
-    <h1 id="headline"><span>Write a program.</span> <span>Release it into Axelrod's 1980 population.</span> <span>Watch whether it survives.</span></h1>
-    <div class="dek">
-      <p>In 1980 Robert Axelrod ran a tournament of programs playing the prisoner's dilemma. In <i>The Evolution of Cooperation</i> (1984) he ran them as a population: each generation, a program's share grew by how well it scored against the population as it was. Here the fifteen 1980 programs run on gno.land: a league realm plays every pair, and an ecology realm applies that rule, one generation after another, on chain.</p>
-      <p class="now" id="now" aria-live="polite">Reading the population from the chain…</p>
-    </div>
+    <p class="now" id="now" aria-live="polite">Reading the population from the chain…</p>
+    <h1 id="headline">Axelrod's 1980 tournament, as a population that evolves on gno.land.</h1>
+    <p class="lede" id="lede"></p>
   </section>
 
   <section class="pop" id="population" aria-labelledby="pop-title">
@@ -63,6 +61,13 @@
     </div>
     <div class="chart big" id="pop-chart" tabindex="0" role="img" aria-label="Stacked area chart of each program's share of the population over generations; the table below has the same numbers"><p class="chart-msg">Reading the population from the chain…</p></div>
     <p class="cap" id="pop-cap"></p>
+    <div class="intro">
+      <div class="cta">
+        <p class="cta-h">Write a program. Release it into this population. Watch whether it survives.</p>
+        <p><a class="btn primary" href="#release">Release a program</a></p>
+      </div>
+      <p class="context">In 1980 Robert Axelrod ran a tournament of programs playing the prisoner's dilemma. In <i>The Evolution of Cooperation</i> (1984) he ran them as a population: each generation, a program's share grew by how well it scored against the population as it was. Here the fifteen 1980 programs run on gno.land: a league realm plays every pair, and an ecology realm applies that rule, one generation after another, on chain.</p>
+    </div>
     <div class="events" id="events"></div>
     <details class="numbers" id="pop-table-wrap">
       <summary>Every program in the population, as numbers</summary>
@@ -131,7 +136,8 @@
 
       <li class="stp" id="stp-enter">
         <h3><span class="n">3</span> Release it <small>on chain</small></h3>
-        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, a few entries a day. With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, the league then plays its matches and the ecology runs the generations after its entry, and the page shows its share as the chain recorded it.</p>
+        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, with a daily limit for everyone together. With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, the league then plays its matches and the ecology runs the generations after its entry, and the page shows its share as the chain recorded it.</p>
+        <p class="quota" id="quota" aria-live="polite" hidden></p>
         <div class="btnrow">
           <button type="button" class="primary" id="enter">Release it, no wallet</button>
           <button type="button" class="secondary" id="adena">Sign with Adena</button>
@@ -174,6 +180,6 @@
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=42" type="module"></script>
+<script src="app.js?v=43" type="module"></script>
 </body>
 </html>

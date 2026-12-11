@@ -517,6 +517,13 @@ async function dryCheck(name, body) {
     try { return JSON.parse(out.out); } catch { return { ok: false, stage: "internal", error: (out.errOut || out.out || "dry run failed").trim().split("\n").slice(-6).join("\n") }; }
   } finally { fs.rm(dir, { recursive: true, force: true }, () => {}); }
 }
+// The ecology build checks the model's code with the ecology's own dry run (POST /api/eco/check: type-check,
+// matches against the population on chain, the realm's Forecast), not the arena's 15-legend dry run.
+async function ecoCheck(name, body) {
+  const req = { headers: {}, socket: {}, async *[Symbol.asyncIterator]() { yield JSON.stringify({ name, body }); } };
+  try { return await handlers["POST /api/eco/check"](req); }
+  catch (e) { return { ok: false, stage: e.code === 429 ? "busy" : e.code === 400 ? "input" : "internal", error: e.message }; }
+}
 async function writeJob(job, idea) {
   const history = [];
   try {
@@ -530,10 +537,11 @@ async function writeJob(job, idea) {
       job.model = w.model;
       job.attempts.push({ name: w.name, body, how: w.how, differs: w.differs });
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
-      step(job, ck, { label: "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
-      let r = await dryCheck(w.name, body);
+      const check = job.eco ? ecoCheck : dryCheck;
+      step(job, ck, { label: job.eco ? "Type-check, play it against the population and forecast its share (off chain)" : "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
+      let r = await check(w.name, body);
       // other visitors' dry runs held the one CPU past the type-check limit: wait and try once more
-      if (r.stage === "busy") { step(job, ck, { label: "The server is busy; checking again in 15 s" }); await new Promise((res) => setTimeout(res, 15_000)); r = await dryCheck(w.name, body); }
+      if (r.stage === "busy") { step(job, ck, { label: "The server is busy; checking again in 15 s" }); await new Promise((res) => setTimeout(res, 15_000)); r = await check(w.name, body); }
       if (r.stage === "busy") { // not the program's fault: give the visitor's write back
         writes = Math.max(0, writes - 1); if (job.ip) writeIp.set(job.ip, Math.max(0, (writeIp.get(job.ip) || 1) - 1));
         step(job, ck, { status: "failed", error: r.error + " (this write was not counted against today's limit)" });
@@ -541,10 +549,10 @@ async function writeJob(job, idea) {
         job.done = true;
         return;
       }
-      if (r.ok && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: ${GAS_ADVICE}` };
+      if (r.ok && !job.eco && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: ${GAS_ADVICE}` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: r });
-        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: { place: r.place, avg: r.avg, gas: r.gas }, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
+        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: job.eco ? undefined : { place: r.place, avg: r.avg, gas: r.gas }, forecast: job.eco ? r.forecast : undefined, ms: job.eco ? r.ms : undefined, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
         job.done = true;
         return;
       }
@@ -693,7 +701,7 @@ const handlers = {
     if (dryWaiting >= 6) throw Object.assign(new Error(`${dryWaiting} dry runs are queued on this small server; try again in a minute`), { code: 429 });
     writes++; writeIp.set(ip, (writeIp.get(ip) || 0) + 1);
     for (const [id, j] of jobs) if (j.done && Date.now() - j.t0 > 3_600_000) jobs.delete(id);
-    const job = { id: crypto.randomBytes(8).toString("hex"), kind: "write", idea, steps: [], attempts: [], t0: Date.now(), done: false };
+    const job = { id: crypto.randomBytes(8).toString("hex"), kind: "write", idea, eco: b.eco === true, steps: [], attempts: [], t0: Date.now(), done: false };
     Object.defineProperty(job, "ip", { value: ip, enumerable: false }); // kept off the /api/job reply
     jobs.set(job.id, job);
     writeJob(job, idea);
