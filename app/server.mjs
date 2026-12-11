@@ -10,6 +10,7 @@ import path from "node:path";
 import { wrap, slugify, normalizeBody, paramMismatch, WrapError } from "../tools/wrap.mjs";
 import { writeStrategy, writerReady } from "./writer.mjs";
 import * as openLeague from "./league.mjs";
+import { ecoApi } from "./eco.mjs";
 
 const PORT = +process.env.PORT || 8080;
 const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
@@ -197,6 +198,14 @@ async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0 } =
   const sim = parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail], PW + "\n", homeOf(key.name)));
   const gas = Math.min(max, Math.ceil((sim.gasUsed || max / 1.2) * 1.15));
   return parseTx(await run([...base, "-gas-fee", feeFor(gas), "-gas-wanted", String(gas), "-simulate", "skip", ...tail], PW + "\n", homeOf(key.name)));
+}
+// simulate only: throws if the call would fail (the ecology's unsticking uses it to search for free)
+function simulate(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0 } = {}) {
+  const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
+  if (deposit) base.push("-max-deposit", deposit + "ugnot");
+  for (const x of args) base.push("-args", x);
+  return locked(key.name, async () => parseTx(await run([...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only",
+    "-broadcast", "-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name))));
 }
 async function addpkg(key, dir, pkgpath, depositUgnot) {
   const args = ["maketx", "addpkg", "-pkgdir", dir, "-pkgpath", pkgpath, "-gas-fee", feeFor(GAS_MAX), "-gas-wanted", String(GAS_MAX),
@@ -706,6 +715,10 @@ const handlers = {
     return { job: job.id, path: w.path, address: key.addr };
   },
 };
+// ---------- the ecology (app/eco.mjs): /api/eco/* ----------
+Object.assign(handlers, ecoApi({ abci, unq, bad, cached, bust, chain: CHAIN, rpc: RPC, gnoweb: GNOWEB, step, jobs, locked, call, simulate, addpkg, isLive, fund, sweep, guest, balance, body,
+  cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
+  hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {

@@ -1,0 +1,356 @@
+// eco.mjs: the ecology endpoints of the Arena of Realms server (/api/eco/*).
+// Everything is read from the chain: the league gno.land/r/<admin>/ecoleague/v1
+// and the population gno.land/r/<admin>/ecology/v1, through vm/qeval. The free
+// dry run (tools/ecodry) runs those realms' own code on this server, on their
+// state read from the chain. Shapes: docs/ecology-api.md.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFile } from "node:child_process";
+
+const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
+const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+){1,4})$/;
+const PATH_RE = /^gno\.land\/r\/g1[02-9ac-hj-np-z]{38}(?:\/[a-z0-9_]+){1,4}$/;
+const SRC = path.join(os.tmpdir(), "eco-src");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// h: the server's helpers (see server.mjs, "ecology").
+export function ecoApi(h) {
+  const ECO = process.env.ECOLOGY || `gno.land/r/${ADMIN}/ecology/v1`;
+  const LEAGUE = process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`;
+  const ECODRY = process.env.ECODRY || "";
+  const ECO_NEED = +process.env.ECO_NEED || 5_000_000;        // what one guest entry may cost the treasury: matches, 1,000 generations, storage
+  const ECO_DAILY_ENTRIES = +process.env.ECO_DAILY_ENTRIES || 4, ECO_IP_ENTRIES = +process.env.ECO_IP_ENTRIES || 2;
+  const ECO_DAILY_BUDGET = +process.env.ECO_DAILY_BUDGET || 12_000_000; // ugnot the treasury may spend on the ecology per UTC day
+  const PLAY_GAS = 2_900_000_000;
+  const { abci, unq, bad, cached } = h;
+  const q = async (pkg, expr) => {
+    const s = unq(await abci("vm/qeval", pkg + "." + expr));
+    if (s === "null") return null;
+    return JSON.parse(s);
+  };
+  const qE = (e) => q(ECO, e), qL = (e) => q(LEAGUE, e);
+  const num = async (pkg, e) => +unq(await abci("vm/qeval", pkg + "." + e)).replace(/[^0-9-]/g, "") || 0;
+  const notFound = (m) => Object.assign(new Error(m), { code: 404 });
+  const notDeployed = (e) => /InvalidPkgPath|package not found|unknown realm|invalid package path/i.test(String(e.message || e))
+    ? Object.assign(new Error("the ecology realms are not deployed on " + h.chain + " yet (docs/ecology-status.md)"), { code: 503 }) : e;
+  const read = (fn) => fn().catch((e) => { throw notDeployed(e); });
+  const page = (id) => h.gnoweb + "/r/" + ECO.replace(/^gno\.land\/r\//, "") + ":prog/" + id;
+  const parity = (() => { try { return JSON.parse(fs.readFileSync(new URL("../ref/ecology_parity.json", import.meta.url), "utf8")); } catch { return null; } })();
+
+  // ---- the treasury's daily spend on the ecology, measured as its balance drop
+  let day = "", dayStart = 0, entriesToday = 0;
+  const ipEntries = new Map();
+  async function budgetLeft() {
+    const t = await h.getTreasury(), bal = await h.balance(t.addr), d = new Date().toISOString().slice(0, 10);
+    if (d !== day) { day = d; dayStart = bal; entriesToday = 0; ipEntries.clear(); }
+    return { bal, left: ECO_DAILY_BUDGET - Math.max(0, dayStart - bal) };
+  }
+
+  // ---- playing: the league's queue, then the ecology's generations; one at a time
+  const playState = { busy: null, k: 40, error: null, txs: [] };
+  function logTx(job, key, kind, tx) {
+    const t = { kind, height: tx.height, gasUsed: tx.gasUsed, hash: tx.hash, storage: tx.storage };
+    playState.txs.push(t); if (playState.txs.length > 60) playState.txs.shift();
+    if (job) { const s = job.steps.find((x) => x.key === key); if (s) (s.txs ||= []).push(t); }
+    return t;
+  }
+  async function playLeague(job, treasury, until) {
+    for (;;) {
+      const left = await num(LEAGUE, "Left()");
+      if (!left || (until && until())) return;
+      const lg = await qL("LeagueJSON()"), head = lg.queue[0];
+      const key = head && !head.joining ? "draw" : "play";
+      if (job) h.step(job, key, { label: key === "draw" ? "The league draws the next program's seed (a transaction that runs no program's code)" : "The league plays the joining program's matches" });
+      try {
+        const tx = await h.locked(treasury.name, () => h.call(treasury, "Play", [String(playState.k)], { pkg: LEAGUE, max: PLAY_GAS, deposit: 3_000_000 }));
+        logTx(job, key, "league.Play", tx);
+        if (job && key === "draw") h.step(job, "draw", { status: "ok" });
+      } catch (e) {
+        const s = String(e.message || e);
+        if (/out of gas/i.test(s) && playState.k > 1) { playState.k = Math.floor(playState.k / 2); continue; }
+        if (/out of gas/i.test(s) || /panic|tainted|readonly/i.test(s)) {
+          // a match that cannot be played in one go: record what can be recorded, then bench by deadline
+          const r = await unstick(treasury, job);
+          if (r === "wait") throw Object.assign(new Error("a program in the league's queue crashed or ran out of gas in its match; its moves are recorded and it can be benched " + (await benchFromText()) + "; see /api/eco/stuck"), { code: 409 });
+          continue;
+        }
+        throw e;
+      }
+    }
+  }
+  async function benchFromText() {
+    const s = await qL("StuckJSON()"); if (!s) return "soon";
+    const b = Math.max(...s.benchFrom); return "from block " + b;
+  }
+  // unstick: Advance as far as both sides play together (found by free simulations), then
+  // Probe each side one move at a time; the side that cannot move is benched after BenchAfter blocks.
+  async function unstick(treasury, job) {
+    if (job) h.step(job, "unstick", { label: "A match cannot be played in one transaction: record its moves (Advance, Probe) so the side at fault can be benched" });
+    for (let guard = 0; guard < 400; guard++) {
+      const s = await qL("StuckJSON()");
+      if (!s) return "done";
+      const hgt = await h.height();
+      const due = s.benchFrom.map((b, side) => (b && hgt >= b ? side : -1)).filter((x) => x >= 0);
+      if (due.length) {
+        const tx = await h.locked(treasury.name, () => h.call(treasury, "Bench", [String(due[0])], { pkg: LEAGUE, max: 200_000_000 }));
+        logTx(job, "unstick", "league.Bench", tx);
+        if (job) h.step(job, "unstick", { status: "ok", benched: due[0] === 1 ? s.joining : s.opponent });
+        return "benched";
+      }
+      if (s.next[0] !== s.next[1] || s.next[0]) { // one side has moved and the other cannot: wait for the deadline
+        const other = s.next[0] ? 1 : 0;
+        const ok = await h.simulate(treasury, "Probe", [String(other)], { pkg: LEAGUE, max: PLAY_GAS }).then(() => true, () => false);
+        if (!ok) return "wait";
+        logTx(job, "unstick", "league.Probe", await h.locked(treasury.name, () => h.call(treasury, "Probe", [String(other)], { pkg: LEAGUE, max: PLAY_GAS })));
+        continue;
+      }
+      // nothing pending: try a long Advance first (binary search by simulation), then Probe both sides
+      let lo = s.recorded, hi = 199;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        const ok = await h.simulate(treasury, "Advance", [String(mid)], { pkg: LEAGUE, max: PLAY_GAS }).then(() => true, () => false);
+        if (ok) lo = mid; else hi = mid;
+      }
+      if (lo > s.recorded) { logTx(job, "unstick", "league.Advance", await h.locked(treasury.name, () => h.call(treasury, "Advance", [String(lo)], { pkg: LEAGUE, max: PLAY_GAS }))); continue; }
+      let moved = false;
+      for (const side of [0, 1]) {
+        const ok = await h.simulate(treasury, "Probe", [String(side)], { pkg: LEAGUE, max: PLAY_GAS }).then(() => true, () => false);
+        if (ok) { logTx(job, "unstick", "league.Probe", await h.locked(treasury.name, () => h.call(treasury, "Probe", [String(side)], { pkg: LEAGUE, max: PLAY_GAS }))); moved = true; }
+      }
+      if (!moved) return "wait"; // neither side can move: the joining program is benched after 2*BenchAfter blocks
+    }
+    return "wait";
+  }
+  async function playEcology(job, treasury) {
+    for (let i = 0; i < 20; i++) {
+      const st = await qE("StateJSON()");
+      const pending = st.leagueDone > st.programs.length;
+      if (!st.started && st.leagueDone < 15) return st;
+      if (st.left <= 0 && !pending) return st;
+      if (job) h.step(job, "ecology", { label: `The ecology runs ${st.runGens.toLocaleString("en")} generations (up to ${st.maxGensPerPlay} per transaction)` });
+      const tx = await h.locked(treasury.name, () => h.call(treasury, "Play", ["100000"], { pkg: ECO, max: PLAY_GAS, deposit: 6_000_000 }));
+      logTx(job, "ecology", "ecology.Play", tx);
+      const after = await qE("StateJSON()");
+      if (after.left <= 0 && after.leagueDone <= after.programs.length) return after;
+      if (after.gen === st.gen && after.programs.length === st.programs.length) return after; // nothing more to do (e.g. benched before joining)
+    }
+    return qE("StateJSON()");
+  }
+  function playAll(job) {
+    if (playState.busy) return playState.busy.then(() => (job ? playAll(job) : null));
+    playState.busy = (async () => {
+      const treasury = await h.getTreasury();
+      const { left } = await budgetLeft();
+      if (left < 1_500_000) throw Object.assign(new Error("today's testnet GNOT for playing the ecology is used up; anyone can call the league's and the ecology's Play with gnokey (see the README)"), { code: 429 });
+      await playLeague(job, treasury);
+      if (job) { const s = job.steps.find((x) => x.key === "play"); if (s && s.status === "running") h.step(job, "play", { status: "ok" }); }
+      const st = await playEcology(job, treasury);
+      if (job) { const s = job.steps.find((x) => x.key === "ecology"); if (s && s.status === "running") h.step(job, "ecology", { status: "ok", gen: st.gen }); }
+      playState.error = null;
+      return st;
+    })().catch((e) => { playState.error = String(e.message || e).slice(0, 300); throw e; }).finally(() => { playState.busy = null; });
+    return playState.busy;
+  }
+  async function tick() {
+    if (!h.hasTreasury() || process.env.ECO_TICK === "off" || playState.busy) return;
+    try {
+      const [left, st] = await Promise.all([num(LEAGUE, "Left()"), qE("StateJSON()")]);
+      const stuck = await qL("StuckJSON()");
+      if (left > 0 || st.left > 0 || st.leagueDone > st.programs.length || stuck) await playAll(null);
+    } catch {}
+  }
+  if (h.hasTreasury() && process.env.ECO_TICK !== "off") { setTimeout(tick, 25_000); setInterval(tick, 3 * 60_000); }
+
+  // ---- the off-chain dry run
+  async function realmDir(p) {
+    if (!PATH_RE.test(p)) throw new Error("bad realm path " + p);
+    const d = path.join(SRC, p.replace(/^gno\.land\//, ""));
+    if (fs.existsSync(path.join(d, ".ok"))) return d;
+    const files = (await abci("vm/qfile", p)).split("\n").map((s) => s.trim()).filter((f) => /^[\w.-]+\.(gno|toml)$/.test(f) && !/_test\.gno$/.test(f));
+    if (!files.some((f) => f.endsWith(".gno"))) throw new Error("no source for " + p);
+    fs.mkdirSync(d, { recursive: true });
+    for (const f of files) fs.writeFileSync(path.join(d, f), await abci("vm/qfile", p + "/" + f));
+    if (!files.includes("gnomod.toml")) fs.writeFileSync(path.join(d, "gnomod.toml"), `module = "${p}"\ngno = "0.9"\n`);
+    fs.writeFileSync(path.join(d, ".ok"), "");
+    return d;
+  }
+  async function chainState() {
+    return cached("eco-chainstate", 15_000, async () => {
+      const [cells, state] = await Promise.all([qL("CellsJSON()"), qE("StateJSON()")]);
+      const realms = [];
+      for (const m of cells.members) if (!m.id.startsWith("1980/")) realms.push({ path: m.id, dir: await realmDir(m.id) });
+      return { cells, state, realms };
+    });
+  }
+  let active = 0;
+  const line = [];
+  const SLOTS = +process.env.ECODRY_SLOTS || 1;
+  async function ecodry({ name, slug, author, body }) {
+    if (!ECODRY) throw Object.assign(new Error("this server has no ecology dry run"), { code: 503 });
+    if (line.length >= 4) throw Object.assign(new Error(`${line.length} dry runs are queued on this small server; try again in a minute`), { code: 429 });
+    const st = await read(chainState);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ecodry-"));
+    fs.writeFileSync(path.join(dir, "state.json"), JSON.stringify(st));
+    fs.writeFileSync(path.join(dir, ".body"), body);
+    if (active >= SLOTS) await new Promise((r) => line.push(r));
+    active++;
+    try {
+      const out = await new Promise((res) => execFile(ECODRY, ["--name", name, "--slug", slug, "--author", author, "--body-file", path.join(dir, ".body"), "--state", path.join(dir, "state.json"), "--json"],
+        { timeout: 130_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
+      try { return JSON.parse(out.so); } catch { return { ok: false, stage: "internal", error: (out.se || out.so || "dry run failed").trim().split("\n").slice(-4).join("\n") }; }
+    } finally {
+      active--; const n = line.shift(); if (n) n();
+      fs.rm(dir, { recursive: true, force: true }, () => {});
+    }
+  }
+  function input(b) {
+    if (typeof b.body !== "string") throw bad("bad request");
+    const name = h.cleanName(typeof b.name === "string" && b.name !== "" ? b.name : "My strategy");
+    { const pm = h.paramMismatch(b.body); if (pm) throw bad(pm); }
+    const body = h.normalizeBody(b.body);
+    h.tooBig(body);
+    return { name, body };
+  }
+  const slugFor = (name) => h.slugify(name).slice(0, 24) + crypto.randomBytes(2).toString("hex");
+  const short = (r) => ({ ok: !!r.ok, stage: r.stage, line: r.line, error: r.error, ms: r.ms, forecast: r.forecast, gas: r.gas, chain: r.chain });
+
+  // ---- the guest entry
+  async function enterJob(job, key, w, ip) {
+    try {
+      h.step(job, "check", { label: "Type-check, then the league's and the ecology's own code on their state from the chain (off chain): the forecast" });
+      const r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body });
+      if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
+      h.step(job, "check", { status: "ok", forecast: r.forecast });
+      job.forecast = r.forecast;
+      const treasury = await h.getTreasury();
+      const { bal, left } = await budgetLeft();
+      if (bal < ECO_NEED + h.reserve || left < ECO_NEED) {
+        const msg = `the ecology's testnet GNOT is too low to play this entry now (it needs about ${(ECO_NEED / 1e6).toFixed(1)} GNOT); the forecast above is what the realm itself computes, and Sign with Adena plays it from your own wallet`;
+        h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
+      }
+      entriesToday++; ipEntries.set(ip, (ipEntries.get(ip) || 0) + 1);
+      h.step(job, "fund", { label: "Fund your guest address with testnet GNOT" });
+      await h.fund(key);
+      h.step(job, "fund", { status: "ok", address: key.addr });
+      h.step(job, "deploy", { label: "Deploy your strategy as a realm under your address" });
+      const tx1 = await h.locked(key.name, () => h.addpkg(key, w.dir, w.path, 1_000_000));
+      h.step(job, "deploy", { status: "ok", tx: tx1, path: w.path });
+      h.step(job, "live", { label: "Wait for Onyx's code approvers to enable the package" });
+      const t0 = Date.now();
+      while (!(await h.isLive(w.path))) {
+        if (Date.now() - t0 > 600_000) throw Object.assign(new Error("the package was not enabled within 10 minutes; it stays deployed, and its Enter can be called once Onyx enables it"), { code: 504 });
+        await sleep(2000);
+      }
+      h.step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
+      h.sweep(key).catch(() => {});
+      h.step(job, "enter", { label: "Your realm calls ecoleague.Enter: it joins the league's queue" });
+      const tx2 = await h.locked(treasury.name, () => h.call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
+      h.step(job, "enter", { status: "ok", tx: tx2 });
+      await playAll(job);
+      const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
+      job.result = p ? { ...p, page: page(w.path) } : null;
+      if (!p) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
+      job.timing = { seconds: Math.round((Date.now() - job.t0) / 1000), steps: job.steps.map((s) => ({ key: s.key, seconds: s.t1 ? Math.round((s.t1 - s.t0) / 1000) : null })) };
+      h.bust();
+      job.done = true;
+    } catch (e) {
+      const code = typeof e.code === "number" ? e.code : 0;
+      const msg = code ? e.message : h.chainError(e);
+      const s = job.steps.find((x) => x.status === "running");
+      if (s) h.step(job, s.key, { status: "failed", error: msg });
+      job.error = msg; job.done = true;
+    } finally { if (w.dir) fs.rm(w.dir, { recursive: true, force: true }, () => {}); }
+  }
+
+  return {
+    "GET /api/eco/state": async () => cached("eco-state", 4000, () => read(async () => ({ ...(await qE("StateJSON()")), ecology: ECO, league: LEAGUE, playing: !!playState.busy, playError: playState.error }))),
+    "GET /api/eco/history": async (req, res, url) => {
+      const s = +(url.searchParams.get("stride") || 1);
+      if (!Number.isInteger(s) || s < 1 || s > 10000) throw bad("stride is a whole number from 1 to 10000");
+      return cached("eco-hist" + s, 10_000, () => read(() => qE("HistoryJSON(" + s + ")")));
+    },
+    "GET /api/eco/program": async (req, res, url) => {
+      const id = url.searchParams.get("id") || "";
+      if (!ID_RE.test(id)) throw bad("bad program id: 1980/<name> or a realm path");
+      return cached("eco-prog" + id, 5000, () => read(async () => {
+        const st = await qE("StateJSON()");
+        if (!st.programs.some((p) => p.id === id)) throw notFound("no program " + id + " in the population (yet): see /api/eco/where?path=" + id);
+        return { ...(await qE("ProgJSON(" + JSON.stringify(id) + ")")), page: page(id) };
+      }));
+    },
+    "GET /api/eco/matrix": async () => cached("eco-matrix", 30_000, () => read(() => qE("MatrixJSON()"))),
+    "GET /api/eco/founding": async () => cached("eco-founding", 60_000, () => read(async () => ({ ...(await qE("FoundingJSON()")), parity }))),
+    "GET /api/eco/league": async () => cached("eco-league", 4000, () => read(() => qL("LeagueJSON()"))),
+    "GET /api/eco/stuck": async () => cached("eco-stuck", 4000, () => read(async () => ({ stuck: await qL("StuckJSON()") }))),
+    "GET /api/eco/forecast": async (req, res, url) => {
+      const p = url.searchParams.get("path") || "", g = +(url.searchParams.get("gens") || 0);
+      if (!PATH_RE.test(p)) throw bad("that is not a realm path of the form gno.land/r/<address>/<name>");
+      if (!Number.isInteger(g) || g < 0 || g > 1000) throw bad("gens is 0 (the default, 1,000) to 1,000");
+      return cached("eco-fc" + p + "|" + g, 20_000, () => read(async () => {
+        try { return await qE("Forecast(" + JSON.stringify(p) + "," + g + ")"); }
+        catch (e) { const m = /(not entered here[^"\n]*|already in the population[^"\n]*|has not started[^"\n]*|is not in the old open field[^"\n]*)/.exec(String(e.message)); if (m) throw bad(m[1]); throw e; }
+      }));
+    },
+    "POST /api/eco/check": async (req) => {
+      const { name, body } = input(await h.body(req));
+      const r = await ecodry({ name, slug: h.slugify(name).slice(0, 24) + "dry", author: "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", body });
+      return short(r);
+    },
+    "POST /api/eco/wrap": async (req) => {
+      const b = await h.body(req);
+      if (typeof b.author !== "string" || !/^g1[02-9ac-hj-np-z]{38}$/.test(b.author)) throw bad("that is not a gno.land address");
+      const { name, body } = input(b);
+      const slug = slugFor(name);
+      let w;
+      try { w = h.wrap({ name, slug, author: b.author, body, eco: true }); } catch (e) { if (e instanceof h.WrapError) throw bad(e.message); throw e; }
+      const r = await ecodry({ name, slug, author: b.author, body });
+      if (!r.ok) return short(r);
+      return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })).sort((a, c) => (a.name < c.name ? -1 : 1)),
+        forecast: r.forecast, league: LEAGUE, ecology: ECO, chain: h.chain, rpc: h.rpc };
+    },
+    "POST /api/eco/enter": async (req, res) => {
+      const b = await h.body(req);
+      if (typeof b.name !== "string") throw bad("bad request");
+      const { name, body } = input(b);
+      if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });
+      await budgetLeft();
+      const ip = h.clientIp(req);
+      if ((ipEntries.get(ip) || 0) >= ECO_IP_ENTRIES) throw Object.assign(new Error(`you have used your ${ECO_IP_ENTRIES} free no-wallet ecology entries for today (UTC); the dry run is still free, and Sign with Adena has no daily limit`), { code: 429 });
+      if (entriesToday >= ECO_DAILY_ENTRIES) throw Object.assign(new Error("today's no-wallet ecology entries are used up (testnet GNOT is limited); the dry run and every result still work, and Sign with Adena plays from your own wallet"), { code: 429 });
+      const key = await h.guest(req, res, true);
+      const slug = slugFor(name);
+      let w;
+      try { w = h.wrap({ name, slug, author: key.addr, body, eco: true }); } catch (e) { if (e instanceof h.WrapError) throw bad(e.message); throw e; }
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eco-strat-"));
+      for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
+      const job = { id: crypto.randomBytes(8).toString("hex"), kind: "eco-enter", path: w.path, name, steps: [], t0: Date.now(), done: false };
+      h.jobs.set(job.id, job);
+      enterJob(job, key, { ...w, name, slug, body, dir }, ip);
+      return { job: job.id, path: w.path, address: key.addr };
+    },
+    "POST /api/eco/play": async () => {
+      if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key; call the league's and the ecology's Play with gnokey"), { code: 503 });
+      const job = { id: crypto.randomBytes(8).toString("hex"), kind: "eco-play", steps: [], t0: Date.now(), done: false };
+      h.jobs.set(job.id, job);
+      playAll(job).then((st) => { job.result = st ? { gen: st.gen, left: st.left, programs: st.programs.length } : null; job.done = true; h.bust(); },
+        (e) => { const s = job.steps.find((x) => x.status === "running"); const msg = typeof e.code === "number" ? e.message : h.chainError(e); if (s) h.step(job, s.key, { status: "failed", error: msg }); job.error = msg; job.done = true; });
+      return { job: job.id };
+    },
+    "GET /api/eco/where": async (req, res, url) => {
+      const p = url.searchParams.get("path") || "";
+      if (!ID_RE.test(p)) throw bad("bad path");
+      return read(async () => {
+        const [cells, lg, st] = await Promise.all([qL("CellsJSON()"), qL("LeagueJSON()"), qE("StateJSON()")]);
+        const i = cells.members.findIndex((m) => m.id === p);
+        if (i < 0) return { path: p, league: null, ecology: null };
+        const m = cells.members[i], qi = lg.queue.findIndex((x) => x.i === i), qm = lg.queue[qi], bm = lg.benched.find((x) => x.i === i);
+        const pr = st.programs.find((x) => x.id === p);
+        return { path: p,
+          league: { i, queued: qi >= 0 ? qi : null, drawn: m.drawn, joined: m.joined, benched: m.benched, why: bm ? bm.why : "", played: qm && qm.joining ? qm.played : null, of: qm && qm.joining ? qm.of : null },
+          ecology: pr ? { k: pr.k, share: pr.share, startGen: pr.startGen, extinctGen: pr.extinctGen, page: page(p) } : null };
+      });
+    },
+  };
+}

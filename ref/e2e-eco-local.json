@@ -1,0 +1,589 @@
+{
+ "chain": "dev (gnodev v1.8.1, in memory, local: not Onyx)",
+ "note": "end-to-end run of the ecology on a local chain before deploying to Onyx",
+ "secondsFounding": 49,
+ "secondsServer": 48,
+ "endpoints": {
+  "check_compile": {
+   "status": 200,
+   "bytes": 90,
+   "error": "line 1, column 8: undefined: X",
+   "ok": false,
+   "stage": "compile",
+   "line": 1,
+   "ms": 1887
+  },
+  "check_ok": {
+   "status": 200,
+   "bytes": 8683,
+   "ok": true,
+   "ms": 9255,
+   "share": 0.01,
+   "extinctGen": -1,
+   "peakGen": 0,
+   "taker": ""
+  },
+  "check_panic": {
+   "status": 200,
+   "bytes": 220,
+   "error": "strategy crashed: boom \nOn chain a crash fails the league's Play transaction; after 300 blocks anyone may bench the program, and it never enters the population.",
+   "ok": false,
+   "stage": "run",
+   "line": null,
+   "ms": 7529
+  },
+  "enter": {
+   "status": 200,
+   "bytes": 159
+  },
+  "founding": {
+   "status": 200,
+   "bytes": 3896,
+   "gens": 1000,
+   "done": true
+  },
+  "gnoweb_eco": {
+   "status": 200,
+   "bytes": 107476,
+   "svgs": 19
+  },
+  "gnoweb_prog": {
+   "status": 200,
+   "bytes": 60904,
+   "svgs": 1
+  },
+  "gnoweb_rps": {
+   "status": 200,
+   "bytes": 63560,
+   "svgs": 2
+  },
+  "history": {
+   "status": 200,
+   "bytes": 2770
+  },
+  "league": {
+   "status": 200,
+   "bytes": 4801
+  },
+  "matrix": {
+   "status": 200,
+   "bytes": 2716
+  },
+  "prog_missing": {
+   "status": 404,
+   "bytes": 95,
+   "error": "no program 1980/nobody in the population (yet): see /api/eco/where?path=1980/nobody"
+  },
+  "prog_tft": {
+   "status": 200,
+   "bytes": 3928
+  },
+  "state": {
+   "status": 200,
+   "bytes": 5209,
+   "gen": 3000,
+   "programs": 17,
+   "left": 0
+  },
+  "state_after": {
+   "status": 200,
+   "bytes": 5572,
+   "gen": 4000,
+   "programs": 18,
+   "left": 0
+  },
+  "stuck": {
+   "status": 200,
+   "bytes": 14
+  },
+  "where_demo": {
+   "status": 200,
+   "bytes": 391
+  },
+  "wrap": {
+   "status": 200,
+   "bytes": 10558,
+   "ok": true,
+   "share": 0.01,
+   "extinctGen": -1,
+   "peakGen": 0,
+   "taker": ""
+  }
+ },
+ "guestEntry": {
+  "done": true,
+  "error": null,
+  "timing": {
+   "seconds": 17,
+   "steps": [
+    {
+     "key": "check",
+     "seconds": 9
+    },
+    {
+     "key": "fund",
+     "seconds": 0
+    },
+    {
+     "key": "deploy",
+     "seconds": 1
+    },
+    {
+     "key": "live",
+     "seconds": 0
+    },
+    {
+     "key": "enter",
+     "seconds": 1
+    },
+    {
+     "key": "draw",
+     "seconds": 1
+    },
+    {
+     "key": "play",
+     "seconds": 2
+    },
+    {
+     "key": "ecology",
+     "seconds": 4
+    }
+   ]
+  },
+  "forecast": {
+   "share": 0.01,
+   "extinctGen": -1,
+   "peakGen": 0
+  },
+  "result": {
+   "share": 0.01,
+   "peak": 0.01,
+   "peakGen": 3000,
+   "extinctGen": -1,
+   "taker": "",
+   "startGen": 3000
+  },
+  "steps": [
+   {
+    "key": "check",
+    "status": "ok",
+    "seconds": 9,
+    "txs": []
+   },
+   {
+    "key": "fund",
+    "status": "ok",
+    "seconds": 0,
+    "txs": []
+   },
+   {
+    "key": "deploy",
+    "status": "ok",
+    "seconds": 1,
+    "txs": []
+   },
+   {
+    "key": "live",
+    "status": "ok",
+    "seconds": 0,
+    "txs": []
+   },
+   {
+    "key": "enter",
+    "status": "ok",
+    "seconds": 1,
+    "txs": []
+   },
+   {
+    "key": "draw",
+    "status": "ok",
+    "seconds": 1,
+    "txs": [
+     {
+      "kind": "league.Play",
+      "gasUsed": 6190709,
+      "storage": 74
+     }
+    ]
+   },
+   {
+    "key": "play",
+    "status": "ok",
+    "seconds": 2,
+    "txs": [
+     {
+      "kind": "league.Play",
+      "gasUsed": 413196182,
+      "storage": 324
+     }
+    ]
+   },
+   {
+    "key": "ecology",
+    "status": "ok",
+    "seconds": 4,
+    "txs": [
+     {
+      "kind": "ecology.Play",
+      "gasUsed": 744005103,
+      "storage": 6963
+     },
+     {
+      "kind": "ecology.Play",
+      "gasUsed": 743933059,
+      "storage": 5426
+     },
+     {
+      "kind": "ecology.Play",
+      "gasUsed": 48560419,
+      "storage": 211
+     }
+    ]
+   }
+  ]
+ },
+ "deploy": [
+  {
+   "step": "eco:found:league:1",
+   "ok": true,
+   "gasUsed": 10834632,
+   "storage": 92,
+   "height": 4
+  },
+  {
+   "step": "eco:found:league:2",
+   "ok": true,
+   "gasUsed": 16581036,
+   "storage": 333,
+   "height": 6
+  },
+  {
+   "step": "eco:found:league:3",
+   "ok": true,
+   "gasUsed": 10687692,
+   "storage": 70,
+   "height": 8
+  },
+  {
+   "step": "eco:found:league:4",
+   "ok": true,
+   "gasUsed": 32679764,
+   "storage": 331,
+   "height": 10
+  },
+  {
+   "step": "eco:found:league:5",
+   "ok": true,
+   "gasUsed": 10537651,
+   "storage": 69,
+   "height": 12
+  },
+  {
+   "step": "eco:found:league:6",
+   "ok": true,
+   "gasUsed": 38373636,
+   "storage": 330,
+   "height": 14
+  },
+  {
+   "step": "eco:found:league:7",
+   "ok": true,
+   "gasUsed": 10388025,
+   "storage": 68,
+   "height": 16
+  },
+  {
+   "step": "eco:found:league:8",
+   "ok": true,
+   "gasUsed": 38412386,
+   "storage": 336,
+   "height": 18
+  },
+  {
+   "step": "eco:found:league:9",
+   "ok": true,
+   "gasUsed": 10238440,
+   "storage": 68,
+   "height": 20
+  },
+  {
+   "step": "eco:found:league:10",
+   "ok": true,
+   "gasUsed": 48009763,
+   "storage": 342,
+   "height": 22
+  },
+  {
+   "step": "eco:found:league:11",
+   "ok": true,
+   "gasUsed": 10089486,
+   "storage": 68,
+   "height": 24
+  },
+  {
+   "step": "eco:found:league:12",
+   "ok": true,
+   "gasUsed": 68700301,
+   "storage": 348,
+   "height": 26
+  },
+  {
+   "step": "eco:found:league:13",
+   "ok": true,
+   "gasUsed": 9939223,
+   "storage": 68,
+   "height": 28
+  },
+  {
+   "step": "eco:found:league:14",
+   "ok": true,
+   "gasUsed": 60478586,
+   "storage": 354,
+   "height": 30
+  },
+  {
+   "step": "eco:found:league:15",
+   "ok": true,
+   "gasUsed": 9789168,
+   "storage": 68,
+   "height": 32
+  },
+  {
+   "step": "eco:found:league:16",
+   "ok": true,
+   "gasUsed": 69067711,
+   "storage": 360,
+   "height": 34
+  },
+  {
+   "step": "eco:found:league:17",
+   "ok": true,
+   "gasUsed": 9640008,
+   "storage": 68,
+   "height": 36
+  },
+  {
+   "step": "eco:found:league:18",
+   "ok": true,
+   "gasUsed": 90659922,
+   "storage": 366,
+   "height": 38
+  },
+  {
+   "step": "eco:found:league:19",
+   "ok": true,
+   "gasUsed": 9490292,
+   "storage": 68,
+   "height": 40
+  },
+  {
+   "step": "eco:found:league:20",
+   "ok": true,
+   "gasUsed": 117375697,
+   "storage": 372,
+   "height": 42
+  },
+  {
+   "step": "eco:found:league:21",
+   "ok": true,
+   "gasUsed": 9341046,
+   "storage": 68,
+   "height": 44
+  },
+  {
+   "step": "eco:found:league:22",
+   "ok": true,
+   "gasUsed": 117445689,
+   "storage": 378,
+   "height": 46
+  },
+  {
+   "step": "eco:found:league:23",
+   "ok": true,
+   "gasUsed": 9191601,
+   "storage": 68,
+   "height": 48
+  },
+  {
+   "step": "eco:found:league:24",
+   "ok": true,
+   "gasUsed": 121000765,
+   "storage": 384,
+   "height": 50
+  },
+  {
+   "step": "eco:found:league:25",
+   "ok": true,
+   "gasUsed": 9042339,
+   "storage": 68,
+   "height": 52
+  },
+  {
+   "step": "eco:found:league:26",
+   "ok": true,
+   "gasUsed": 171308255,
+   "storage": 390,
+   "height": 54
+  },
+  {
+   "step": "eco:found:league:27",
+   "ok": true,
+   "gasUsed": 8892826,
+   "storage": 68,
+   "height": 56
+  },
+  {
+   "step": "eco:found:league:28",
+   "ok": true,
+   "gasUsed": 299349914,
+   "storage": 396,
+   "height": 59
+  },
+  {
+   "step": "eco:found:league:29",
+   "ok": true,
+   "gasUsed": 8742898,
+   "storage": 68,
+   "height": 62
+  },
+  {
+   "step": "eco:found:league:30",
+   "ok": true,
+   "gasUsed": 235412562,
+   "storage": 402,
+   "height": 64
+  },
+  {
+   "step": "eco:found:ecology:1",
+   "ok": true,
+   "gasUsed": 865541605,
+   "storage": 33007,
+   "height": 67
+  },
+  {
+   "step": "eco:found:ecology:2",
+   "ok": true,
+   "gasUsed": 350511019,
+   "storage": 4102,
+   "height": 69
+  },
+  {
+   "step": "eco:found:state",
+   "ok": true,
+   "gen": 1000,
+   "programs": 15
+  },
+  {
+   "step": "eco:demo:ecotf2t:addpkg",
+   "ok": true,
+   "gasUsed": 8984311,
+   "storage": 3744,
+   "height": 72
+  },
+  {
+   "step": "eco:demo:ecotf2t:enter",
+   "ok": true,
+   "gasUsed": 9148732,
+   "storage": 2089,
+   "height": 74
+  },
+  {
+   "step": "eco:demo:ecotf2t:forecast",
+   "ok": true,
+   "share": 0.01,
+   "extinctGen": -1
+  },
+  {
+   "step": "eco:demo:ecotf2t:league:1",
+   "ok": true,
+   "gasUsed": 6138503,
+   "storage": 74,
+   "height": 77
+  },
+  {
+   "step": "eco:demo:ecotf2t:league:2",
+   "ok": true,
+   "gasUsed": 156231653,
+   "storage": 324,
+   "height": 79
+  },
+  {
+   "step": "eco:demo:ecotf2t:ecology:1",
+   "ok": true,
+   "gasUsed": 805215941,
+   "storage": 8100,
+   "height": 82
+  },
+  {
+   "step": "eco:demo:ecotf2t:ecology:2",
+   "ok": true,
+   "gasUsed": 492885437,
+   "storage": 4141,
+   "height": 85
+  },
+  {
+   "step": "eco:demo:ecotf2t:result",
+   "ok": true,
+   "seconds": 8,
+   "share": 0.01,
+   "extinctGen": -1,
+   "taker": ""
+  },
+  {
+   "step": "eco:demo:ecoalld:addpkg",
+   "ok": true,
+   "gasUsed": 8768219,
+   "storage": 3744,
+   "height": 88
+  },
+  {
+   "step": "eco:demo:ecoalld:enter",
+   "ok": true,
+   "gasUsed": 9347366,
+   "storage": 2087,
+   "height": 90
+  },
+  {
+   "step": "eco:demo:ecoalld:forecast",
+   "ok": true,
+   "share": 0,
+   "extinctGen": 20
+  },
+  {
+   "step": "eco:demo:ecoalld:league:1",
+   "ok": true,
+   "gasUsed": 6151272,
+   "storage": 74,
+   "height": 93
+  },
+  {
+   "step": "eco:demo:ecoalld:league:2",
+   "ok": true,
+   "gasUsed": 165326520,
+   "storage": 324,
+   "height": 95
+  },
+  {
+   "step": "eco:demo:ecoalld:ecology:1",
+   "ok": true,
+   "gasUsed": 766654602,
+   "storage": 7459,
+   "height": 98
+  },
+  {
+   "step": "eco:demo:ecoalld:ecology:2",
+   "ok": true,
+   "gasUsed": 621070456,
+   "storage": 4924,
+   "height": 101
+  },
+  {
+   "step": "eco:demo:ecoalld:result",
+   "ok": true,
+   "seconds": 8,
+   "share": 0,
+   "extinctGen": 2020,
+   "taker": "1980/steinrapoport"
+  }
+ ]
+}

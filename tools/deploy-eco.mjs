@@ -1,0 +1,169 @@
+// deploy-eco.mjs: deploys the ecology (p/replicator, r/ecoleague/v1,
+// r/ecology/v1, r/rps/v1), plays the league's founding queue (the 15 programs
+// of 1980) and the ecology's founding run (1,000 generations), then enters the
+// demo programs below (labelled ours: they are deployed under this key, which
+// is in the league's builders list) and records how long each took from deploy
+// to its result in the population. Every transaction is appended to the log as
+// one JSON line; steps already in the log are skipped, so a run can resume.
+//
+//   hsec exec --only GNO_KEYBASE_PASSWORD -- node tools/deploy-eco.mjs \
+//     --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 \
+//     --log gno/deploy-log.jsonl --budget 27 [--only addpkg,found,demo]
+//
+// --key (default tavern) pays and deploys; --home is gnokey's home (default
+// gnokey's own). The packages' paths are under the admin address, so on
+// onyx-1 the key must be tavern; a local gnodev accepts any key.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { wrap } from "./wrap.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith("--") ? [...a, [x.slice(2), all[i + 1]]] : a), []));
+const RPC = args.rpc || "http://127.0.0.1:26657";
+const CHAIN = args.chain || "dev";
+const LOG = path.resolve(args.log || "deploy-log.jsonl");
+const BUDGET = Math.round(Number(args.budget || 27) * 1e6); // ugnot, gross outflow from the key
+const ONLY = args.only ? new Set(args.only.split(",")) : null;
+const KEY = args.key || "tavern";
+const HOME = args.home ? ["-home", args.home] : [];
+const GNOKEY = process.env.GNOKEY || path.join(os.homedir(), ".gno/bin/gnokey");
+const PW = process.env.GNO_KEYBASE_PASSWORD;
+if (!PW) throw new Error("GNO_KEYBASE_PASSWORD is not set");
+
+const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
+const PKGS = [
+  ["replicator", `gno.land/p/${ADMIN}/replicator`],
+  ["ecoleague", `gno.land/r/${ADMIN}/ecoleague/v1`],
+  ["ecology", `gno.land/r/${ADMIN}/ecology/v1`],
+  ["rps", `gno.land/r/${ADMIN}/rps/v1`],
+];
+const LEAGUE = PKGS[1][1], ECO = PKGS[2][1];
+const CAP = 3_000_000_000;
+// Demo entries, deployed under the paying key's address.
+const DEMOS = [
+  { slug: "ecotf2t", name: "Tit for Two Tats", body: "// defect only after two defections in a row: the sample program of 1980\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nreturn C" },
+  { slug: "ecoalld", name: "Always Defect", body: "return D" },
+];
+
+const done = new Map();
+if (fs.existsSync(LOG)) for (const l of fs.readFileSync(LOG, "utf8").split("\n")) if (l.trim()) { const j = JSON.parse(l); if (j.ok && j.step) done.set(j.step, j); }
+function log(rec) { fs.appendFileSync(LOG, JSON.stringify({ time: new Date().toISOString(), chain: CHAIN, ...rec }) + "\n"); }
+// gnokey with the home flag after the subcommand path
+function gk(sub, rest, input) {
+  try { return { ok: true, out: execFileSync(GNOKEY, [...sub, ...HOME, ...rest], { input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 << 20 }) }; }
+  catch (e) { return { ok: false, out: String(e.stdout || "") + String(e.stderr || "") }; }
+}
+const num = (re, s) => { const m = re.exec(s); return m ? Number(m[1]) : null; };
+const ADDR = (() => { const m = new RegExp(`\\d+\\. ${KEY} \\(local\\) - addr: (g1\\w+)`).exec(gk(["list"], []).out); if (!m) throw new Error("no key " + KEY); return m[1]; })();
+const balance = (a) => num(/"(\d+)ugnot"/, gk(["query"], ["-remote", RPC, `bank/balances/${a}`]).out) ?? 0;
+function gasPrice() {
+  const r = gk(["query"], ["-remote", RPC, "auth/gasprice"]);
+  const gas = num(/"gas": "(\d+)"/, r.out), price = num(/"price": "(\d+)ugnot"/, r.out);
+  return gas && price ? price / gas : 0.001;
+}
+function qeval(expr) {
+  const r = gk(["query"], ["-remote", RPC, "-data", expr, "vm/qeval"]);
+  const m = /data: \(("(?:[^"\\]|\\.)*"|-?\d+) (?:string|int)\)/.exec(r.out);
+  if (!m) throw new Error("qeval " + expr + ": " + r.out.slice(0, 400));
+  return m[1].startsWith('"') ? JSON.parse(m[1]) : Number(m[1]);
+}
+const qfile = (p) => { const r = gk(["query"], ["-remote", RPC, "-data", p, "vm/qfile"]); return r.ok && !/error|not found|not available/i.test(r.out.split("\n").slice(0, 3).join(" ")); };
+async function waitLive(p, maxSec = 900) {
+  const t0 = Date.now();
+  while (!qfile(p)) { if (Date.now() - t0 > maxSec * 1000) throw new Error("package never went live: " + p); await new Promise((r) => setTimeout(r, 3000)); }
+  return (Date.now() - t0) / 1000;
+}
+
+if (!done.has("eco:baseline")) { const b = { step: "eco:baseline", ok: true, key: KEY, address: ADDR, balance: balance(ADDR) }; log(b); done.set("eco:baseline", b); }
+const BASE = done.get("eco:baseline").balance;
+const realSpent = () => BASE - balance(ADDR);
+console.error(`${KEY} ${ADDR}: balance ${(balance(ADDR) / 1e6).toFixed(3)} GNOT, spent since the baseline ${(realSpent() / 1e6).toFixed(3)}, budget ${BUDGET / 1e6}`);
+
+// tx simulates first (free) to size gas, then broadcasts with a margin. The
+// budget is checked against the key's live balance (deposits of packages are
+// charged when the chain enables them, not in the addpkg result).
+async function tx(step, kind, rest, { margin = 1.1, deposit = 0 } = {}) {
+  if (done.has(step)) return done.get(step);
+  const tail = ["-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", ...(deposit ? ["-max-deposit", deposit + "ugnot"] : [])];
+  const price = gasPrice();
+  const sim = gk(["maketx", kind], [...tail, ...rest, "-gas-wanted", String(CAP), "-gas-fee", Math.ceil(CAP * price) + "ugnot", "-simulate", "only", KEY], PW + "\n");
+  const est = num(/GAS USED:\s+(\d+)/, sim.out);
+  if (!sim.ok || !est) { log({ step, key: KEY, kind, ok: false, phase: "simulate", error: sim.out.slice(-1500) }); throw new Error(`${step}: simulation failed:\n${sim.out.slice(-1500)}`); }
+  const storageEst = num(/STORAGE FEE:\s+(\d+)ugnot/, sim.out) || 0;
+  const gasWanted = Math.min(CAP, Math.ceil(est * margin) + 200000);
+  const fee = Math.ceil(gasWanted * price);
+  const s = realSpent();
+  if (s + fee + storageEst > BUDGET) throw new Error(`${step}: would exceed the budget (${(s + fee + storageEst) / 1e6} GNOT > ${BUDGET / 1e6}); write the need in docs/ecology-status.md`);
+  const t0 = Date.now();
+  const r = gk(["maketx", kind], [...tail, ...rest, "-gas-wanted", String(gasWanted), "-gas-fee", fee + "ugnot", "-simulate", "skip", KEY], PW + "\n");
+  const rec = { step, key: KEY, kind, ok: r.ok && /OK!/.test(r.out), hash: (/TX HASH:\s+(\S+)/.exec(r.out) || [])[1] || null, height: num(/HEIGHT:\s+(\d+)/, r.out),
+    gasWanted, gasUsed: num(/GAS USED:\s+(\d+)/, r.out), fee, storageDelta: num(/STORAGE DELTA:\s+(-?\d+)/, r.out), storageFee: num(/STORAGE FEE:\s+(-?\d+)ugnot/, r.out) || 0,
+    ms: Date.now() - t0, args: rest.filter((x) => !x.startsWith("/")).join(" ").slice(0, 300) };
+  if (!rec.ok) rec.error = r.out.slice(-1500);
+  log(rec);
+  if (!rec.ok) throw new Error(`${step}: tx failed:\n${r.out.slice(-1500)}`);
+  console.error(`${step}: height ${rec.height}, gas ${rec.gasUsed}, storage ${rec.storageDelta} B, spent ${(realSpent() / 1e6).toFixed(3)} GNOT`);
+  done.set(step, rec);
+  return { ...rec, fresh: true };
+}
+const call = (pkg, func, ...a) => ["-pkgpath", pkg, "-func", func, ...a.flatMap((x) => ["-args", String(x)])];
+function stage(dir) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "eco-pkg-"));
+  for (const f of fs.readdirSync(dir)) if (!f.endsWith("_test.gno") && fs.statSync(path.join(dir, f)).isFile()) fs.copyFileSync(path.join(dir, f), path.join(d, f));
+  return d;
+}
+async function deployPkg(step, pkg, dir) {
+  if (qfile(pkg) && !done.has(step)) { console.error(step + ": already on chain"); return; }
+  const r = await tx(step, "addpkg", ["-pkgpath", pkg, "-pkgdir", stage(dir)], { deposit: 8_000_000 });
+  if (r) { const s = await waitLive(pkg); if (r.fresh) log({ step: step + ":live", ok: true, pkgpath: pkg, liveAfterSec: s }); }
+}
+const nextStep = (prefix) => { let i = 1; while (done.has(prefix + i)) i++; return prefix + i; };
+// the league's queue: Play until no match is left, halving the matches per tx after an out-of-gas
+async function playLeague(tag) {
+  let k = 40;
+  for (let guard = 0; guard < 400 && qeval(LEAGUE + ".Left()") > 0; guard++) {
+    try { await tx(nextStep(`eco:${tag}:league:`), "call", call(LEAGUE, "Play", k), { deposit: 3_000_000 }); }
+    catch (e) { if (/out of gas/i.test(String(e.message)) && k > 1) { k = Math.floor(k / 2); continue; } throw e; }
+  }
+}
+async function playEcology(tag) {
+  for (let guard = 0; guard < 20; guard++) {
+    const st = JSON.parse(qeval(ECO + ".StateJSON()"));
+    if (st.started && st.left <= 0 && st.leagueDone <= st.programs.length) return st;
+    if (!st.started && st.leagueDone < 15) throw new Error("the league has not finished its founding queue");
+    await tx(nextStep(`eco:${tag}:ecology:`), "call", call(ECO, "Play", 100000), { deposit: 6_000_000 });
+  }
+  return JSON.parse(qeval(ECO + ".StateJSON()"));
+}
+
+if (!ONLY || ONLY.has("addpkg"))
+  for (const [name, pkg] of PKGS) await deployPkg("eco:addpkg:" + name, pkg, path.join(ROOT, "gno", pkg.replace(/^gno\.land\//, "")));
+if (!ONLY || ONLY.has("found")) {
+  await playLeague("found");
+  const st = await playEcology("found");
+  log({ step: "eco:found:state", ok: true, gen: st.gen, programs: st.programs.length });
+}
+if (!ONLY || ONLY.has("demo")) {
+  for (const d of DEMOS) {
+    if (done.has(`eco:demo:${d.slug}:result`)) continue;
+    const w = wrap({ name: d.name, slug: d.slug, author: ADDR, body: d.body, eco: true });
+    const t0 = Date.now();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eco-demo-"));
+    for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
+    await deployPkg(`eco:demo:${d.slug}:addpkg`, w.path, dir);
+    await tx(`eco:demo:${d.slug}:enter`, "call", call(w.path, "Enter"));
+    if (!done.has(`eco:demo:${d.slug}:forecast`)) { // the free qeval forecast, before the league draws its seed
+      const f = JSON.parse(qeval(`${ECO}.Forecast("${w.path}",0)`));
+      const r = { step: `eco:demo:${d.slug}:forecast`, ok: true, path: w.path, share: f.share, peak: f.peak, peakGen: f.peakGen, extinctGen: f.extinctGen, taker: f.taker, gens: f.gens };
+      log(r); done.set(r.step, r);
+    }
+    await playLeague("demo:" + d.slug);
+    await playEcology("demo:" + d.slug);
+    const p = JSON.parse(qeval(`${ECO}.ProgJSON("${w.path}")`)).program;
+    log({ step: `eco:demo:${d.slug}:result`, ok: true, path: w.path, seconds: Math.round((Date.now() - t0) / 1000), share: p.share, peak: p.peak, peakGen: p.peakGen, extinctGen: p.extinctGen, taker: p.taker });
+  }
+}
+console.error("done; spent since the baseline " + (realSpent() / 1e6).toFixed(3) + " GNOT");
