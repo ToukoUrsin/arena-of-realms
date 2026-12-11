@@ -428,6 +428,233 @@
      "forgivingcopycat0b3c.gno",
      "gnomod.toml"
     ]
+   },
+   "roomPage": {
+    "capturedUTC": "2026-12-11 19:13",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/?room=builder-tests-demo-room-1#rooms (film-eco/src/screen/steps-rm14.json, headless Chrome); data /api/eco/room?id=builder-tests-demo-room-1",
+    "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms",
+    "id": "builder-tests-demo-room-1",
+    "name": "Builder tests (demo room)",
+    "height": 1788246,
+    "rowsShown": 7,
+    "rows": [
+     {
+      "place": 1,
+      "name": "Generous Tit for Tat",
+      "clean": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.141877518,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.999982343,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.5709299305
+     },
+     {
+      "place": 2,
+      "name": "Three-Strike Copy",
+      "clean": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.156391737,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.968185876,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.5622888065
+     },
+     {
+      "place": 3,
+      "name": "Patient Echo",
+      "clean": {
+       "rank": 2,
+       "of": 16,
+       "share": 0.12698509,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.742216221,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.4346006555
+     },
+     {
+      "place": 4,
+      "name": "Forgiving Copycat",
+      "clean": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.134913755,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.732066514,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.4334901345
+     },
+     {
+      "place": 5,
+      "name": "Quarter Test",
+      "clean": {
+       "rank": 9,
+       "of": 16,
+       "share": 0,
+       "extinctGen": 127
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.838643707,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.4193218535
+     },
+     {
+      "place": 6,
+      "name": "Grudge Score",
+      "clean": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.136784805,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.629300486,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.3830426455
+     },
+     {
+      "place": 7,
+      "name": "Tit for Two Tats",
+      "clean": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.134034102,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.57741899,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.355726546
+     },
+     {
+      "place": 8,
+      "name": "Two-Betrayal Strike",
+      "clean": {
+       "rank": 2,
+       "of": 16,
+       "share": 0.126128871,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.562106501,
+       "extinctGen": -1
+      },
+      "noisyReentry": true,
+      "mean": 0.34411768600000003
+     },
+     {
+      "place": 9,
+      "name": "Odd Grudge",
+      "clean": {
+       "rank": 1,
+       "of": 16,
+       "share": 0.135984627,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 4,
+       "of": 16,
+       "share": 0.019888087,
+       "extinctGen": -1
+      },
+      "noisyReentry": false,
+      "mean": 0.077936357
+     },
+     {
+      "place": 10,
+      "name": "Two-Betrayal Forgiver",
+      "clean": {
+       "rank": 5,
+       "of": 16,
+       "share": 0.115959204,
+       "extinctGen": -1
+      },
+      "noisy": {
+       "rank": 4,
+       "of": 16,
+       "share": 0,
+       "extinctGen": 532
+      },
+      "noisyReentry": true,
+      "mean": 0.057979602
+     },
+     {
+      "place": 11,
+      "name": "Always Defect",
+      "clean": {
+       "rank": 12,
+       "of": 16,
+       "share": 0,
+       "extinctGen": 27
+      },
+      "noisy": {
+       "rank": 13,
+       "of": 16,
+       "share": 0,
+       "extinctGen": 54
+      },
+      "noisyReentry": true,
+      "mean": 0
+     },
+     {
+      "place": 12,
+      "name": "Probe Apology Cycle",
+      "clean": {
+       "rank": 10,
+       "of": 16,
+       "share": 0,
+       "extinctGen": 59
+      },
+      "noisy": {
+       "rank": 7,
+       "of": 16,
+       "share": 0,
+       "extinctGen": 132
+      },
+      "noisyReentry": true,
+      "mean": 0
+     }
+    ]
    }
   }
  },
