@@ -28,6 +28,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { wrap, normalizeBody, WrapError, ADMIN, ECOLEAGUE_PATH } from "./wrap.mjs";
+import { trialJSON as replayJSON, legendPayFromCells, LEGENDS } from "./replay.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GNODIR = path.join(ROOT, "gno");
@@ -36,6 +37,12 @@ const DEADLINE_MS = Number(process.env.ECODRY_DEADLINE_MS || 110_000);
 const CPU_LIMIT_MS = Number(process.env.ECODRY_CPU_MS || 60_000);
 const QEVAL_GAS = 3_000_000_000; // vm/qeval's gas limit on Onyx
 const ECOLOGY_PATH = `gno.land/r/${ADMIN}/ecology/v1`;
+const REPLAY_PATH = `gno.land/r/${ADMIN}/ecology/v2`;
+// SEEDS: how many forecast seeds the replay forecast runs; ECODRY_SHARED=0 skips the shared population's forecast
+const SEEDS = Math.max(1, Math.min(16, Number(process.env.ECODRY_SEEDS || 8)));
+const SHARED = process.env.ECODRY_SHARED !== "0";
+// ECODRY_VMCHECK=1: also run seed 0's replay with the realm's own TrialJSON and require tools/replay.mjs to give the same bytes
+const VMCHECK = process.env.ECODRY_VMCHECK === "1";
 const t0 = Date.now();
 
 const argv = process.argv.slice(2);
@@ -261,7 +268,7 @@ for (const m of entries) copyPkg(realmOf.get(m.id), path.join(ws, relOf(m.id)));
 // imports them itself, second is a stub here with the two functions the league names.
 const oldField = new RegExp('"gno\\.land/r/' + ADMIN + '/(second|arena)"');
 const needOld = entries.some((m) => fs.readdirSync(path.join(ws, relOf(m.id))).some((f) => f.endsWith(".gno") && oldField.test(fs.readFileSync(path.join(ws, relOf(m.id), f), "utf8"))));
-for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/ecoleague/v1", "r/" + ADMIN + "/ecology/v1", ...(needOld ? ["r/" + ADMIN + "/arena", "r/" + ADMIN + "/second"] : [])])
+for (const p of ["p/" + ADMIN + "/pd", "p/" + ADMIN + "/legends", "p/" + ADMIN + "/replicator", "r/" + ADMIN + "/ecoleague/v1", "r/" + ADMIN + "/ecology/v1", ...(VMCHECK ? ["r/" + ADMIN + "/ecology/v2"] : []), ...(needOld ? ["r/" + ADMIN + "/arena", "r/" + ADMIN + "/second"] : [])])
   copyPkg(path.join(GNODIR, p), path.join(ws, p));
 if (!needOld) {
   const sd = path.join(ws, "r", ADMIN, "second");
@@ -323,6 +330,45 @@ func num(s string) int64 {
 	return v
 }
 `);
+fs.writeFileSync(path.join(ws, "r", ADMIN, "ecoleague/v1/zz_dryseeds.gno"), `package ecoleague
+
+import "strconv"
+
+// ForecastSeeded exists only in tools/ecodry's temporary copy of the league: the
+// program's matches against the 15 programs of 1980 and itself, as Forecast plays
+// them, with forecast seed k: k = 0 is Forecast's own seed, sha256("forecast|" + path);
+// k > 0 is sha256("forecast|" + k + "|" + path). None is the seed the league will draw.
+func ForecastSeeded(path string, k int) Trial {
+	tag := "forecast|" + path
+	if k > 0 {
+		tag = "forecast|" + strconv.Itoa(k) + "|" + path
+	}
+	seed := hash(tag)
+	v := len(members)
+	i, ok := pos[path]
+	if !ok {
+		panic("dry run: " + path + " has not entered")
+	}
+	m := members[i]
+	t := Trial{ID: path, Name: m.Name, Source: "league"}
+	for j := 0; j < 15 && j < done; j++ {
+		o := members[j]
+		if o.Benched != 0 {
+			continue
+		}
+		n := Len(seed, j, v)
+		a, b, _, _ := play(o.strat, m.strat, seed, j, v, n, false)
+		t.Opp = append(t.Opp, j)
+		t.Theirs = append(t.Theirs, a)
+		t.Mine = append(t.Mine, b)
+		t.Moves = append(t.Moves, n)
+	}
+	n := Len(seed, v, v)
+	_, b, _, _ := play(m.strat, m.strat, seed, v, v, n, false)
+	t.Self, t.SelfMoves = b, n
+	return t
+}
+`);
 fs.writeFileSync(path.join(ws, "r", ADMIN, "ecology/v1/zz_dryrun.gno"), `package ecology
 
 import (
@@ -372,9 +418,11 @@ fs.writeFileSync(path.join(d, "filetests", "fc_filetest.gno"), `// PKGPATH: gno.
 package main
 
 import (
+	"strconv"
+
 	"${ECOLEAGUE_PATH}"
 	"${ECOLOGY_PATH}"
-	strat ${P}
+${VMCHECK ? `	eco2 "${REPLAY_PATH}"\n` : ""}	strat ${P}
 ${imps.join("\n")}
 )
 
@@ -383,8 +431,28 @@ ${enters.join("\n")}
 	strat.Enter(cross(cur))
 	ecoleague.DryRunLoad(cross(cur), ${cellsJ.done}, "${lspec}", "${cellsJ.cells.join(";")}")
 	ecology.DryRunLoad(cross(cur), ${ecoJ.gen}, "${espec}", "${ecoJ.programs.map((p) => p.shareExact).join(";")}")
-	println("@@forecast")
+${SHARED ? `	println("@@forecast")
 	println(ecology.Forecast(${P}, 0))
+` : ""}	for k := 0; k < ${SEEDS}; k++ {
+		t := ecoleague.ForecastSeeded(${P}, k)
+		println("@@trial")
+		println(trialJSON(t))
+${VMCHECK ? `		if k == 0 {
+			println("@@vm")
+			println(eco2.TrialJSON(t.ID, t.Name, t.Opp, t.Mine, t.Theirs, t.Moves, t.Self, t.SelfMoves))
+		}
+` : ""}	}
+}
+
+func trialJSON(t ecoleague.Trial) string {
+	s := "{\\"id\\":" + strconv.Quote(t.ID) + ",\\"name\\":" + strconv.Quote(t.Name) + ",\\"self\\":" + strconv.FormatInt(t.Self, 10) + ",\\"selfMoves\\":" + strconv.Itoa(t.SelfMoves) + ",\\"m\\":["
+	for x, j := range t.Opp {
+		if x > 0 {
+			s += ","
+		}
+		s += "[" + strconv.Itoa(j) + "," + strconv.FormatInt(t.Mine[x], 10) + "," + strconv.FormatInt(t.Theirs[x], 10) + "," + strconv.Itoa(t.Moves[x]) + "]"
+	}
+	return s + "]}"
 }
 
 // Output:
@@ -409,9 +477,45 @@ if (test.code !== 0 || test.timedOut || errDir) {
         (panicMsg ? "\nOn chain a crash fails the league's Play transaction; after " + 300 + " blocks anyone may bench the program, and it never enters the population." : "") });
 }
 const outp = ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, ""));
-const fcLine = outp[outp.indexOf("@@forecast") + 1];
 const gas = Number((/\/\/ Gas:\n\/\/ (\d+)/.exec(src) || [])[1] || 0);
-let forecast;
-try { forecast = JSON.parse(fcLine); } catch { finish({ ok: false, stage: "internal", error: "the dry run printed no forecast" }); }
-finish({ ok: true, path: w.path, name: forecast.name, forecast, gas: { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecast" },
+let forecast = null, runs;
+try {
+  if (SHARED) forecast = JSON.parse(outp[outp.indexOf("@@forecast") + 1]);
+  const trials = outp.map((l, i) => (l === "@@trial" ? JSON.parse(outp[i + 1]) : null)).filter(Boolean)
+    .map((t) => ({ id: t.id, name: t.name, self: t.self, selfMoves: t.selfMoves, opp: t.m.map((x) => x[0]), mine: t.m.map((x) => x[1]), theirs: t.m.map((x) => x[2]), moves: t.m.map((x) => x[3]) }));
+  if (trials.length !== SEEDS) throw new Error("trials");
+  const lpay = legendPayFromCells(cellsJ);
+  const names = new Map(ecoJ.programs.map((p) => [p.league, p.name]));
+  const legends = cellsJ.members.slice(0, LEGENDS).map((m, k) => ({ id: m.id, name: names.get(k) || m.id }));
+  const strs = trials.map((t) => replayJSON(t, lpay, legends));
+  if (VMCHECK) {
+    const vm = outp[outp.indexOf("@@vm") + 1];
+    if (vm !== strs[0]) finish({ ok: false, stage: "internal", error: "tools/replay.mjs and the realm's TrialJSON disagree on seed 0", vm: vm.slice(0, 400), js: strs[0].slice(0, 400) });
+  }
+  runs = strs.map((s) => JSON.parse(s));
+} catch (e) { if (finish.done) throw e; finish({ ok: false, stage: "internal", error: "the dry run printed no forecast" }); }
+const replay = summarize(runs);
+finish({ ok: true, path: w.path, name: runs[0].name, replay, forecast, gas: { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecasts" },
   chain: { gen: ecoJ.gen, leagueDone: cellsJ.done, members: cellsJ.members.length }, sandbox: SANDBOX, cpuMs: lint.cpuMs + test.cpuMs, peakMB: Math.max(lint.peakMB, test.peakMB) });
+
+// summarize: the replay over every forecast seed. One line per seed (the program's place,
+// share, peak and extinction, Tit for Tat's share), the range, and the run of the median
+// seed (by the program's share) in full, curves included.
+function summarize(rs) {
+  const me = (r) => r.programs[r.programs.length - 1];
+  const one = (r, k) => ({ seed: k, rank: r.rank, share: r.share, peak: r.peak, peakGen: r.peakGen, extinctGen: r.extinctGen, tft: r.tft });
+  const lines = rs.map(one);
+  const by = [...lines].sort((a, b) => a.share - b.share || b.rank - a.rank);
+  const mid = by[Math.floor((by.length - 1) / 2)];
+  const ext = lines.filter((l) => l.extinctGen >= 0);
+  const lo = (f) => Math.min(...lines.map(f)), hi = (f) => Math.max(...lines.map(f));
+  return {
+    vmChecked: VMCHECK, seeds: rs.length, gens: rs[0].gens, of: rs[0].of,
+    note: "simulated, not on chain: " + rs.length + " forecast seeds (match lengths and random moves); the league draws its own seed only after the program enters",
+    rank: [lo((l) => l.rank), hi((l) => l.rank)], share: [lo((l) => l.share), hi((l) => l.share)],
+    extinct: { seeds: ext.length, gens: ext.length ? [Math.min(...ext.map((l) => l.extinctGen)), Math.max(...ext.map((l) => l.extinctGen))] : null },
+    peak: [lo((l) => l.peak), hi((l) => l.peak)], peakGen: [lo((l) => l.peakGen), hi((l) => l.peakGen)],
+    tft: { share: [lo((l) => l.tft.share), hi((l) => l.tft.share)], rank: [lo((l) => l.tft.rank), hi((l) => l.tft.rank)] },
+    runs: lines, median: { seed: mid.seed, ...rs[mid.seed] }, self: me(rs[0]).name,
+  };
+}

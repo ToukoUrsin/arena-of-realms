@@ -25,11 +25,12 @@ fs.writeFileSync(stateFile, JSON.stringify({ cells, state, realms: [{ path: "gno
 let res;
 try {
   res = JSON.parse(execFileSync(path.join(ROOT, "tools/ecodry"), ["--name", "Forgiving Tit for Tat", "--slug", "dryfixture", "--author", "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy",
-    "--body-file", path.join(ROOT, "tools/testdata/ecodry-body.txt"), "--state", stateFile, "--json"], { encoding: "utf8", maxBuffer: 16 << 20 }));
+    "--body-file", path.join(ROOT, "tools/testdata/ecodry-body.txt"), "--state", stateFile, "--json"], { encoding: "utf8", maxBuffer: 16 << 20, env: { ...process.env, ECODRY_VMCHECK: "1", ECODRY_SHARED: "1" } }));
 } catch (e) { res = JSON.parse(String(e.stdout || "{}") || "{}"); }
 fs.rmSync(dir, { recursive: true, force: true });
 if (!res.ok) { console.error("ecodry failed:", res.stage, res.error); process.exit(1); }
 const got = JSON.stringify(res.forecast);
 const same = got === JSON.stringify(JSON.parse(want));
-console.log(JSON.stringify({ same, ms: res.ms, gas: res.gas.filetest, sandbox: res.sandbox, share: res.forecast.share, extinctGen: res.forecast.extinctGen, bytes: got.length }));
-process.exit(same ? 0 : 1);
+const replayVM = res.replay && res.replay.vmChecked === true;
+console.log(JSON.stringify({ same, replayVM, ms: res.ms, gas: res.gas.filetest, sandbox: res.sandbox, share: res.forecast.share, extinctGen: res.forecast.extinctGen, bytes: got.length }));
+process.exit(same && replayVM ? 0 : 1);
