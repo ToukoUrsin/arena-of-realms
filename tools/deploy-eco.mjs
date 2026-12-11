@@ -28,6 +28,10 @@ const LOG = path.resolve(args.log || "deploy-log.jsonl");
 const BUDGET = Math.round(Number(args.budget || 27) * 1e6); // ugnot, gross outflow from the key
 const ONLY = args.only ? new Set(args.only.split(",")) : null;
 const KEY = args.key || "tavern";
+// --redo replicator,ecoleague,...: submit those packages again (a parked package may be replaced by its submitter)
+const REDO = args.redo ? args.redo.split(",") : [];
+// the storage deposit ceiling of an addpkg; the chain charges only what the package uses
+const PKG_DEPOSIT = Math.round(Number(args.deposit || 40) * 1e6);
 const HOME = args.home ? ["-home", args.home] : [];
 const GNOKEY = process.env.GNOKEY || path.join(os.homedir(), ".gno/bin/gnokey");
 const PW = process.env.GNO_KEYBASE_PASSWORD;
@@ -71,9 +75,24 @@ function qeval(expr) {
   return m[1].startsWith('"') ? JSON.parse(m[1]) : Number(m[1]);
 }
 const qfile = (p) => { const r = gk(["query"], ["-remote", RPC, "-data", p, "vm/qfile"]); return r.ok && !/error|not found|not available/i.test(r.out.split("\n").slice(0, 3).join(" ")); };
-async function waitLive(p, maxSec = 900) {
+// On onyx-1 (inert code submission) a new package is parked until the gpao
+// approver enables it; its verdicts are published on the gpas status page.
+async function verdict(p, since = 0) {
+  if (CHAIN !== "onyx-1") return "";
+  try {
+    const html = await (await fetch("https://gpas.onyx.testnets.gno.land/?path=" + encodeURIComponent(p), { signal: AbortSignal.timeout(15000) })).text();
+    const m = new RegExp(p.replace(/[.\/]/g, "\\$&") + "</a></td><td>([^<]*)</td><td>([^<]*)</td>").exec(html);
+    return m && Date.parse(m[2]) >= since ? m[1] : ""; // a verdict older than this submission is about an earlier one
+  } catch { return ""; }
+}
+async function waitLive(p, maxSec = 1800, since = Date.now()) {
   const t0 = Date.now();
-  while (!qfile(p)) { if (Date.now() - t0 > maxSec * 1000) throw new Error("package never went live: " + p); await new Promise((r) => setTimeout(r, 3000)); }
+  let i = 0;
+  while (!qfile(p)) {
+    if (Date.now() - t0 > maxSec * 1000) throw new Error("package never went live: " + p + " (gpas: " + (await verdict(p)) + ")");
+    if (++i % 5 === 0) { const v = await verdict(p, since - 120_000); if (v && v !== "passed" && !/queued|pending|review/i.test(v)) throw new Error("the approver refused " + p + ": " + v); }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
   return (Date.now() - t0) / 1000;
 }
 
@@ -117,8 +136,9 @@ function stage(dir) {
 }
 async function deployPkg(step, pkg, dir) {
   if (qfile(pkg) && !done.has(step)) { console.error(step + ": already on chain"); return; }
-  const r = await tx(step, "addpkg", ["-pkgpath", pkg, "-pkgdir", stage(dir)], { deposit: 8_000_000 });
-  if (r) { const s = await waitLive(pkg); if (r.fresh) log({ step: step + ":live", ok: true, pkgpath: pkg, liveAfterSec: s }); }
+  const since = Date.now();
+  const r = await tx(step, "addpkg", ["-pkgpath", pkg, "-pkgdir", stage(dir)], { deposit: PKG_DEPOSIT });
+  if (r) { const s = await waitLive(pkg, 1800, r.fresh ? since : 0); if (r.fresh) log({ step: step + ":live", ok: true, pkgpath: pkg, liveAfterSec: s }); }
 }
 const nextStep = (prefix) => { let i = 1; while (done.has(prefix + i)) i++; return prefix + i; };
 // the league's queue: Play until no match is left, halving the matches per tx after an out-of-gas
@@ -139,6 +159,7 @@ async function playEcology(tag) {
   return JSON.parse(qeval(ECO + ".StateJSON()"));
 }
 
+for (const name of REDO) for (const s of [...done.keys()]) if (s === "eco:addpkg:" + name || s.startsWith("eco:addpkg:" + name + ":") || s === name) done.delete(s);
 if (!ONLY || ONLY.has("addpkg"))
   for (const [name, pkg] of PKGS) await deployPkg("eco:addpkg:" + name, pkg, path.join(ROOT, "gno", pkg.replace(/^gno\.land\//, "")));
 if (!ONLY || ONLY.has("found")) {
