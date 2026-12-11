@@ -1,7 +1,7 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 10:20 UTC.
 
 ## On chain (onyx-1)
 
@@ -11,6 +11,7 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 | league | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1` | 1,771,994 | live |
 | ecology | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1` | 1,772,043 | live |
 | rock-paper-scissors / hawk-dove importer | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/rps/v1` | 1,772,645 | live, Advance(1000) at 1,772,659 |
+| replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2` | 1,778,854 | live after 28 s; 7 runs played |
 | demo entry "Tit for Two Tats" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t` | 1,772,495 | entered |
 | demo entry "Always Defect" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld` | 1,772,515 | entered, extinct at generation 2,020 |
 
@@ -28,6 +29,25 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
 2. init runs in the approver's enable transaction. rps/v1 first ran 400 generations in init; the approver
    marked it "passed" but never enabled it. Resubmitted with no generations in init; it went live.
 
+## Replays of 1980 (ecology/v2, 2026-12-11)
+
+- Each league entry is replayed from generation 0: the 15 programs of 1980 and the entry at 1/16 each, 1,000
+  generations with the league's matches, one `Play(1000)` per entry (anyone may call it). v1 is untouched.
+- 7 runs in 7 Play txs, blocks 1,778,864 to 1,779,516; 1.23B to 1.27B gas each (6 in the deploy log; the first
+  tx's broadcast timed out at the RPC but landed), about 9.4 KB storage each. Tavern had 122.8 GNOT
+  before the last 6 plays; each play cost about 2.4 GNOT (150.5 spent since the baseline).
+- Board: Three-Strike Copy 1st of 16 (15.64%), Generous Tit for Tat 1st (14.19%), Tit for Two Tats 1st (13.40%),
+  Two-Betrayal Strike 2nd (12.61%), Two-Betrayal Forgiver 5th (11.60%), Quarter Test 9th (extinct at 127),
+  Always Defect 12th (extinct at 27). `numbers.json` `replays` has the leaderboard.
+- Shared population (v1) at generation 8,000: all 13 programs alive score 3.000 points per move against the
+  population, exactly the average (from MatrixJSON and the shares), so no share moves; the page says so.
+- Forecast: tools/ecodry runs tools/replay.mjs (port of v2's integer code) under 8 forecast seeds; the check
+  answers with a range headline, per-seed curves, why and matches (live: 6.1 s on the Fly machine).
+  `tools/ecodry-check.mjs`: `{"same":true,"replayVM":true}`.
+- Onyx's own RPC was down (502, or a node at block 1,775,777 catching up) for hours (seen 07:23 to after 10:00 UTC).
+  The app now falls back to other public onyx-1 nodes (GNO_RPC_FALLBACK: apollo-validator, bonynode) while
+  it is down; bonynode refuses large queries (HistoryJSON(2) times out), so apollo is first.
+
 ## Parity with Python axelrod
 
 `ref/ecology_parity.json`: axelrod 4.14.0 `Ecosystem` on the chain's own founding matrix (MatrixJSON at
@@ -41,6 +61,9 @@ exactly and stays within 1e-9 of axelrod.
 `gno test` (gno 1.8.1): replicator (9 tests, incl. TestFounding1980Parity), ecology/v1 (10, incl. Render SVG
 and gas), rps/v1 (3, incl. Render SVG), filetests eco1_liveness (panicking member benched, league goes on),
 eco2_writer, eco3_notuser, eco4_ecology, eco5_gas1, eco6_gas101, eco7_rewriter, eco8_dryfixture: all pass.
+ecology/v2 (3 tests) and filetests eco9_replay (two entries, TrialJSON equals Play, Render board and entry
+page), eco10_replaygas1 (1,472,822,986 gas) and eco11_replaygas1000 (2,715,102,145): 999 generations cost
+1,242,279,159 gas. All pass (2026-12-11, gno 1.8.1).
 `tools/ecodry-check.mjs`: the off-chain dry run's forecast is byte-equal to the realm's Forecast.
 `tools/e2e-eco-local.sh` (gnodev): every /api/eco endpoint, a guest entry end to end, gnoweb pages
 (`ref/e2e-eco-local.json`).

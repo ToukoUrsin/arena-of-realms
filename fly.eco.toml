@@ -11,6 +11,8 @@ swap_size_mb = 1024
 
 [env]
   GNO_RPC = "https://rpc.onyx.testnets.gno.land:443"
+  # other public onyx-1 nodes, used while GNO_RPC is down or catching up (app/server.mjs pickRpc)
+  GNO_RPC_FALLBACK = "https://rpc.apollo-validator.eu/gnoland-onyx/,https://gno-onyx-rpc.bonynode.online:443"
   GNO_CHAIN = "onyx-1"
   GNOWEB = "https://onyx.testnets.gno.land"
   PKG = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena"

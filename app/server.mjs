@@ -13,7 +13,30 @@ import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 
 const PORT = +process.env.PORT || 8080;
-const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
+// GNO_RPC first; GNO_RPC_FALLBACK (comma-separated, other public onyx-1 nodes) is used while GNO_RPC is down or
+// catching up (Onyx's own RPC went 502 or answered from a node thousands of blocks behind for hours on 2026-12-11)
+const RPCS = [...new Set([process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443", ...(process.env.GNO_RPC_FALLBACK || "").split(",").map((s) => s.trim()).filter(Boolean)])];
+let RPC = RPCS[0];
+async function rpcHeight(u) {
+  try {
+    const r = await fetch(u.replace(/\/$/, "") + "/status", { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return -1;
+    const s = (await r.json()).result.sync_info;
+    return s.catching_up ? -1 : +s.latest_block_height;
+  } catch { return -1; }
+}
+let rpcGood = 0; // checks in a row the first RPC was in sync
+async function pickRpc() {
+  if (RPCS.length < 2) return;
+  const hs = await Promise.all(RPCS.map(rpcHeight));
+  const best = Math.max(...hs);
+  if (best < 0) return;
+  rpcGood = hs[0] >= best - 3 ? rpcGood + 1 : 0;
+  // back to the first RPC only after 3 good checks in a row; else the first in sync
+  const i = rpcGood >= 3 || (RPC === RPCS[0] && rpcGood > 0) ? 0 : hs.findIndex((h, k) => k > 0 && h >= best - 3);
+  if (i >= 0 && RPCS[i] !== RPC) { console.log("rpc: now", RPCS[i], "heights", hs.join(",")); RPC = RPCS[i]; }
+}
+pickRpc(); setInterval(pickRpc, 60_000).unref();
 const CHAIN = process.env.GNO_CHAIN || "onyx-1";
 const GNOWEB = process.env.GNOWEB || "https://onyx.testnets.gno.land";
 const PKG = process.env.PKG || "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena";
@@ -374,7 +397,7 @@ const ROUND_EVERY_H = +process.env.ROUND_EVERY_H || 12;
 const STEP_RESERVE = 4_000_000; // keep this much on top of RESERVE for new entries
 const roundState = { busy: false, k: 40, last: null, error: null, steps: [] };
 async function blockTime(h) {
-  const r = await fetch(RPC.replace(/:443$/, "") + "/block?height=" + h).then((x) => x.json());
+  const r = await fetch(RPC.replace(/\/$/, "").replace(/:443$/, "") + "/block?height=" + h).then((x) => x.json());
   return Date.parse(r.result.block.header.time);
 }
 async function playRound() {
@@ -736,7 +759,7 @@ const handlers = {
   },
 };
 // ---------- the ecology (app/eco.mjs): /api/eco/* ----------
-Object.assign(handlers, ecoApi({ abci, unq, bad, cached, bust, chain: CHAIN, rpc: RPC, gnoweb: GNOWEB, step, jobs, locked, call, simulate, addpkg, isLive, fund, sweep, guest, balance, body,
+Object.assign(handlers, ecoApi({ abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, simulate, addpkg, isLive, fund, sweep, guest, balance, body,
   cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));
 http.createServer(async (req, res) => {

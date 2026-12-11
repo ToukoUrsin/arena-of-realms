@@ -6,6 +6,10 @@
 // tools/wrap.mjs with eco: true from tools/testdata/ecodry-body.txt) and prints
 // ecology.Forecast for it. This script feeds the printed state to tools/ecodry
 // with the same name, slug, author and body and compares the two forecasts.
+// It also checks the replay of 1980 (ecology/v2): with ECODRY_VMCHECK=1 tools/ecodry
+// runs seed 0's replay through the realm's own TrialJSON in the gno VM and requires
+// tools/replay.mjs (the JavaScript port the forecast uses for its 8 seeds) to give
+// the same bytes ("replayVM": true).
 // Run after gno test --update-golden-tests ./tests/eco8_dryfixture (GNO and
 // GNOROOT as for tools/ecodry).
 import fs from "node:fs";

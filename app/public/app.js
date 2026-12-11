@@ -61,6 +61,7 @@ async function mockApi(p, opts) {
     case "/api/eco/history": return mockFile("eco-history.json");
     case "/api/eco/league": return mockFile("eco-league.json");
     case "/api/eco/founding": return mockFile("eco-founding.json");
+    case "/api/eco/matrix": return mockFile("eco-matrix.json");
     case "/api/eco/program": {
       const id = u.searchParams.get("id") || "";
       const mine = JSON.parse(sessionStorage.getItem("eco:mockprog") || "null");
@@ -568,7 +569,23 @@ function renderNow() {
     const dead = ents.filter((p) => p.extinctGen >= 0).length;
     l += " Since then " + word(ents.length) + " program" + (ents.length > 1 ? "s have" : " has") + " entered; " + (dead ? word(dead) + (dead > 1 ? " have" : " has") + " died out." : "none has died out.");
   }
-  $("lede").innerHTML = l;
+  $("lede").innerHTML = l + flatLine();
+}
+// why the shares stand still (or not), from the realm's payoff matrix (points per move) and the shares now:
+// a share grows only while its program scores more per move against the population than the average does
+let MATRIX = null;
+function flatLine() {
+  if (!STATE?.gen || !MATRIX?.pay) return "";
+  const ids = MATRIX.ids, one = MATRIX.payOne || 1048576;
+  const alive = STATE.programs.filter((p) => p.share > 0 && ids.includes(p.id));
+  if (alive.length < 2) return "";
+  const tot = alive.reduce((a, p) => a + p.share, 0), ix = alive.map((p) => ids.indexOf(p.id));
+  const f = ix.map((i) => ix.reduce((x, j, k) => x + (alive[k].share / tot) * (MATRIX.pay[i][j] / one), 0));
+  const avg = f.reduce((x, v, k) => x + (alive[k].share / tot) * v, 0), dev = Math.max(...f.map((v) => Math.abs(v - avg)));
+  const ents = alive.filter((p) => !p.legend), g = "At generation " + fmt(STATE.gen) + " ";
+  if (dev < 0.005) return " " + g + (alive.length === 2 ? "both" : "all " + word(alive.length)) + " programs alive score " + avg.toFixed(3) + " points per move against the population as it is, " + (dev < 0.0005 ? "exactly" : "within 0.005 of") + " the average. A share grows only while its program scores above the average, so the shares stand still" + (ents.length ? ", and the entries still alive keep about the 1% they came in with" : "") + '. <a href="#replays">The replays of 1980</a> start every entry at 1/16 among all fifteen, the exploiters included, where how it plays still moves its share.';
+  const best = f.indexOf(Math.max(...f));
+  return " " + g + esc(alive[best].name) + " scores the most per move against the population as it is (" + f[best].toFixed(3) + ", the average is " + avg.toFixed(3) + "), so its share grows fastest; a share grows only while its program scores above the average.";
 }
 function renderEvents() {
   const ps = STATE.programs, acc = accentId();
@@ -606,8 +623,8 @@ async function loadPop() {
   try {
     const st = await api("/api/eco/state");
     const recs = Math.floor(st.gen / (st.every || 10)) + 1, stride = Math.max(1, Math.ceil(recs / 700));
-    const hi = await api("/api/eco/history?stride=" + stride);
-    STATE = st; HIST = hi;
+    const [hi, mx] = await Promise.all([api("/api/eco/history?stride=" + stride), api("/api/eco/matrix").catch(() => null)]);
+    STATE = st; HIST = hi; MATRIX = mx;
     renderNow(); renderPop(); renderEvents(); renderLinks();
   } catch (e) { popDown(e); }
 }

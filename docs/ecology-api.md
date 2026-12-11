@@ -126,6 +126,34 @@ are 100-199). `seed` is shown only once the program has played all its matches.
  "moves":["DDCDCCDD","CCCCCCCC"],"next":[false,true],"benchFrom":[454,0]}
 ```
 
+## Replays of 1980 (ecology/v2)
+
+`gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2`: for every league entry, the 15 programs of 1980 and
+the entry start at 1/16 each and run 1,000 generations of the same replicator rule with the league's matches.
+One `Play(1000)` (anyone may call it) runs one entry's 1,000 generations in one transaction (about 1.27 billion
+gas); every 10th generation is stored. Every entry starts from the same world, so the end shares rank entries.
+gnoweb: the board at `.../ecology/v2`, one entry's chart at `.../ecology/v2:entry/<id>`.
+
+### GET /api/eco/replays
+
+`BoardJSON()`: every finished replay, best end share first, with `headline` (the same sentence the realm's
+page prints) and the realm's `StateJSON` as `state`.
+
+```json
+{"size":16,"gens":1000,"left":0,"queue":[],"entries":[{"place":1,"id":"gno.land/r/.../ecotf2t",
+ "name":"Tit for Two Tats","rank":1,"of":16,"share":0.134,"peak":0.134,"peakGen":167,"extinctGen":-1,
+ "tft":{"share":0.131,"rank":2},"headline":"Tit for Two Tats ends 1st of 16 with 13.40%; ..."}],
+ "state":{"runs":1,"finished":1,"left":0,"gensPerPlay":1000,"...":"..."},"ecology2":"gno.land/r/.../ecology/v2",
+ "page":"https://onyx.testnets.gno.land/r/.../ecology/v2"}
+```
+
+### GET /api/eco/replay?id=ID
+
+`ReplayJSON(id)`: one entry's run, its history rows (every 10 generations, shares in 1/65535), `headline`,
+`page` (gnoweb) and, once finished, `why`: points per move against the population at generation 0, after
+the last extinction and at the end, for the entry, Tit for Tat and the population's average, computed from
+the league's stored matches (`CellsJSON`). 404 until the entry has played all its league matches.
+
 ## Forecast (free)
 
 ### GET /api/eco/forecast?path=PATH&gens=N
@@ -154,11 +182,16 @@ It uses a forecast seed, not the seed the league will draw, so it is labelled as
 Off-chain dry run of code that is not deployed yet: `{"name": "...", "body": "..."}` (same
 body rules as /api/check). Type-checks first (before any chain read, so a compile error answers in
 about a second), then plays the program against every member of the current
-population with the league's code, then runs the ecology's own `Forecast` code on the
-current chain state (loaded from the chain).
+population with the league's code, then replays 1980 with it off chain
+(the 15 programs of 1980 and the entry at 1/16 each, 1,000 generations, `tools/replay.mjs`, a port of
+ecology/v2's integer code; `tools/ecodry-check.mjs` checks it is byte-equal to the realm's `TrialJSON`) under
+8 forecast seeds. `replay` holds the range: `headline` (e.g. "My tft ends 1st–4th of 16 with 11.61–13.17%; Tit
+for Tat ends 1st–2nd with 13.02–13.27%."), per-seed `curves`, `why` and `matches` for the median seed.
+The on-chain replay uses the league's own seed, drawn after entry, so it can land anywhere in or near
+that range.
 
 ```json
-{"ok":true,"ms":5400,"forecast":{ ...same shape as GET /api/eco/forecast... }}
+{"ok":true,"ms":6500,"replay":{"seeds":8,"headline":"...","curves":[["..."]],"why":{"text":"..."},"matches":["..."]}}
 {"ok":false,"stage":"compile","line":3,"error":"..."}
 ```
 

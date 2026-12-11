@@ -67,7 +67,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 38,
+ "challengers": 43,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -76,7 +76,7 @@
   "enterHeight": 1674288,
   "challengeHeight": 1674289
  },
- "testPackages": 70,
+ "testPackages": 73,
  "openRound": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
   "round": 1,
@@ -366,14 +366,14 @@
     "status": "live"
    }
   },
-  "generations": 6000,
-  "populationSize": 20,
-  "alive": 12,
+  "generations": 8000,
+  "populationSize": 22,
+  "alive": 13,
   "every": 10,
   "entryShare": 0.01,
   "extinctBelow": 0.000001,
   "budget": 160000,
-  "maxGensPerPlay": 400,
+  "maxGensPerPlay": 330,
   "founding": {
    "programs": 15,
    "gens": 1000,
@@ -420,7 +420,7 @@
   },
   "nowLeader": {
    "id": "1980/tft",
-   "share": 0.1449
+   "share": 0.1444
   },
   "ecologyTxs": 6,
   "ecologyGasPerTx": {
@@ -431,19 +431,19 @@
   "leagueTxs": 42,
   "leagueGasMax": 263798204,
   "forecastBudget": 300000,
-  "forecastGens": 680,
+  "forecastGens": 567,
   "guestEntriesPerDay": 4,
   "latestEntry": {
-   "id": "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
-   "name": "Two-Betrayal Forgiver",
-   "author": "g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj",
-   "enteredGen": 5000,
-   "enteredHeight": 1777327,
+   "id": "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b",
+   "name": "Three-Strike Copy",
+   "author": "g1wj8z45slz650dryzphy2teds0lptcayntalqlq",
+   "enteredGen": 7000,
+   "enteredHeight": 1778366,
    "entryShare": 0.01,
    "shareNow": 0.01,
-   "atGen": 6000,
+   "atGen": 8000,
    "extinctGen": -1,
-   "builderDemo": true
+   "builderDemo": false
   },
   "entries": [
    {
@@ -495,5 +495,153 @@
     ]
    }
   }
+ },
+ "replays": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2",
+  "deployed": true,
+  "status": "live",
+  "size": 16,
+  "gens": 1000,
+  "every": 10,
+  "gensPerPlay": 1000,
+  "budget": 256000,
+  "extinctBelow": 0.000001,
+  "runs": 7,
+  "finished": 7,
+  "playTxs": 7,
+  "left": 0,
+  "deployLogPlays": {
+   "txs": 6,
+   "gasMin": 1225882584,
+   "gasMax": 1265380250,
+   "storageMax": 9437
+  },
+  "filetestGas": {
+   "setupAndPlay1": 1472822986,
+   "setupAndPlay1000": 2715102145,
+   "gens999": 1242279159
+  },
+  "forecastSeeds": 8,
+  "leaderboard": [
+   {
+    "place": 1,
+    "id": "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b",
+    "name": "Three-Strike Copy",
+    "builderDemo": false,
+    "rank": 1,
+    "of": 16,
+    "share": 0.1564,
+    "peak": 0.1564,
+    "peakGen": 159,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 2,
+     "share": 0.1277
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 2,
+    "id": "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
+    "name": "Generous Tit for Tat",
+    "builderDemo": true,
+    "rank": 1,
+    "of": 16,
+    "share": 0.1419,
+    "peak": 0.1419,
+    "peakGen": 147,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 2,
+     "share": 0.1293
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 3,
+    "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t",
+    "name": "Tit for Two Tats",
+    "builderDemo": true,
+    "rank": 1,
+    "of": 16,
+    "share": 0.134,
+    "peak": 0.134,
+    "peakGen": 167,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 2,
+     "share": 0.131
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 4,
+    "id": "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
+    "name": "Two-Betrayal Strike",
+    "builderDemo": false,
+    "rank": 2,
+    "of": 16,
+    "share": 0.1261,
+    "peak": 0.1261,
+    "peakGen": 146,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 1,
+     "share": 0.1312
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 5,
+    "id": "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
+    "name": "Two-Betrayal Forgiver",
+    "builderDemo": true,
+    "rank": 5,
+    "of": 16,
+    "share": 0.116,
+    "peak": 0.116,
+    "peakGen": 144,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 1,
+     "share": 0.1331
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 6,
+    "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd",
+    "name": "Quarter Test",
+    "builderDemo": false,
+    "rank": 9,
+    "of": 16,
+    "share": 0,
+    "peak": 0.0771,
+    "peakGen": 4,
+    "extinctGen": 127,
+    "tft": {
+     "rank": 1,
+     "share": 0.16
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 7,
+    "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld",
+    "name": "Always Defect",
+    "builderDemo": true,
+    "rank": 12,
+    "of": 16,
+    "share": 0,
+    "peak": 0.0625,
+    "peakGen": 0,
+    "extinctGen": 27,
+    "tft": {
+     "rank": 1,
+     "share": 0.154
+    },
+    "playTxs": 1
+   }
+  ]
  }
 }

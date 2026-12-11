@@ -131,8 +131,13 @@ n.ecology = await (async () => {
   const guestEntriesPerDay = +(dailyEnv || dailyDef || [])[1] || null;
   // the population at generation 3,000 from the realm's own history (one record every 10 generations, units of 1/65535),
   // as shares and as 1,000 counters (largest remainder), the film's unit
-  const hist = await qeval("HistoryJSON(1)", ECO);
-  const row3000 = hist.rows.find((r) => r[0] === 3000);
+  // the fewest records that still hold generation 3,000 (public nodes other than Onyx's own refuse large queries)
+  let hist = null, row3000 = null;
+  for (const s of [100, 50, 25, 20, 10, 5, 4, 2, 1]) {
+    const hs = await qeval("HistoryJSON(" + s + ")", ECO).catch(() => null);
+    const r = hs && hs.rows.find((x) => x[0] === 3000);
+    if (r) { hist = hs; row3000 = r; break; }
+  }
   const at3000 = row3000 ? (() => {
     const s = row3000.slice(1).map((v) => v / hist.unit), tot = s.reduce((a, b) => a + b, 0);
     const x = s.map((v) => (v / tot) * 1000), c = x.map(Math.floor);
