@@ -161,6 +161,11 @@ current chain state (loaded from the chain).
 {"ok":false,"stage":"compile","line":3,"error":"..."}
 ```
 
+`cached: true`: the same name and body were checked against the same population before; the result
+is returned from memory (`ms` is the original run's). `chain.staleSince` (ISO time): the Onyx RPC
+did not answer within 8 s, so the forecast used the population as this server last read it then.
+`stage: "busy"`: the server's processor time ran out (see docs/ecology-status.md); try again in a minute.
+
 ## Entering
 
 ### GET /api/eco/quota
