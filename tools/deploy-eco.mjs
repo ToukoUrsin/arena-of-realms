@@ -10,6 +10,8 @@
 //     --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 \
 //     --log gno/deploy-log.jsonl --budget 27 [--only addpkg,found,demo]
 //
+// --only noisy deploys and plays the noisy world (see below); --floor N stops
+// before the key's balance falls under N GNOT.
 // --key (default tavern) pays and deploys; --home is gnokey's home (default
 // gnokey's own). The packages' paths are under the admin address, so on
 // onyx-1 the key must be tavern; a local gnodev accepts any key.
@@ -101,6 +103,9 @@ async function waitLive(p, maxSec = 1800, since = Date.now()) {
 if (!done.has("eco:baseline")) { const b = { step: "eco:baseline", ok: true, key: KEY, address: ADDR, balance: balance(ADDR) }; log(b); done.set("eco:baseline", b); }
 const BASE = done.get("eco:baseline").balance;
 const realSpent = () => BASE - balance(ADDR);
+// --floor N: stop before the key's balance drops below N GNOT
+const FLOOR = Math.round(Number(args.floor || 0) * 1e6);
+function floor() { const b = balance(ADDR); if (FLOOR && b < FLOOR) throw new Error(`balance ${b / 1e6} GNOT is below the floor ${FLOOR / 1e6}`); }
 console.error(`${KEY} ${ADDR}: balance ${(balance(ADDR) / 1e6).toFixed(3)} GNOT, spent since the baseline ${(realSpent() / 1e6).toFixed(3)}, budget ${BUDGET / 1e6}`);
 
 // tx simulates first (free) to size gas, then broadcasts with a margin. The
@@ -145,10 +150,11 @@ async function deployPkg(step, pkg, dir) {
 }
 const nextStep = (prefix) => { let i = 1; while (done.has(prefix + i)) i++; return prefix + i; };
 // the league's queue: Play until no match is left, halving the matches per tx after an out-of-gas
-async function playLeague(tag) {
+async function playLeague(tag, L = LEAGUE, pre = "eco") {
   let k = 40, oog = 0;
-  for (let guard = 0; guard < 400 && qeval(LEAGUE + ".Left()") > 0; guard++) {
-    try { await tx(nextStep(`eco:${tag}:league:`), "call", call(LEAGUE, "Play", k), { deposit: 3_000_000 }); }
+  for (let guard = 0; guard < 400 && qeval(L + ".Left()") > 0; guard++) {
+    floor();
+    try { await tx(nextStep(`${pre}:${tag}:league:`), "call", call(L, "Play", k), { deposit: 3_000_000, margin: pre === "noisy" ? 1.15 : 1.3 }); }
     catch (e) {
       if (!/out of gas/i.test(String(e.message))) throw e;
       if (++oog <= 1) continue; // once at the same k: simulations can miss
@@ -158,14 +164,15 @@ async function playLeague(tag) {
     oog = 0;
   }
 }
-async function playEcology(tag) {
+async function playEcology(tag, E = ECO, pre = "eco") {
   for (let guard = 0; guard < 20; guard++) {
-    const st = JSON.parse(qeval(ECO + ".StateJSON()"));
+    floor();
+    const st = JSON.parse(qeval(E + ".StateJSON()"));
     if (st.started && st.left <= 0 && st.leagueDone <= st.programs.length) return st;
     if (!st.started && st.leagueDone < 15) throw new Error("the league has not finished its founding queue");
-    await tx(nextStep(`eco:${tag}:ecology:`), "call", call(ECO, "Play", 100000), { deposit: 6_000_000 });
+    await tx(nextStep(`${pre}:${tag}:ecology:`), "call", call(E, "Play", 100000), { deposit: 6_000_000, margin: pre === "noisy" ? 1.15 : 1.3 });
   }
-  return JSON.parse(qeval(ECO + ".StateJSON()"));
+  return JSON.parse(qeval(E + ".StateJSON()"));
 }
 
 for (const name of REDO) for (const s of [...done.keys()]) if (s === "eco:addpkg:" + name || s.startsWith("eco:addpkg:" + name + ":") || s === name) done.delete(s);
@@ -209,5 +216,37 @@ if (ONLY && ONLY.has("replay")) {
     await tx(nextStep("eco:replay:play:"), "call", call(ECO2, "Play", 1000), { deposit: 6_000_000, margin: 1.15 });
   }
   log({ step: "eco:replay:state", ok: true, ...JSON.parse(qeval(ECO2 + ".StateJSON()")) });
+}
+// --only noisy: the noisy world (r/noisy/league, r/noisy/ecology, r/noisy/replay), its founding,
+// the builder's re-entries of the clean league's entries (gno/r/ADMIN/noisy/e/*, in the clean league's
+// order, from ref/noisy/v1-entries.json), and each member's own noisy replay.
+if (ONLY && ONLY.has("noisy")) {
+  const NP = (s) => `gno.land/r/${ADMIN}/noisy/${s}`;
+  const NL = NP("league"), NE = NP("ecology"), NR = NP("replay");
+  for (const [name, pkg] of [["league", NL], ["ecology", NE], ["replay", NR]]) { floor(); await deployPkg("noisy:addpkg:" + name, pkg, path.join(ROOT, "gno", pkg.replace(/^gno\.land\//, ""))); }
+  await playLeague("found", NL, "noisy");
+  const st0 = await playEcology("found", NE, "noisy");
+  if (!done.has("noisy:found:state")) { const r = { step: "noisy:found:state", ok: true, gen: st0.gen, programs: st0.programs.length }; log(r); done.set(r.step, r); }
+  const order = JSON.parse(fs.readFileSync(path.join(ROOT, "ref/noisy/v1-entries.json"), "utf8")).order.map((p) => p.split("/").pop());
+  for (const slug of order) {
+    if (done.has("noisy:e:" + slug + ":result")) continue;
+    const p = NP("e/" + slug), t0 = Date.now();
+    floor();
+    await deployPkg("noisy:e:" + slug + ":addpkg", p, path.join(ROOT, "gno", p.replace(/^gno\.land\//, "")));
+    await tx("noisy:e:" + slug + ":enter", "call", call(p, "Enter"));
+    await playLeague("e:" + slug, NL, "noisy");
+    await playEcology("e:" + slug, NE, "noisy");
+    const pr = JSON.parse(qeval(NE + '.ProgJSON("' + p + '")')).program;
+    const r = { step: "noisy:e:" + slug + ":result", ok: true, path: p, seconds: Math.round((Date.now() - t0) / 1000), share: pr.share, peak: pr.peak, peakGen: pr.peakGen, extinctGen: pr.extinctGen, taker: pr.taker };
+    log(r); done.set(r.step, r);
+  }
+  for (let guard = 0; guard < 100; guard++) {
+    const st = JSON.parse(qeval(NR + ".StateJSON()"));
+    if (st.left <= 0 && st.queued >= st.leagueDone) break;
+    if (st.left <= 0 && st.leagueDone < 15) break;
+    floor();
+    await tx(nextStep("noisy:replay:play:"), "call", call(NR, "Play", 1000), { deposit: 6_000_000, margin: 1.15 });
+  }
+  log({ step: "noisy:replay:state", ok: true, ...JSON.parse(qeval(NR + ".StateJSON()")) });
 }
 console.error("done; spent since the baseline " + (realSpent() / 1e6).toFixed(3) + " GNOT");
