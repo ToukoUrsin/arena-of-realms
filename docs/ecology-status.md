@@ -52,7 +52,9 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
   marks that RPC bad for 120 s and the same step goes on through the next one; the message, if every RPC
   fails, is "the chain's RPC nodes did not answer in time".
 - **First paint.** The charts come from those copies. Chrome, first load while two releases ran:
-  charts drawn at 1.88 s (history 15 ms, state 732 ms).
+  charts drawn at 1.88 s (history 15 ms, state 732 ms). Right after a deploy a hot read still waited
+  1.5 s for the chain (charts at 4.0 s), so the wait is now 0.4 s and the copies are refreshed every 25 s:
+  charts drawn at 0.87 s 20 s after the deploy, 0.75 s a minute later.
 - **Checks.** A passed check is kept by its code and the league's state, so a release right after a
   forecast does not run it again (live: "passed 1 s ago ... not run again", 0 s). Checks run one at a time
   with the place in line shown, and a check that would not finish in time is refused before it starts,
