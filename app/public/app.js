@@ -454,7 +454,7 @@ function runChart(box, o) {
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, box);
   const G1 = Math.max(1, ...o.series.map((s) => s.pts.at(-1)[0])), segs = [[0, G1]];
-  const X = xScale(segs, "runs", m.l, pw);
+  const mode = o.mode || "runs", X = xScale(segs, mode, m.l, pw);
   const vmax = Math.max(0.0001, ...o.series.flatMap((s) => s.pts.map((p) => p[1])));
   const steps = [0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25];
   const st = steps.find((s) => vmax / s <= 4) || 0.25, top = Math.min(1, Math.ceil((vmax * 1.08) / st) * st);
@@ -465,12 +465,12 @@ function runChart(box, o) {
     const tx = el("text", { x: m.l - 7, y: y + 3.5, "text-anchor": "end", class: "ax" }, svg); tx.textContent = +(t * 100).toFixed(1) + "%";
   }
   // plain generation numbers under the axis (fewer on narrow charts), and the axis named once below them
-  for (const t of xTicks(segs, "runs", X, small ? 44 : 48, m.l, m.l + pw)) {
+  for (const t of xTicks(segs, mode, X, small ? 44 : 48, m.l, m.l + pw)) {
     el("line", { x1: t.x, x2: t.x, y1: m.t + ph, y2: m.t + ph + 4, stroke: "#554d42", "stroke-width": 1 }, svg);
     const tx = el("text", { x: t.x, y: m.t + ph + 17, "text-anchor": t.anchor, class: t.strong ? "ax-t" : "ax" }, svg);
     tx.textContent = fmt(t.g);
   }
-  el("text", { x: m.l + pw, y: m.t + ph + 33, "text-anchor": "end", class: "ax" }, svg).textContent = "generation (square-root scale)";
+  el("text", { x: m.l + pw, y: m.t + ph + 33, "text-anchor": "end", class: "ax" }, svg).textContent = mode === "runs" ? "generation (square-root scale)" : "generation";
   for (const s of o.series) {
     const d = s.pts.map((p, k) => (k ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
     el("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || 1, "stroke-opacity": s.opacity ?? 1, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
@@ -644,18 +644,18 @@ async function loadNoisyPop() {
     hi.ids.forEach((id, k) => {
       const p = byId.get(id) || {}, tft = id === "1980/tft", c = tft ? TFTC : col.get(id) || (p.legend ? GREY : "#e3c79c");
       const pts = hi.rows.filter((r) => !(p.startGen > 0) || r[0] >= p.startGen).map((r) => [r[0], r[1 + k] / u]);
-      if (pts.length) series.push({ name: p.name || id, pts, color: c, width: tft ? 2 : col.has(id) ? 2.5 : 1, key: (tft || col.has(id)) && pts.at(-1)[1] > 0.004, ink: c === GREY ? "#1d1b17" : c, z: tft || col.has(id) ? 1 : 0 });
+      if (pts.length) series.push({ name: p.name || id, pts, color: c, width: tft ? 2 : col.has(id) ? 2.5 : 1, key: (tft || col.has(id)) && pts.at(-1)[1] > 0.02, ink: c === GREY ? "#1d1b17" : c, z: tft || col.has(id) ? 1 : 0 });
     });
     series.sort((a, b) => a.z - b.z);
     // runChart reads the generations of its tooltip from the first series: one that covers the whole run
     series.unshift(...series.splice(series.findIndex((s) => s.pts[0][0] === 0 && s.pts.length === hi.rows.length), 1));
-    runChart($("npop-chart"), { series, height: innerWidth < 640 ? 300 : 380, genLabel: (g) => "Generation " + fmt(g),
+    runChart($("npop-chart"), { series, mode: "lin", height: innerWidth < 640 ? 300 : 380, genLabel: (g) => "Generation " + fmt(g),
       tipRows: (ri) => { const r = hi.rows[ri]; return hi.ids.map((id, k) => [byId.get(id)?.name || id, r[1 + k] / u, col.get(id) || (id === "1980/tft" ? TFTC : GREY)]).sort((a, b) => b[1] - a[1]).slice(0, 7); } });
   };
   draw(); REDRAW.npop = draw;
   const entered = st.programs.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => a.startGen - b.startGen);
   const fate = (p) => p.extinctGen >= 0 ? "extinct at " + fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched" : "now " + pct(p.share);
-  $("npop-cap").innerHTML = "Read from " + esc(st.ecology || "noisy/ecology") + " on " + esc(CFG.chain || "onyx-1") + ", generation " + fmt(st.gen) + ". One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% of the population when the noisy league has played its matches, then the realm runs 1,000 more generations. The shares move on the noisy league's payoffs (five games per pair, 1% of moves misread). Tit for Tat in blue, the entries that reached the largest shares in colour, the other programs in grey. Entries in order: " +
+  $("npop-cap").innerHTML = "Read from noisy/ecology on " + esc(CFG.chain || "onyx-1") + ", generation " + fmt(st.gen) + ". One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% of the population when the noisy league has played its matches, then the realm runs 1,000 more generations. The shares move on the noisy league's payoffs (five games per pair, 1% of moves misread). Tit for Tat in blue, the entries that reached the largest shares in colour, the other programs in grey. Entries in order: " +
     entered.map((p) => '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology") + ":prog/" + p.id) + '">' + esc(p.name) + "</a> (gen " + fmt(p.startGen) + ", peak " + pct(p.peak) + ", " + fate(p) + ")").join("; ") + ". " +
     (st.programs.find((p) => p.id === "1980/tft")?.extinctGen >= 0 ? "Tit for Tat died out at generation " + fmt(st.programs.find((p) => p.id === "1980/tft").extinctGen) + ". " : "") +
     '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology")) + '">The realm draws the same population on gnoweb</a>.';
