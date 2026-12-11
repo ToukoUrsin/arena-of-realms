@@ -33,7 +33,9 @@ const cmd = process.argv[2];
 if (cmd === "fetch") {
   const m = await qeval("MatrixJSON()"), f = await qeval("FoundingJSON()");
   if (!f.v.done) throw new Error("the founding run is not finished on chain");
-  const out = { source: `onyx-1 ${ECO} at height ${f.height}`, matrix: m.v, founding: f.v };
+  if (m.v.ids.join() !== f.v.ids.join()) throw new Error("the population has grown past the founding 15: MatrixJSON is no longer the founding matrix");
+  const h = f.height || Number((await (await fetch(RPC + "/status")).json()).result.sync_info.latest_block_height);
+  const out = { source: `onyx-1 ${ECO} at height ${h}`, matrix: m.v, founding: f.v };
   fs.writeFileSync(path.join(ROOT, "ref/ecology_input_chain.json"), JSON.stringify(out) + "\n");
   console.log(out.source);
 } else if (cmd === "test") {

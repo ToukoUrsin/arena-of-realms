@@ -329,13 +329,14 @@ function hint(msg) {
 }
 
 const relS = "./" + path.relative(ws, sdir);
-const lint = await run(["lint", relS], Math.min(25_000, left()));
+const LINT_MS = Number(process.env.ECODRY_LINT_MS || 25_000);
+const lint = await run(["lint", relS], Math.min(LINT_MS, left()));
 if (lint.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
 if (lint.code !== 0) {
   const ce = lint.timedOut ? null : compileError(lint.out);
   if (ce) finish({ ok: false, stage: "compile", path: w.path, line: ce.line, error: hint(ce.error).slice(0, 2000) });
   finish({ ok: false, stage: lint.timedOut ? "busy" : "compile", path: w.path, line: firstLine(lint.out),
-    error: lint.timedOut ? "the type check took over 25 s; the server is busy, try again in a minute" : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
+    error: lint.timedOut ? `the type check took over ${Math.round(LINT_MS / 1000)} s; the server is busy, try again in a minute` : hint(mapLines(lint.out.trim().split("\n").slice(-6).join("\n"))).slice(0, 2000) });
 }
 const test = await run(["test", "-update-golden-tests", "./dry/fc"], left() - 500, CPU_LIMIT_MS);
 if (test.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });

@@ -43,6 +43,7 @@ The population now. From `ecology.StateJSON()`.
  ]}
 ```
 
+- `ecology`, `league`, `legends`: the realm and package paths (added by the server); `playing`: the server is playing a queue now.
 - `k`: index in the population (order of entry); `league`: index in the league.
 - `left`: generations still to run in the current run (someone must call Play).
 - `maxGensPerPlay`: generations one Play transaction runs at this population size.
@@ -161,6 +162,11 @@ current chain state (loaded from the chain).
 ```
 
 ## Entering
+
+### GET /api/eco/quota
+
+What is left today (UTC) of the no-wallet entries: `{"left":4,"perDay":4,"visitorLeft":2,"perVisitor":2,"treasury":true}`.
+`left` is 0 when the treasury cannot pay for one more entry (about 5 testnet GNOT).
 
 ### POST /api/eco/enter  (no wallet: custodial guest key, capped per day)
 

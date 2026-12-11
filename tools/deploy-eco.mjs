@@ -104,7 +104,7 @@ console.error(`${KEY} ${ADDR}: balance ${(balance(ADDR) / 1e6).toFixed(3)} GNOT,
 // tx simulates first (free) to size gas, then broadcasts with a margin. The
 // budget is checked against the key's live balance (deposits of packages are
 // charged when the chain enables them, not in the addpkg result).
-async function tx(step, kind, rest, { margin = 1.1, deposit = 0 } = {}) {
+async function tx(step, kind, rest, { margin = 1.3, deposit = 0 } = {}) {
   if (done.has(step)) return done.get(step);
   const tail = ["-chainid", CHAIN, "-remote", RPC, "--insecure-password-stdin", ...(deposit ? ["-max-deposit", deposit + "ugnot"] : [])];
   const price = gasPrice();
@@ -112,7 +112,8 @@ async function tx(step, kind, rest, { margin = 1.1, deposit = 0 } = {}) {
   const est = num(/GAS USED:\s+(\d+)/, sim.out);
   if (!sim.ok || !est) { log({ step, key: KEY, kind, ok: false, phase: "simulate", error: sim.out.slice(-1500) }); throw new Error(`${step}: simulation failed:\n${sim.out.slice(-1500)}`); }
   const storageEst = num(/STORAGE FEE:\s+(\d+)ugnot/, sim.out) || 0;
-  const gasWanted = Math.min(CAP, Math.ceil(est * margin) + 200000);
+  // a seed draw simulates far below what it uses in its block, so every tx gets at least 30M gas (0.03 GNOT)
+  const gasWanted = Math.min(CAP, Math.max(30_000_000, Math.ceil(est * margin) + 2_000_000));
   const fee = Math.ceil(gasWanted * price);
   const s = realSpent();
   if (s + fee + storageEst > BUDGET) throw new Error(`${step}: would exceed the budget (${(s + fee + storageEst) / 1e6} GNOT > ${BUDGET / 1e6}); write the need in docs/ecology-status.md`);
@@ -143,10 +144,16 @@ async function deployPkg(step, pkg, dir) {
 const nextStep = (prefix) => { let i = 1; while (done.has(prefix + i)) i++; return prefix + i; };
 // the league's queue: Play until no match is left, halving the matches per tx after an out-of-gas
 async function playLeague(tag) {
-  let k = 40;
+  let k = 40, oog = 0;
   for (let guard = 0; guard < 400 && qeval(LEAGUE + ".Left()") > 0; guard++) {
     try { await tx(nextStep(`eco:${tag}:league:`), "call", call(LEAGUE, "Play", k), { deposit: 3_000_000 }); }
-    catch (e) { if (/out of gas/i.test(String(e.message)) && k > 1) { k = Math.floor(k / 2); continue; } throw e; }
+    catch (e) {
+      if (!/out of gas/i.test(String(e.message))) throw e;
+      if (++oog <= 1) continue; // once at the same k: simulations can miss
+      if (k > 1) { k = Math.floor(k / 2); oog = 0; continue; }
+      throw e;
+    }
+    oog = 0;
   }
 }
 async function playEcology(tag) {

@@ -198,7 +198,7 @@ export function ecoApi(h) {
     active++;
     try {
       const out = await new Promise((res) => execFile(ECODRY, ["--name", name, "--slug", slug, "--author", author, "--body-file", path.join(dir, ".body"), "--state", path.join(dir, "state.json"), "--json"],
-        { timeout: 130_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
+        { timeout: (+process.env.ECODRY_DEADLINE_MS || 110_000) + 20_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
       try { return JSON.parse(out.so); } catch { return { ok: false, stage: "internal", error: (out.se || out.so || "dry run failed").trim().split("\n").slice(-4).join("\n") }; }
     } finally {
       active--; const n = line.shift(); if (n) n();
@@ -265,7 +265,7 @@ export function ecoApi(h) {
   }
 
   return {
-    "GET /api/eco/state": async () => cached("eco-state", 4000, () => read(async () => ({ ...(await qE("StateJSON()")), ecology: ECO, league: LEAGUE, playing: !!playState.busy, playError: playState.error }))),
+    "GET /api/eco/state": async () => cached("eco-state", 4000, () => read(async () => ({ ...(await qE("StateJSON()")), ecology: ECO, league: LEAGUE, legends: `gno.land/p/${ADMIN}/legends`, playing: !!playState.busy, playError: playState.error }))),
     "GET /api/eco/history": async (req, res, url) => {
       const s = +(url.searchParams.get("stride") || 1);
       if (!Number.isInteger(s) || s < 1 || s > 10000) throw bad("stride is a whole number from 1 to 10000");
@@ -309,6 +309,14 @@ export function ecoApi(h) {
       if (!r.ok) return short(r);
       return { ok: true, name, slug, path: w.path, files: Object.entries(w.files).map(([n, src]) => ({ name: n, body: src })).sort((a, c) => (a.name < c.name ? -1 : 1)),
         forecast: r.forecast, league: LEAGUE, ecology: ECO, chain: h.chain, rpc: h.rpc };
+    },
+    // what is left today (UTC) of the no-wallet ecology entries, for everyone and for this visitor
+    "GET /api/eco/quota": async (req) => {
+      if (!h.hasTreasury()) return { left: 0, perDay: ECO_DAILY_ENTRIES, visitorLeft: 0, perVisitor: ECO_IP_ENTRIES, treasury: false };
+      const b = await budgetLeft();
+      const used = ipEntries.get(h.clientIp(req)) || 0;
+      const left = b.bal >= ECO_NEED + h.reserve && b.left >= ECO_NEED ? Math.max(0, ECO_DAILY_ENTRIES - entriesToday) : 0;
+      return { left, perDay: ECO_DAILY_ENTRIES, visitorLeft: Math.min(left, Math.max(0, ECO_IP_ENTRIES - used)), perVisitor: ECO_IP_ENTRIES, treasury: true };
     },
     "POST /api/eco/enter": async (req, res) => {
       const b = await h.body(req);
