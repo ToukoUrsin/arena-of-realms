@@ -232,6 +232,122 @@
    "unit": "2^-40",
    "input": "onyx-1 gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1 at height 1772498"
   },
+  "year1984": 1984,
+  "year1984Source": "Robert Axelrod, The Evolution of Cooperation (1984): the ecological analysis of the tournament",
+  "at3000": {
+   "gen": 3000,
+   "unit": 65535,
+   "programs": [
+    {
+     "id": "1980/tft",
+     "name": "Tit For Tat",
+     "share": 0.1493,
+     "counters": 149
+    },
+    {
+     "id": "1980/tidemanchieruzzi",
+     "name": "Tideman and Chieruzzi",
+     "share": 0.1182,
+     "counters": 118
+    },
+    {
+     "id": "1980/nydegger",
+     "name": "Nydegger",
+     "share": 0.1163,
+     "counters": 116
+    },
+    {
+     "id": "1980/grofman",
+     "name": "Grofman",
+     "share": 0.1303,
+     "counters": 130
+    },
+    {
+     "id": "1980/shubik",
+     "name": "Shubik",
+     "share": 0.1335,
+     "counters": 134
+    },
+    {
+     "id": "1980/steinrapoport",
+     "name": "Stein and Rapoport",
+     "share": 0.1418,
+     "counters": 142
+    },
+    {
+     "id": "1980/grudger",
+     "name": "Grudger (Friedman)",
+     "share": 0.1039,
+     "counters": 104
+    },
+    {
+     "id": "1980/davis",
+     "name": "Davis",
+     "share": 0.0967,
+     "counters": 97
+    },
+    {
+     "id": "1980/graaskamp",
+     "name": "Graaskamp",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "1980/downing",
+     "name": "Downing",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "1980/feld",
+     "name": "Feld",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "1980/joss",
+     "name": "Joss",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "1980/tullock",
+     "name": "Tullock",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "1980/anonymous",
+     "name": "Anonymous",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "1980/random",
+     "name": "Random",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t",
+     "name": "Tit for Two Tats",
+     "share": 0.01,
+     "counters": 10
+    },
+    {
+     "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld",
+     "name": "Always Defect",
+     "share": 0,
+     "counters": 0
+    },
+    {
+     "id": "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
+     "name": "Generous Tit for Tat",
+     "share": 0,
+     "counters": 0
+    }
+   ]
+  },
   "packages": {
    "replicator": {
     "addHeight": 1771525,

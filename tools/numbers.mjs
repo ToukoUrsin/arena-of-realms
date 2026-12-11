@@ -117,8 +117,21 @@ n.ecology = await (async () => {
   const foundShares = found.ids.map((id, i) => [id, found.shares[i] / found.one]).sort((a, b) => b[1] - a[1]);
   const deadAt = (gens) => legends.filter((p) => p.extinctGen >= 0 && p.extinctGen <= gens).map((p) => ({ id: p.id, extinctGen: p.extinctGen, taker: p.taker })).sort((a, b) => a.extinctGen - b.extinctGen);
   const demos = eco.filter((l) => /^eco:demo:[a-z0-9]+:result$/.test(l.step));
+  // the population at generation 3,000 from the realm's own history (one record every 10 generations, units of 1/65535),
+  // as shares and as 1,000 counters (largest remainder), the film's unit
+  const hist = await qeval("HistoryJSON(1)", ECO);
+  const row3000 = hist.rows.find((r) => r[0] === 3000);
+  const at3000 = row3000 ? (() => {
+    const s = row3000.slice(1).map((v) => v / hist.unit), tot = s.reduce((a, b) => a + b, 0);
+    const x = s.map((v) => (v / tot) * 1000), c = x.map(Math.floor);
+    let left = 1000 - c.reduce((a, b) => a + b, 0);
+    for (const i of x.map((v, i) => [v - c[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, i]) => i)) { if (left-- <= 0) break; c[i]++; }
+    return { gen: 3000, unit: hist.unit, programs: hist.ids.map((id, i) => ({ id, name: hist.names[i], share: Math.round(s[i] * 1e4) / 1e4, counters: c[i] })) };
+  })() : null;
   return {
     realm: ECO, deployed: true, parity,
+    year1984: 1984, year1984Source: "Robert Axelrod, The Evolution of Cooperation (1984): the ecological analysis of the tournament",
+    at3000,
     // status from vm/qpkgmeta_json: "live", or "inert" while onyx-1's package approver has not enabled it
     packages: Object.fromEntries(await Promise.all(adds.map(async (l) => [l.step.split(":")[2], { addHeight: l.height, status: await pkgStatus(l.args.split(" ")[1]) }]))),
     generations: st.gen, populationSize: st.programs.length, alive: st.programs.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length,
