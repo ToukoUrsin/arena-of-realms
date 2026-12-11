@@ -547,12 +547,17 @@ async function ecoCheck(name, body) {
   try { return await handlers["POST /api/eco/check"](req); }
   catch (e) { return { ok: false, stage: e.code === 429 ? "busy" : e.code === 400 ? "input" : "internal", error: e.message }; }
 }
+// the ecology's dry-run pace (GET /api/eco/pace): a slow last check is said in the step's label, so the page never looks hung
+async function ecoPaceNote() {
+  const p = await handlers["GET /api/eco/pace"]?.().catch(() => null);
+  return p && p.lastMs > 25_000 ? ` The last check took ${Math.round(p.lastMs / 1000)} s: this small server's shared processor slows down after many checks in a row.` : "";
+}
 async function writeJob(job, idea) {
   const history = [];
   try {
     for (let attempt = 1; attempt <= 3; attempt++) {
       const wk = "write" + attempt, ck = "check" + attempt;
-      step(job, wk, { label: attempt === 1 ? "An AI model writes the Go from your words" : "The model reads the error and rewrites its code" });
+      step(job, wk, { label: attempt === 1 ? "An AI model writes the Gno from your words" : "The model reads the error and rewrites its code" });
       const w = await writeStrategy(job.idea, history, { eco: job.eco });
       if (w.refuse) { step(job, wk, { status: "failed", error: "The model declined: " + w.refuse }); job.error = "The model declined: " + w.refuse; job.done = true; return; }
       let body = normalizeBody(w.body);
@@ -561,7 +566,7 @@ async function writeJob(job, idea) {
       job.attempts.push({ name: w.name, body, how: w.how, differs: w.differs });
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
       const check = job.eco ? ecoCheck : dryCheck;
-      step(job, ck, { label: job.eco ? "Type-check, play it against the population and forecast its share (off chain)" : "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
+      step(job, ck, { label: job.eco ? "Type-check, play it against the fifteen programs of 1980 and replay 1980 with it under 8 forecast seeds (off chain)." + (await ecoPaceNote()) : "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
       let r = await check(w.name, body);
       // other visitors' dry runs held the one CPU past the type-check limit: wait and try once more
       if (r.stage === "busy") { step(job, ck, { label: "The server is busy; checking again in 15 s" }); await new Promise((res) => setTimeout(res, 15_000)); r = await check(w.name, body); }

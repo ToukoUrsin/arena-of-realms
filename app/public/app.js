@@ -791,8 +791,11 @@ async function forecast() {
   const b = $("forecast"); b.disabled = true; b.textContent = "Forecasting…";
   $("fc").hidden = true;
   const t0 = Date.now();
-  const tick = () => say("fc-status", "Type-checking, playing the fifteen programs of 1980 with eight forecast seeds, then replaying 1980 on each… " + Math.round((Date.now() - t0) / 1000) + " s (usually 5 to 15 s)");
+  // the server's own pace: its shared processor runs at a fraction of a core after many checks in a row
+  let est = "usually 5 to 15 s";
+  const tick = () => say("fc-status", "Type-checking, playing the fifteen programs of 1980 with eight forecast seeds, then replaying 1980 on each… " + Math.round((Date.now() - t0) / 1000) + " s (" + est + ")");
   tick(); const iv = setInterval(tick, 1000);
+  if (!MOCK) api("/api/eco/pace").then((p) => { if (p?.lastMs > 25_000) est = "the last check took " + Math.round(p.lastMs / 1000) + " s: this small server's shared processor slows down after many checks in a row"; }).catch(() => {});
   try {
     const r = await api("/api/eco/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     clearInterval(iv);

@@ -154,6 +154,10 @@ page prints) and the realm's `StateJSON` as `state`.
 the last extinction and at the end, for the entry, Tit for Tat and the population's average, computed from
 the league's stored matches (`CellsJSON`). 404 until the entry has played all its league matches.
 
+### GET /api/eco/pace
+
+How long the last full dry run took: `{"lastMs":62385,"lastCpuMs":8600,"at":"...","throttled":true,"queued":0}`. The machine is a shared CPU; after a run of checks it runs at a fraction of a core, and a check that takes 6 to 15 s can take a minute or more. The page and the write job's step label quote `lastMs` when it is over 25 s.
+
 ## Forecast (free)
 
 ### GET /api/eco/forecast?path=PATH&gens=N

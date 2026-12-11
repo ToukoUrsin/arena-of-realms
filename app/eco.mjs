@@ -281,6 +281,13 @@ export function ecoApi(h) {
   // population gives the same forecast, so a repeat (a second visitor trying Tit for Tat, the writer
   // re-checking) costs no processor time. Only answers that depend on nothing else are kept.
   const dryDone = new Map(), dryRunning = new Map();
+  // How long the last full dry run took, wall and processor time. The Fly machine is a shared CPU: after a run of
+  // checks its burst credit is spent and it runs at a fraction of a core, so the same check takes a minute or more
+  // instead of 6 to 15 s. The page shows this instead of a fixed estimate.
+  let lastPace = null;
+  const pace = () => ({ lastMs: lastPace?.ms ?? null, lastCpuMs: lastPace?.cpuMs ?? null, at: lastPace ? new Date(lastPace.at).toISOString() : null,
+    throttled: !!(lastPace && lastPace.cpuMs && lastPace.ms > 2.5 * lastPace.cpuMs), queued: line.length + active });
+  const paceNote = () => { const p = pace(); return p.lastMs && p.lastMs > 25_000 ? ` The last check took ${Math.round(p.lastMs / 1000)} s: this small server's shared processor slows down after many checks in a row.` : ""; };
   // The type check runs first (ecodry --lint-only), before anything is read from the chain, so a
   // syntax error comes back at once even when the Onyx RPC is slow.
   const lintDone = new Map();
@@ -316,7 +323,10 @@ export function ecoApi(h) {
     try {
       const out = await new Promise((res) => execFile(ECODRY, ["--name", name, "--slug", slug, "--author", author, "--body-file", path.join(dir, ".body"), ...(st ? ["--state", path.join(dir, "state.json")] : []), "--json", ...extra],
         { timeout: (+process.env.ECODRY_DEADLINE_MS || 110_000) + 20_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
-      try { return JSON.parse(out.so); } catch { return { ok: false, stage: "internal", error: (out.se || out.so || "dry run failed").trim().split("\n").slice(-4).join("\n") }; }
+      let r;
+      try { r = JSON.parse(out.so); } catch { return { ok: false, stage: "internal", error: (out.se || out.so || "dry run failed").trim().split("\n").slice(-4).join("\n") }; }
+      if (st && r && r.ok && r.ms) lastPace = { ms: r.ms, cpuMs: r.cpuMs || null, at: Date.now() };
+      return r;
     } finally {
       active--; const n = line.shift(); if (n) n();
       fs.rm(dir, { recursive: true, force: true }, () => {});
@@ -338,7 +348,7 @@ export function ecoApi(h) {
   // ---- the guest entry
   async function enterJob(job, key, w, ip) {
     try {
-      h.step(job, "check", { label: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast" });
+      h.step(job, "check", { label: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast." + paceNote() });
       const r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body });
       if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
       h.step(job, "check", { status: "ok", replay: brief(r.replay), forecast: r.forecast || undefined });
@@ -402,6 +412,7 @@ export function ecoApi(h) {
       }));
     },
     // every entry's replay of 1980 (ecology/v2): the leaderboard, and one entry's run
+    "GET /api/eco/pace": async () => pace(),
     "GET /api/eco/replays": async () => cached("eco-replays", 5000, () => read(async () => {
       const [b, st] = await Promise.all([qR("BoardJSON()"), qR("StateJSON()")]);
       for (const e of b.entries) e.headline = runHeadline(e);
