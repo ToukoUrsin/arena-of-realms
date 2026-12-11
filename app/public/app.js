@@ -1,30 +1,549 @@
-const MOCK = new URLSearchParams(location.search).has("mock");
+// Arena of Realms: the ecology page. Vanilla JS + SVG, no dependencies.
+// Every number on screen comes from the server's /api/eco/* (read from the chain), or, with ?mock=1, from files in /mock.
+let Q = new URLSearchParams(location.search);
+const MOCK = Q.has("mock");
+if (/^#(entry|vs)=/.test(location.hash)) location.replace("arena.html" + location.hash); // links shared from the first version
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-const short = (a) => a ? a.slice(0, 7) + "…" + a.slice(-4) : "";
+const short = (a) => (a && a.length > 14 ? a.slice(0, 7) + "…" + a.slice(-4) : a || "");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// a share of the population (a fraction) as a percentage people can read
+function pct(f) {
+  if (!(f > 0)) return "0%";
+  const p = f * 100;
+  if (p < 0.01) return "under 0.01%";
+  return (p >= 10 ? p.toFixed(1) : p.toFixed(2)) + "%";
+}
+const pctShort = (f) => (!(f > 0) ? "0%" : f * 100 < 0.01 ? "<0.01%" : pct(f));
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const link = (id) => "?" + (MOCK ? "mock=1&" : "") + "p=" + encodeURIComponent(id);
+const HOME = MOCK ? "?mock=1" : "./";
+
+// ---------- API (and the mock files behind ?mock=1) ----------
+class ApiError extends Error { constructor(m, code) { super(m); this.code = code; } }
 async function api(p, opts) {
-  if (MOCK && !opts) {
-    const m = { "/api/board": "mock/board.json", "/api/matrix": "mock/matrix.json", "/api/config": null }[p.split("?")[0]] || (p.startsWith("/api/entrant") ? "mock/entrant.json" : null);
-    if (m) return (await fetch(m)).json();
-    if (p === "/api/config") return { gnoweb: "https://onyx.testnets.gno.land", pkg: "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena", repo: "", chain: "onyx-1" };
-  }
+  if (MOCK) return mockApi(p, opts);
   let r;
   try { r = await fetch(p, opts); }
   catch (e) {
-    // A dropped connection: retry a read once; for a button, say what happened and what to do.
-    if (!opts) { await new Promise((ok) => setTimeout(ok, 1200)); try { r = await fetch(p); } catch {} }
-    if (!r) throw new Error("The connection to the server dropped before it answered (" + (e.message || "network error") + "). Check the connection and press the button again.");
+    if (!opts) { await sleep(1200); try { r = await fetch(p); } catch {} }
+    if (!r) throw new ApiError("the connection to the server dropped before it answered (" + (e.message || "network error") + ")", 0);
   }
   const j = await r.json().catch(() => ({ error: "the server answered " + r.status }));
-  if (!r.ok) throw new Error(j.error || "request failed");
+  if (!r.ok) throw new ApiError(j.error || "request failed (" + r.status + ")", r.status);
   return j;
 }
-let CFG = {}, BOARD = null, QUOTA_LEFT = null;
-const realmURL = (p) => (CFG.gnoweb || "") + "/" + p.replace(/^gno\.land\//, "");
+const mockFile = async (f) => { const r = await fetch("mock/" + f); if (!r.ok) throw new ApiError("no mock file " + f, 404); return r.json(); };
+const MOCKJOBS = new Map();
+async function mockApi(p, opts) {
+  const u = new URL(p, location.href), path = u.pathname, body = opts?.body ? JSON.parse(opts.body) : null;
+  await sleep(120);
+  switch (path) {
+    case "/api/config": return { gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1", rpc: "https://rpc.onyx.testnets.gno.land", repo: "" };
+    case "/api/eco/state": return mockFile("eco-state.json");
+    case "/api/eco/history": return mockFile("eco-history.json");
+    case "/api/eco/league": return mockFile("eco-league.json");
+    case "/api/eco/founding": return mockFile("eco-founding.json");
+    case "/api/eco/program": {
+      const id = u.searchParams.get("id") || "";
+      const mine = JSON.parse(sessionStorage.getItem("eco:mockprog") || "null");
+      if (mine && mine.program.id === id) return mine;
+      return mockFile("eco-program/" + id.split("/").pop() + ".json").catch(() => { throw new ApiError("no program " + id + " in the population (yet)", 404); });
+    }
+    case "/api/eco/check": {
+      await sleep(1600);
+      const doomed = /^\s*(\/\/[^\n]*\n\s*)*return D\s*$/.test(body.body);
+      const r = await mockFile(doomed ? "eco-check-doomed.json" : "eco-check.json");
+      r.forecast.name = body.name || "My strategy";
+      return r;
+    }
+    case "/api/write": {
+      const id = "mock-w" + Date.now();
+      MOCKJOBS.set(id, { kind: "write", t0: Date.now(), idea: body.idea });
+      return { job: id };
+    }
+    case "/api/eco/enter": {
+      const id = "mock-e" + Date.now();
+      MOCKJOBS.set(id, { kind: "enter", t0: Date.now(), name: body.name });
+      return { job: id, path: "gno.land/r/g1qqmockguestaddressxxxxxxxxxxxxxxxxxxxx/" + (body.name || "my strategy").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) + "a1b2", address: "g1qqmockguestaddressxxxxxxxxxxxxxxxxxxxx" };
+    }
+    case "/api/job": return mockJob(u.searchParams.get("id"));
+  }
+  throw new ApiError("sample mode has no " + path, 404);
+}
+async function mockJob(id) {
+  const j = MOCKJOBS.get(id); if (!j) throw new ApiError("no such job", 404);
+  const t = Date.now() - j.t0;
+  if (j.kind === "write") {
+    const done = t > 2200;
+    return { id, kind: "write", t0: j.t0, done, steps: [{ key: "write", label: "The model writes the Gno", status: done ? "ok" : "running", t0: j.t0, t1: done ? j.t0 + 2200 : undefined }],
+      result: done ? { name: "Forgiving Grudger", model: "sample model", body: "// Cooperate; after two defections in a row, defect until they cooperate again.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nif n >= 1 && mine[n-1] == D && theirs[n-1] == D {\n\treturn D\n}\nreturn C", attempts: 1, differs: "" } : null };
+  }
+  const keys = ["check", "fund", "deploy", "live", "enter", "draw", "play", "ecology"], dur = 700;
+  const steps = []; let k = 0;
+  for (; k < keys.length && t > k * dur; k++) {
+    const ok = t > (k + 1) * dur;
+    steps.push({ key: keys[k], label: ELABELS[keys[k]], status: ok ? "ok" : "running", t0: j.t0 + k * dur, t1: ok ? j.t0 + (k + 1) * dur : undefined,
+      ...(ok && ["deploy", "enter", "draw", "play", "ecology"].includes(keys[k]) ? { tx: { height: 1703000 + k, gasUsed: 41000000 * (k + 1), hash: "bW9jayB0eCBoYXNoIGZvciBzYW1wbGUgbW9kZQ" + k } } : {}) });
+  }
+  const done = t > keys.length * dur;
+  let result = null;
+  if (done) {
+    const fc = (await mockFile("eco-check.json")).forecast, st = await mockFile("eco-state.json"), me = fc.rows[0].length - 2;
+    const program = { k: me, league: me, id: j.path || fc.id, name: j.name || "My strategy", author: "g1qqmockguestaddressxxxxxxxxxxxxxxxxxxxx", legend: 0, ours: false, startGen: st.gen, startShare: 0.01, share: fc.share, shareExact: Math.round(fc.share * 2 ** 40), peak: fc.peak, peakGen: st.gen + fc.peakGen, extinctGen: -1, taker: "", benchedGen: -1, enteredHeight: 1703004 };
+    result = { program, unit: 65535, curve: fc.rows.map((r) => [st.gen + r[0], r[1 + me]]), page: "https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1:prog/" + program.id };
+  }
+  return { id, kind: "eco-enter", done, steps, result, timing: done ? { seconds: Math.round(keys.length * dur / 1000) } : undefined };
+}
 
-// ---------- templates ----------
+// ---------- constants ----------
+const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi", 3: "Rudy Nydegger", 4: "Bernard Grofman", 5: "Martin Shubik", 6: "William Stein and Amnon Rapoport", 7: "James W. Friedman", 8: "Morton Davis", 9: "Jim Graaskamp", 10: "Leslie Downing", 11: "Scott Feld", 12: "Johann Joss", 13: "Gordon Tullock", 14: "name withheld", 15: "the control, added by Axelrod" };
+// quiet tones for the fifteen of 1980 (fixed per program, never by rank), neutral for later entries, one accent
+const LEG = ["#9fb4c4", "#cdbd9c", "#a9bfa8", "#d4b6a8", "#b7aecb", "#a0bfbe", "#d8c590", "#c0a9b7", "#b9c79f", "#c8aa9b", "#a3b2bb", "#d1c2aa", "#acb8a1", "#c6b2c2", "#b8b8ab"];
+const ENT = ["#c9c1b2", "#bdb4a4", "#d3cbbb"];
+const ACC = "#b4690e", HOT = "#6f6558";
+const ELABELS = { check: "Type-check, then the league's and the ecology's own code on their state from the chain (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls ecoleague.Enter: it joins the league's queue", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", ecology: "The ecology runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched" };
+const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forecast off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", enter: "Your realm calls ecoleague.Enter (sign in Adena)", draw: ELABELS.draw, play: ELABELS.play, ecology: ELABELS.ecology };
+
+let CFG = { gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1" };
+let STATE = null, HIST = null, LEAGUE = null;
+let XMODE = "runs";
+const gnoweb = (pkgPath) => (CFG.gnoweb || "https://onyx.testnets.gno.land") + "/" + String(pkgPath).replace(/^gno\.land\//, "");
+const admin = () => (/^gno\.land\/r\/(g1[0-9a-z]+)\//.exec(STATE?.ecology || "") || [])[1] || "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
+const sourceURL = (p) => (p.id.startsWith("1980/") ? gnoweb(STATE?.legends || "gno.land/p/" + admin() + "/legends") : gnoweb(p.id));
+const progById = (id) => STATE?.programs.find((p) => p.id === id);
+const nameOf = (id) => progById(id)?.name || (HIST && HIST.names[HIST.ids.indexOf(id)]) || id;
+const mineId = () => { try { return localStorage.getItem("eco:mine") || ""; } catch { return ""; } };
+function colorOf(p) {
+  if (!p) return ENT[0];
+  return p.legend > 0 ? LEG[(p.legend - 1) % LEG.length] : ENT[p.k % ENT.length];
+}
+// the program drawn in the accent: the one being viewed, else yours, else the latest entry
+function accentId() {
+  const v = Q.get("p");
+  if (v && progById(v)) return v;
+  const m = mineId(); if (m && progById(m)) return m;
+  const e = (STATE?.programs || []).filter((p) => !p.legend).sort((a, b) => b.startGen - a.startGen || b.k - a.k)[0];
+  return e ? e.id : "";
+}
+function accentWhy(id) {
+  if (Q.get("p") === id) return "the program on view";
+  if (mineId() === id) return "your program";
+  return "the latest entry";
+}
+
+// ---------- charts ----------
+const NS = "http://www.w3.org/2000/svg";
+const tip = $("tip");
+let TIP_PINNED = false;
+function showTip(html, cx, cy, pinned = false) {
+  tip.innerHTML = html; tip.hidden = false; tip.classList.toggle("pinned", pinned); TIP_PINNED = pinned;
+  const r = tip.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  let x = cx + 16, y = cy + 14;
+  if (x + r.width > vw - 8) x = cx - r.width - 16;
+  if (x < 8) x = Math.max(8, Math.min(vw - r.width - 8, cx - r.width / 2));
+  if (y + r.height > vh - 8) y = Math.max(8, cy - r.height - 14);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.hidden = true; TIP_PINNED = false; }
+document.addEventListener("pointerdown", (e) => { if (TIP_PINNED && !tip.contains(e.target) && !e.target.closest(".chart")) hideTip(); });
+addEventListener("scroll", () => { if (!TIP_PINNED) hideTip(); }, { passive: true });
+
+// The time axis. "runs": the founding run and each run after an entry get equal width, square-root time inside each
+// (most change happens in the first generations after an entry). "lin": every generation the same width.
+function xScale(segs, mode, x0, w) {
+  const G0 = segs[0][0], G1 = segs[segs.length - 1][1];
+  if (mode === "lin" || segs.length === 0) return (g) => x0 + (w * (g - G0)) / Math.max(1, G1 - G0);
+  const n = segs.length;
+  return (g) => {
+    let s = n - 1;
+    for (let k = 0; k < n; k++) if (g < segs[k][1] || k === n - 1) { s = k; break; }
+    if (g < segs[s][0]) s = Math.max(0, s - 1);
+    const [a, b] = segs[s], f = Math.max(0, Math.min(1, (g - a) / Math.max(1, b - a)));
+    return x0 + (w * (s + Math.sqrt(f))) / n;
+  };
+}
+function xTicks(segs, mode, X, minGap) {
+  const out = [];
+  const push = (g, strong) => { const x = X(g); if (out.length && Math.abs(x - out[out.length - 1].x) < minGap) { if (strong && !out[out.length - 1].strong) out.pop(); else return; } out.push({ g, x, strong }); };
+  const G0 = segs[0][0], G1 = segs[segs.length - 1][1];
+  if (mode === "lin") {
+    const span = G1 - G0, step = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find((s) => span / s <= 6) || 20000;
+    for (let g = Math.ceil(G0 / step) * step; g <= G1; g += step) push(g, g === G0);
+    if (G1 % step) push(G1, true);
+    return out;
+  }
+  for (const [a, b] of segs) {
+    push(a, true);
+    for (const d of [10, 100, 1000, 10000]) if (a + d < b) push(a + d, false);
+  }
+  push(G1, true);
+  return out;
+}
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e; }
+
+// stack(container, o): a stacked area of shares over generations.
+// o: { ids, names, rows (each [gen, v0, v1, ...] in units of o.unit), segs, mode, height, order, color(i), acc (index or -1),
+//      entries [{gen, label}], ext [{i, gen, taker}], genLabel(g), onPick(i), pickLabel }
+function stack(box, o) {
+  box.innerHTML = "";
+  const W = Math.max(280, box.clientWidth), H = o.height, small = W < 560;
+  const m = { l: small ? 30 : 38, r: 4, t: o.entries?.length ? 24 : 10, b: o.ext?.length ? 42 : 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, box);
+  const X = xScale(o.segs, o.mode, m.l, pw);
+  const rows = o.rows, n = o.ids.length;
+  const xs = rows.map((r) => X(r[0]));
+  const tot = rows.map((r) => { let s = 0; for (let i = 1; i < r.length; i++) s += r[i]; return s || 1; });
+  const Y = (v, ri) => m.t + ph * (1 - v / tot[ri]);
+  // cumulative bottoms in stacking order
+  const lo = rows.map(() => new Float64Array(n)), hi = rows.map(() => new Float64Array(n));
+  rows.forEach((r, ri) => { let c = 0; for (const i of o.order) { lo[ri][i] = c; c += r[1 + i] || 0; hi[ri][i] = c; } });
+  const g = el("g", {}, svg);
+  const bands = [];
+  for (const i of o.order) {
+    let any = false; for (let ri = 0; ri < rows.length; ri++) if (rows[ri][1 + i] > 0) { any = true; break; }
+    if (!any) continue;
+    let d = "";
+    for (let ri = 0; ri < rows.length; ri++) d += (ri ? "L" : "M") + xs[ri].toFixed(1) + " " + Y(hi[ri][i], ri).toFixed(1);
+    for (let ri = rows.length - 1; ri >= 0; ri--) d += "L" + xs[ri].toFixed(1) + " " + Y(lo[ri][i], ri).toFixed(1);
+    const acc = i === o.acc;
+    const p = el("path", { d: d + "Z", fill: acc ? ACC : o.color(i), stroke: "#faf7f0", "stroke-width": acc ? 0.6 : 0.9, "stroke-linejoin": "round", class: "band" + (acc ? " acc" : "") }, g);
+    bands[i] = p;
+  }
+  // the accent band's top edge, so even a thin band reads
+  if (o.acc >= 0 && bands[o.acc]) {
+    let d = "", on = false;
+    for (let ri = 0; ri < rows.length; ri++) {
+      const v = rows[ri][1 + o.acc] || 0;
+      if (v > 0 || (ri + 1 < rows.length && rows[ri + 1][1 + o.acc] > 0)) { d += (on ? "L" : "M") + xs[ri].toFixed(1) + " " + Y(hi[ri][o.acc], ri).toFixed(1); on = true; } else on = false;
+    }
+    el("path", { d, fill: "none", stroke: ACC, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", "pointer-events": "none" }, svg);
+  }
+  // y axis: share of the population
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const y = m.t + ph * (1 - t);
+    el("line", { x1: m.l - 4, x2: m.l, y1: y, y2: y, stroke: "#554d42", "stroke-width": 1 }, svg);
+    const tx = el("text", { x: m.l - 7, y: y + 3.5, "text-anchor": "end", class: "ax" }, svg); tx.textContent = (small && t % 0.5 ? "" : Math.round(t * 100) + "%");
+  }
+  // entries: a hairline at each run's start, named in the top margin
+  if (o.entries?.length) {
+    const segW = pw / Math.max(1, o.segs.length);
+    o.entries.forEach((e, k) => {
+      const x = X(e.gen);
+      if (e.gen > o.segs[0][0]) el("line", { x1: x, x2: x, y1: m.t - 4, y2: m.t + ph, stroke: "#1d1b17", "stroke-opacity": 0.45, "stroke-width": 1 }, svg);
+      const next = o.entries[k + 1] ? X(o.entries[k + 1].gen) : m.l + pw;
+      const room = Math.max(0, next - x - 10), chars = Math.floor(room / 6.1);
+      if (chars < 4) return;
+      const t = el("text", { x: x + (e.gen > o.segs[0][0] ? 4 : 0), y: m.t - 9, class: "elab" }, svg);
+      t.textContent = e.label.length > chars ? e.label.slice(0, chars - 1) + "…" : e.label;
+    });
+  }
+  // extinctions: a rail of dots under the plot
+  const railY = m.t + ph + 9, dots = [];
+  if (o.ext?.length) {
+    const levels = [];
+    for (const e of [...o.ext].sort((a, b) => a.gen - b.gen)) {
+      const x = X(e.gen); let lv = 0;
+      while (levels[lv] !== undefined && x - levels[lv] < 8 && lv < 2) lv++;
+      levels[lv] = x;
+      const c = el("circle", { cx: x, cy: railY + lv * 7, r: 3.2, fill: e.i === o.acc ? ACC : "#554d42", stroke: "#f4efe4", "stroke-width": 1.5 }, svg);
+      dots.push({ e, c, x, y: railY + lv * 7 });
+    }
+  }
+  // x axis
+  const axY = m.t + ph + (o.ext?.length ? 32 : 16);
+  for (const t of xTicks(o.segs, o.mode, X, small ? 30 : 36)) {
+    el("line", { x1: t.x, x2: t.x, y1: m.t + ph, y2: m.t + ph + 4, stroke: "#554d42", "stroke-width": 1 }, svg);
+    const tx = el("text", { x: Math.min(t.x, m.l + pw - 2), y: axY, "text-anchor": t.x > m.l + pw - 20 ? "end" : t.x < m.l + 10 ? "start" : "middle", class: t.strong ? "ax-t" : "ax" }, svg);
+    tx.textContent = fmt(t.g);
+  }
+  el("line", { x1: m.l, x2: m.l + pw, y1: m.t + ph + 0.5, y2: m.t + ph + 0.5, stroke: "#1d1b17", "stroke-width": 1 }, svg);
+  // direct labels at the right edge for bands thick enough, the accent first
+  const last = rows.length - 1, labels = [];
+  const cand = o.order.filter((i) => rows[last][1 + i] > 0).map((i) => ({ i, th: ph * rows[last][1 + i] / tot[last], mid: (Y(lo[last][i], last) + Y(hi[last][i], last)) / 2 }));
+  cand.sort((a, b) => (b.i === o.acc) - (a.i === o.acc) || b.th - a.th);
+  const maxChars = Math.floor((pw * (small ? 0.62 : 0.4)) / 6.6);
+  for (const c of cand) {
+    const isAcc = c.i === o.acc;
+    if (!isAcc && c.th < 15) continue;
+    let y = isAcc && c.th < 15 ? Y(hi[last][c.i], last) + 14 : c.mid + 4;
+    if (labels.some((l) => Math.abs(l - y) < 14)) continue;
+    labels.push(y);
+    const share = rows[last][1 + c.i] / tot[last];
+    const nm = o.names[c.i].length > maxChars ? o.names[c.i].slice(0, maxChars - 1) + "…" : o.names[c.i];
+    const t = el("text", { x: m.l + pw - 6, y, "text-anchor": "end", class: "blab" }, svg);
+    t.innerHTML = esc(nm) + ' <tspan class="v">' + pctShort(share) + "</tspan>";
+    if (isAcc) t.setAttribute("style", "fill:#5c3605");
+  }
+  // reading layer: crosshair, the band under the pointer, a tooltip
+  const cross = el("line", { y1: m.t, y2: m.t + ph, stroke: "#1d1b17", "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph + (o.ext?.length ? 26 : 0), fill: "transparent", style: "cursor:crosshair;touch-action:pan-y" }, svg);
+  let cur = -1, hot = -1;
+  const nearest = (x) => { let a = 0, b = xs.length - 1; while (b - a > 1) { const mid = (a + b) >> 1; if (xs[mid] < x) a = mid; else b = mid; } return x - xs[a] < xs[b] - x ? a : b; };
+  function bandAt(ri, y) { for (const i of o.order) { const y0 = Y(lo[ri][i], ri), y1 = Y(hi[ri][i], ri); if (y <= y0 + 0.5 && y >= y1 - 0.5 && y0 - y1 > 0) return i; } return -1; }
+  function tipHTML(ri, hotI, pinned) {
+    const r = rows[ri], gen = r[0];
+    const list = []; for (let i = 0; i < n; i++) if (r[1 + i] > 0) list.push([i, r[1 + i] / tot[ri]]);
+    list.sort((a, b) => b[1] - a[1]);
+    const top = list.slice(0, 8); if (hotI >= 0 && !top.some((x) => x[0] === hotI)) { const h = list.find((x) => x[0] === hotI); if (h) top.push(h); }
+    let h = "<h4>" + esc(o.genLabel(gen)) + "</h4><ol>";
+    for (const [i, s] of top) h += '<li class="' + (i === hotI ? "hot" : "") + '"><i style="background:' + (i === o.acc ? ACC : o.color(i)) + '"></i><span>' + esc(o.names[i]) + "</span><span>" + pctShort(s) + "</span></li>";
+    h += "</ol>";
+    const rest = list.length - top.length; if (rest > 0) h += '<p class="more">and ' + rest + " more, each under " + pctShort(list[top.length]?.[1] || 0) + "</p>";
+    const step = ri > 0 ? r[0] - rows[ri - 1][0] : 0;
+    const ex = (o.ext || []).filter((e) => e.gen <= gen && e.gen > gen - Math.max(1, step));
+    if (ex.length) h += '<p class="ext">' + ex.map((e) => esc(o.names[e.i]) + " died out at generation " + fmt(e.gen) + (e.taker ? "; " + esc(nameOf(e.taker)) + " gained most as it declined" : "")).join(". ") + ".</p>";
+    if (pinned && hotI >= 0 && o.onPick) h += '<p class="ext"><a href="' + esc(o.pickHref(hotI)) + '" data-p="' + esc(o.ids[hotI]) + '">' + esc(o.pickLabel || "Open") + " " + esc(o.names[hotI]) + "</a></p>";
+    return h;
+  }
+  function setHot(i) { if (i === hot) return; if (hot >= 0 && bands[hot]) bands[hot].classList.remove("hot"); hot = i; if (hot >= 0 && bands[hot]) { bands[hot].classList.add("hot"); if (hot !== o.acc) bands[hot].setAttribute("fill", HOT); } box.classList.toggle("hovering", hot >= 0); for (let k = 0; k < bands.length; k++) if (bands[k] && k !== hot && k !== o.acc) bands[k].setAttribute("fill", o.color(k)); }
+  function show(ri, clientX, clientY, y, pinned) {
+    cur = ri; cross.setAttribute("x1", xs[ri]); cross.setAttribute("x2", xs[ri]); cross.setAttribute("visibility", "visible");
+    setHot(y == null ? -1 : bandAt(ri, y));
+    showTip(tipHTML(ri, hot, pinned), clientX, clientY, pinned);
+  }
+  function clear() { cross.setAttribute("visibility", "hidden"); setHot(-1); if (!TIP_PINNED) hideTip(); }
+  const local = (e) => { const b = svg.getBoundingClientRect(); return { x: (e.clientX - b.left) * (W / b.width), y: (e.clientY - b.top) * (H / b.height) }; };
+  hit.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const p = local(e); show(nearest(p.x), e.clientX, e.clientY, p.y <= m.t + ph ? p.y : null, false); });
+  hit.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") clear(); });
+  hit.addEventListener("click", (e) => {
+    const p = local(e), ri = nearest(p.x), i = p.y <= m.t + ph ? bandAt(ri, p.y) : -1;
+    if (e.pointerType === "mouse" || (e.pointerType === "" && e.detail)) { if (i >= 0 && o.onPick) o.onPick(i); return; }
+    show(ri, e.clientX, e.clientY, p.y <= m.t + ph ? p.y : null, true);
+  });
+  box.onkeydown = (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End", "Escape", "Enter"].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === "Escape") { clear(); hideTip(); cur = -1; return; }
+    if (e.key === "Enter") { if (cur >= 0 && o.onPick) { const r = rows[cur]; let best = -1; for (let i = 0; i < n; i++) if (best < 0 || r[1 + i] > r[1 + best]) best = i; o.onPick(hot >= 0 ? hot : best); } return; }
+    if (cur < 0) cur = e.key === "ArrowLeft" || e.key === "End" ? rows.length - 1 : 0;
+    else cur = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, cur + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1)));
+    const b = svg.getBoundingClientRect();
+    show(cur, b.left + (xs[cur] * b.width) / W, b.top + m.t * (b.height / H), null, false);
+  };
+  box.onblur = () => { clear(); hideTip(); cur = -1; };
+  return { X, segs: o.segs };
+}
+
+// line(container, o): one program's share over generations, on its own scale.
+// o: { pts [[gen, fraction]], segs, mode, height, ext (gen or -1), peak {gen, v}, genLabel(g), color }
+function line(box, o) {
+  box.innerHTML = "";
+  const W = Math.max(260, box.clientWidth), H = o.height, small = W < 520;
+  const m = { l: small ? 40 : 46, r: 12, t: 14, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, "aria-hidden": "true" }, box);
+  const X = xScale(o.segs, o.mode, m.l, pw);
+  const vmax = Math.max(...o.pts.map((p) => p[1]), 0.0001);
+  const steps = [0.001, 0.002, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25];
+  const st = steps.find((s) => vmax / s <= 4) || 0.25, top = Math.min(1, Math.ceil((vmax * 1.12) / st) * st);
+  const Y = (v) => m.t + ph * (1 - v / top);
+  for (let t = 0; t <= top + 1e-9; t += st) {
+    const y = Y(t);
+    el("line", { x1: m.l, x2: m.l + pw, y1: y, y2: y, stroke: t === 0 ? "#1d1b17" : "#ddd3c1", "stroke-width": 1 }, svg);
+    const tx = el("text", { x: m.l - 7, y: y + 3.5, "text-anchor": "end", class: "ax" }, svg); tx.textContent = +(t * 100).toFixed(2) + "%";
+  }
+  for (const t of xTicks(o.segs, o.mode, X, small ? 32 : 40)) {
+    const tx = el("text", { x: t.x, y: m.t + ph + 17, "text-anchor": t.x > m.l + pw - 20 ? "end" : t.x < m.l + 12 ? "start" : "middle", class: t.strong ? "ax-t" : "ax" }, svg);
+    tx.textContent = fmt(t.g);
+  }
+  const P = o.pts.map(([gg, v]) => [X(gg), Y(v)]);
+  const dl = P.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+  el("path", { d: dl + "L" + P[P.length - 1][0].toFixed(1) + " " + Y(0) + "L" + P[0][0].toFixed(1) + " " + Y(0) + "Z", fill: o.color, "fill-opacity": 0.14 }, svg);
+  el("path", { d: dl, fill: "none", stroke: o.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  const dot = (gg, v, label, anchor = "start", dy = -9) => {
+    const x = X(gg), y = Y(v);
+    el("circle", { cx: x, cy: y, r: 4.5, fill: o.color, stroke: "#f4efe4", "stroke-width": 2 }, svg);
+    if (label) { const t = el("text", { x: Math.max(m.l + 2, Math.min(x + (anchor === "end" ? -2 : 2), m.l + pw - 2)), y: Math.max(m.t + 10, y + dy), "text-anchor": anchor, class: "blab" }, svg); t.textContent = label; }
+  };
+  const first = o.pts[0], lastP = o.pts[o.pts.length - 1];
+  if (o.peak && o.peak.v > first[1] * 1.0005 && o.peak.gen !== lastP[0] && o.peak.gen !== first[0]) dot(o.peak.gen, o.peak.v, "peak " + pct(o.peak.v) + ", gen " + fmt(o.peak.gen), X(o.peak.gen) > m.l + pw * 0.6 ? "end" : "start");
+  dot(first[0], first[1], X(lastP[0]) - X(first[0]) > 140 ? pct(first[1]) + " at entry" : "", "start");
+  if (o.ext >= 0) {
+    const x = X(o.ext);
+    el("line", { x1: x, x2: x, y1: m.t, y2: Y(0), stroke: "#1d1b17", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+    const t = el("text", { x: x + (x > m.l + pw * 0.7 ? -6 : 6), y: m.t + 12, "text-anchor": x > m.l + pw * 0.7 ? "end" : "start", class: "blab" }, svg); t.textContent = "extinct, gen " + fmt(o.ext);
+  } else dot(lastP[0], lastP[1], pct(lastP[1]) + (o.endLabel ? " " + o.endLabel : ""), "end", lastP[1] > top * 0.8 ? 18 : -9);
+  const cross = el("line", { y1: m.t, y2: m.t + ph, stroke: "#1d1b17", "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", style: "touch-action:pan-y" }, svg);
+  const xs = P.map((p) => p[0]);
+  const near = (x) => { let b = 0; for (let k = 1; k < xs.length; k++) if (Math.abs(xs[k] - x) < Math.abs(xs[b] - x)) b = k; return b; };
+  const sh = (e) => { const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) * (W / b.width), k = near(x); cross.setAttribute("x1", xs[k]); cross.setAttribute("x2", xs[k]); cross.setAttribute("visibility", "visible"); showTip("<h4>" + esc(o.genLabel(o.pts[k][0])) + "</h4><ol><li class=\"hot\"><i style=\"background:" + o.color + "\"></i><span>" + esc(o.name) + "</span><span>" + pctShort(o.pts[k][1]) + "</span></li></ol>", e.clientX, e.clientY, e.pointerType !== "mouse"); };
+  hit.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") sh(e); });
+  hit.addEventListener("click", sh);
+  hit.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { cross.setAttribute("visibility", "hidden"); if (!TIP_PINNED) hideTip(); } });
+}
+
+// ---------- the population ----------
+function runSegs(st) {
+  const end = Math.max(1, st.gen);
+  const starts = [0, ...new Set(st.programs.filter((p) => p.startGen > 0 && p.startGen < end).map((p) => p.startGen))].sort((a, b) => a - b);
+  return starts.map((s, k) => [s, starts[k + 1] ?? end]);
+}
+function runEntries(st, segs) {
+  return segs.map(([a]) => {
+    if (a === 0) return { gen: 0, label: "Gen 0: the fifteen of 1980, equal shares" };
+    const ps = st.programs.filter((p) => p.startGen === a && !p.legend);
+    const nm = ps.length === 1 ? ps[0].name + " enters" : ps.length + " programs enter";
+    return { gen: a, label: "Gen " + fmt(a) + ": " + nm };
+  });
+}
+function stackOrder(ids) {
+  const ix = ids.map((id, i) => ({ i, p: progById(id) }));
+  const alive = ix.filter((x) => x.p && x.p.legend && x.p.extinctGen < 0).sort((a, b) => b.p.share - a.p.share);
+  const dead = ix.filter((x) => x.p && x.p.legend && x.p.extinctGen >= 0).sort((a, b) => b.p.extinctGen - a.p.extinctGen);
+  const ent = ix.filter((x) => !x.p || !x.p.legend).sort((a, b) => a.i - b.i);
+  return [...alive, ...dead, ...ent].map((x) => x.i);
+}
+function renderPop() {
+  const box = $("pop-chart");
+  if (!STATE || !HIST) return;
+  if (!HIST.rows.length) { box.innerHTML = '<p class="chart-msg"><b>The founding run has not started yet.</b>The ecology realm is deployed, but no generation has been played. The first Play runs the fifteen programs of 1980 from equal shares.</p>'; return; }
+  const acc = accentId(), ai = HIST.ids.indexOf(acc), segs = runSegs(STATE);
+  const small = box.clientWidth < 560;
+  stack(box, {
+    ids: HIST.ids, names: HIST.names, rows: HIST.rows, segs, mode: XMODE, height: small ? 362 : 452,
+    order: stackOrder(HIST.ids), color: (i) => colorOf(progById(HIST.ids[i])), acc: ai,
+    entries: runEntries(STATE, segs),
+    ext: STATE.programs.filter((p) => p.extinctGen >= 0).map((p) => ({ i: HIST.ids.indexOf(p.id), gen: p.extinctGen, taker: p.taker })).filter((e) => e.i >= 0),
+    genLabel: (g) => "Generation " + fmt(g), onPick: (i) => go(HIST.ids[i]), pickHref: (i) => link(HIST.ids[i]), pickLabel: "Open",
+  });
+  const p = progById(acc), rec = HIST.every * HIST.stride;
+  $("pop-cap").innerHTML = (MOCK ? "<b>Sample data</b> from <code>/mock</code>, not the chain. " : "Read from the ecology realm on " + esc(CFG.chain || "onyx-1") + ". ") +
+    "Band heights add up to the whole population at each generation (" + fmt(HIST.rows.length) + " records, one every " + fmt(rec) + " generations" + (HIST.stride > 1 ? ", thinned for the page" : "") + "). " +
+    (p ? "<b>" + esc(p.name) + "</b>, " + accentWhy(acc) + ", is in amber. " : "") +
+    "Dots under the axis mark extinctions. " +
+    (XMODE === "runs" ? "Time: each run (the founding run, then the run after each entry) gets equal width, with square-root time inside it, so the first generations after an entry, where most of the change happens, stay readable." : "Time: linear, every generation the same width.") +
+    " Point at the chart, or focus it and use the arrow keys, to read any generation; click a band to open that program.";
+}
+function renderNow() {
+  const el = $("now"); el.classList.remove("down");
+  const n = STATE.programs.length, alive = STATE.programs.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length;
+  const lead = [...STATE.programs].sort((a, b) => b.share - a.share).slice(0, 3);
+  el.innerHTML = '<span class="live" aria-hidden="true"></span><b>Generation ' + fmt(STATE.gen) + "</b>" + (MOCK ? " in sample data" : " on " + esc(CFG.chain || "onyx-1")) + ". " +
+    fmt(alive) + " of " + fmt(n) + " programs alive. Leading: " + lead.map((p) => esc(p.name) + " " + pct(p.share)).join(", ") + "." +
+    (STATE.left > 0 ? " " + fmt(STATE.left) + " generations wait for the next Play transaction." : "") +
+    (STATE.leagueDone > n ? " " + (STATE.leagueDone - n) + " program" + (STATE.leagueDone - n > 1 ? "s have" : " has") + " finished the league and enter" + (STATE.leagueDone - n > 1 ? "" : "s") + " at the next Play." : "");
+}
+function renderEvents() {
+  const ps = STATE.programs, acc = accentId();
+  const a = (p) => '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(p.name) + "</a>";
+  const sw = (p) => '<span class="swatch" style="background:' + (p.id === acc ? ACC : colorOf(p)) + '" aria-hidden="true"></span>';
+  const lead = [...ps].filter((p) => p.share > 0).sort((x, y) => y.share - x.share).slice(0, 5);
+  const dead = ps.filter((p) => p.extinctGen >= 0).sort((x, y) => x.extinctGen - y.extinctGen);
+  const ents = ps.filter((p) => !p.legend).sort((x, y) => y.startGen - x.startGen || y.k - x.k);
+  const takers = {}; for (const p of dead) if (p.taker) takers[p.taker] = (takers[p.taker] || 0) + 1;
+  const tk = Object.entries(takers).sort((x, y) => y[1] - x[1]);
+  let h = '<div class="ev"><h3>Leading at generation ' + fmt(STATE.gen) + "</h3><ol>" + lead.map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + '</span><span class="num">' + pct(p.share) + "</span></li>").join("") + "</ol></div>";
+  h += '<div class="ev"><h3>Extinct (' + dead.length + ")" + (tk.length ? ", and who gained most as each declined" : "") + "</h3>";
+  h += dead.length ? "<ol>" + dead.slice(0, 8).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + a(p) + '</span><span class="num">gen ' + fmt(p.extinctGen) + (p.taker ? " · " + esc(nameOf(p.taker)) : "") + "</span></li>").join("") + "</ol>" + (dead.length > 8 ? "<p>and " + (dead.length - 8) + " more in the table below.</p>" : "") : "<p>No program has died out yet.</p>";
+  h += "</div>";
+  h += '<div class="ev"><h3>Entered since 1980 (' + ents.length + ")</h3>";
+  h += ents.length ? "<ol>" + ents.slice(0, 6).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + (p.ours ? '<span class="tag">demo entry by the builder</span>' : "") + (p.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '</span><span class="num">' + (p.extinctGen >= 0 ? "died gen " + fmt(p.extinctGen) : "now " + pct(p.share)) + "</span></li>").join("") + "</ol>" : '<p>None yet. <a href="#release">Release the first.</a></p>';
+  h += "</div>";
+  $("events").innerHTML = h;
+  // the table view: every program, the same numbers
+  const rows = [...ps].sort((x, y) => (x.extinctGen >= 0) - (y.extinctGen >= 0) || y.share - x.share || y.extinctGen - x.extinctGen);
+  let t = '<caption class="sr">Every program in the population</caption><thead><tr><th>Program</th><th class="n">Entered at gen</th><th class="n hide-s">Start share</th><th class="n">Peak (gen)</th><th class="n">Share now</th><th class="n">Extinct at gen</th><th class="hide-s">Gained most as it declined</th></tr></thead><tbody>';
+  for (const p of rows) t += '<tr class="' + (p.id === acc ? "acc" : "") + '"><td>' + a(p) + '<span class="who">' + (p.legend ? "1980, " + esc(BY[p.legend] || "") : "by " + esc(short(p.author)) + (p.ours ? ", demo entry by the builder" : "")) + '</span></td><td class="n">' + fmt(p.startGen) + '</td><td class="n hide-s">' + pct(p.startShare) + '</td><td class="n">' + pct(p.peak) + " (" + fmt(p.peakGen) + ')</td><td class="n">' + pct(p.share) + '</td><td class="n">' + (p.extinctGen >= 0 ? fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched " + fmt(p.benchedGen) : "alive") + '</td><td class="hide-s' + (p.taker ? "" : " dead") + '">' + (p.taker ? esc(nameOf(p.taker)) : "") + "</td></tr>";
+  $("pop-table").innerHTML = t + "</tbody>";
+}
+function popDown(e) {
+  const box = $("pop-chart");
+  box.innerHTML = '<p class="chart-msg"><b>The population is not answering right now.</b>' + esc(cap1(e.message)) + '. Nothing on this page is filled in without it. <button type="button" class="quiet" id="pop-retry">Try again</button></p>';
+  $("pop-retry").onclick = () => loadPop();
+  const n = $("now"); n.classList.add("down"); n.innerHTML = '<span class="live" aria-hidden="true"></span>Could not read the population from the chain.';
+  $("pop-cap").textContent = ""; $("events").innerHTML = "";
+}
+const cap1 = (s) => String(s || "").replace(/^./, (c) => c.toUpperCase()).replace(/\.$/, "");
+async function loadPop() {
+  try {
+    const st = await api("/api/eco/state");
+    const recs = Math.floor(st.gen / (st.every || 10)) + 1, stride = Math.max(1, Math.ceil(recs / 700));
+    const hi = await api("/api/eco/history?stride=" + stride);
+    STATE = st; HIST = hi;
+    renderNow(); renderPop(); renderEvents(); renderLinks();
+  } catch (e) { popDown(e); }
+}
+
+// ---------- one program: ?p=<id> ----------
+async function renderProgram(id) {
+  const sec = $("prog");
+  sec.hidden = false; $("hero").hidden = true;
+  $("prog-name").textContent = nameOf(id) === id ? id.split("/").pop() : nameOf(id);
+  $("prog-verdict").textContent = "Reading its curve from the chain…";
+  $("prog-facts").innerHTML = ""; $("prog-links").innerHTML = ""; $("prog-league").textContent = ""; $("prog-chart").innerHTML = ""; $("prog-cap").textContent = "";
+  let d;
+  try { d = await api("/api/eco/program?id=" + encodeURIComponent(id)); }
+  catch (e) {
+    let msg = cap1(e.message) + ".";
+    if (e.code === 404 && !MOCK) {
+      const w = await api("/api/eco/where?path=" + encodeURIComponent(id)).catch(() => null);
+      if (w?.league) msg = w.league.benched ? "The league benched this program" + (w.league.why ? ": " + w.league.why : "") + ". It never entered the population." : w.league.queued != null ? "It is in the league's queue" + (w.league.played != null ? ", " + w.league.played + " of " + w.league.of + " matches played" : "") + ". It enters the population when the league has played all its matches and the ecology's next Play runs." : msg;
+      else if (w) msg = "No program with this id has entered the league or the population. The link may be mistyped.";
+    }
+    $("prog-verdict").textContent = msg;
+    document.title = "Arena of Realms: " + id;
+    return;
+  }
+  const p = d.program, unit = d.unit || 65535, now = Math.max(STATE?.gen ?? 0, d.curve.at(-1)?.[0] ?? p.startGen);
+  $("prog-name").textContent = p.name;
+  document.title = p.name + ": " + (p.extinctGen >= 0 ? "extinct at generation " + fmt(p.extinctGen) : pct(p.share) + " of the population") + " · Arena of Realms";
+  const after = (g) => fmt(g - p.startGen);
+  let v = p.legend ? "<b>" + esc(p.name) + "</b> was one of the fifteen programs of 1980 (" + esc(BY[p.legend] || "") + ") and started the founding run with " + pct(p.startShare) + " of the population. "
+    : "<b>" + esc(p.name) + "</b> entered at generation " + fmt(p.startGen) + " with " + pct(p.startShare) + " of the population. ";
+  if (p.extinctGen >= 0) v += "It died out at generation " + fmt(p.extinctGen) + (p.legend ? "" : ", " + after(p.extinctGen) + " generations later") + "." + (p.taker ? " The program that gained most as it declined: <b>" + esc(nameOf(p.taker)) + "</b>." : "");
+  else if (p.benchedGen >= 0) v += "The league benched it at generation " + fmt(p.benchedGen) + ".";
+  else v += "At generation " + fmt(now) + " it holds <b>" + pct(p.share) + "</b>" + (p.peak > p.share * 1.002 ? ", down from a peak of " + pct(p.peak) + " at generation " + fmt(p.peakGen) : p.share > p.startShare * 1.002 ? ", its highest yet" : "") + ".";
+  $("prog-verdict").innerHTML = v;
+  const pts = d.curve.map(([g, u]) => [g, u / unit]);
+  if (!pts.length) pts.push([p.startGen, p.startShare]);
+  const end = pts.at(-1)[0], segs = [[p.startGen, Math.max(end, p.startGen + 1)]];
+  const color = ACC;
+  const draw = () => line($("prog-chart"), { pts, segs, mode: end - p.startGen > 60 ? "runs" : "lin", height: innerWidth < 640 ? 240 : 300, ext: p.extinctGen, peak: { gen: p.peakGen, v: p.peak }, color, name: p.name,
+    genLabel: (g) => "Generation " + fmt(g) + (p.startGen ? " (" + after(g) + " after entry)" : "") });
+  draw(); REDRAW.prog = draw;
+  $("prog-cap").innerHTML = (MOCK ? "<b>Sample data</b>, not the chain. " : "On chain: read from the ecology realm (<code>ProgJSON</code>). ") + "Its share of the whole population since it entered, one point every " + fmt(STATE?.every || 10) + " generations" + (end - p.startGen > 60 ? "; square-root time, so the first generations get more width" : "") + ".";
+  const row = (k, val, sub) => "<dt>" + k + "</dt><dd>" + val + (sub ? "<small>" + sub + "</small>" : "") + "</dd>";
+  $("prog-facts").innerHTML =
+    row("Entered", "generation " + fmt(p.startGen), p.enteredHeight ? "the league joined it at block " + fmt(p.enteredHeight) : "") +
+    row("Share at entry", pct(p.startShare)) +
+    row("Peak", pct(p.peak), "generation " + fmt(p.peakGen)) +
+    (p.extinctGen >= 0 ? row("Extinct", "generation " + fmt(p.extinctGen), p.taker ? "gained most: " + esc(nameOf(p.taker)) : "") : row("Share now", pct(p.share), "generation " + fmt(now))) +
+    row(p.legend ? "Entrant" : "Author", p.legend ? "1980" : '<span title="' + esc(p.author) + '">' + esc(short(p.author)) + "</span>", p.legend ? esc(BY[p.legend] || "") : p.ours ? "demo entry by the builder" : "");
+  $("prog-links").innerHTML = '<a href="' + esc(d.page) + '">Its page on gnoweb</a>, drawn by the ecology realm\'s own <code>Render</code>. <a href="' + esc(sourceURL(p)) + '">' + (p.legend ? "The 1980 programs' source" : "Its realm and source") + "</a>.";
+  const lg = await leagueData().catch(() => null);
+  const s = lg?.standings.find((x) => x.id === p.id);
+  $("prog-league").innerHTML = s ? 'In <a href="#league">the league</a>: <b>' + ord(s.place) + " of " + lg.standings.length + "</b>, " + (s.score / s.moves).toFixed(3) + " points per move (" + fmt(s.score) + " points in " + fmt(s.moves) + " moves, " + s.games + " matches)." : "";
+}
+const REDRAW = {};
+function go(id) {
+  history.pushState(null, "", link(id));
+  Q = new URLSearchParams(location.search);
+  route(true);
+}
+function route(scroll) {
+  const id = Q.get("p");
+  if (id) { renderProgram(id); if (scroll) scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" }); }
+  else { $("prog").hidden = true; $("hero").hidden = false; REDRAW.prog = null; document.title = "Arena of Realms: Axelrod's 1980 population, evolving on gno.land"; }
+  if (STATE) { renderPop(); renderEvents(); }
+}
+addEventListener("popstate", () => { Q = new URLSearchParams(location.search); route(false); });
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-p]");
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  e.preventDefault(); hideTip(); go(a.dataset.p);
+});
+$("prog-copy").addEventListener("click", async () => {
+  const b = $("prog-copy"), u = location.href;
+  try { await navigator.clipboard.writeText(u); b.textContent = "Link copied"; } catch { prompt("Copy this link:", u); }
+  setTimeout(() => { b.textContent = "Copy the link to this program"; }, 2000);
+});
+
+// ---------- writing a program ----------
 const TEMPLATES = [
   ["Tit for Tat", "// Cooperate first, then copy the opponent's last move.\nif len(theirs) == 0 {\n\treturn C\n}\nreturn theirs[len(theirs)-1]"],
   ["Tit for Two Tats", "// Forgive one defection; retaliate only after two in a row.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nreturn C"],
@@ -34,246 +553,171 @@ const TEMPLATES = [
   ["Always Defect", "// Never cooperate.\nreturn D"],
 ];
 const code = $("code"), gutter = $("gutter"), nameIn = $("name");
-function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 12) }, (_, i) => i + 1).join("\n"); }
-function clearStatus(...ids) { for (const id of ids) { const el = $(id); if (el) el.hidden = true; } }
-function saveCode() { try { localStorage.setItem("arena:code", code.value); localStorage.setItem("arena:name", nameIn.value); } catch {} }
-// The name that came with code the page put in the editor (a template, the sample, the AI writer):
-// once the code is mostly replaced by hand, that name no longer describes it, so it is cleared.
-let AUTO = null;
-function setAuto(name, body) { AUTO = { name, keep: new Set(body.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("//"))) }; code.scrollTop = 0; gutter.scrollTop = 0; }
-function dropStaleName() {
-  if (!AUTO || !nameIn.value || nameIn.value !== AUTO.name || !AUTO.keep.size) return;
-  const now = new Set(code.value.split("\n").map((l) => l.trim()));
-  let kept = 0; for (const l of AUTO.keep) if (now.has(l)) kept++;
-  if (kept / AUTO.keep.size < 0.5) { nameIn.value = ""; AUTO = null; }
-}
-code.addEventListener("input", () => { dropStaleName(); lines(); saveCode(); clearStatus("dryout", "error", "askout", "wprogress"); nameIn.placeholder = "My strategy"; for (const b of $("templates").children) b.setAttribute("aria-pressed", "false"); });
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 10) }, (_, i) => i + 1).join("\n"); }
+function saveCode() { store("eco:code", code.value); store("eco:name", nameIn.value); }
+function pressed(k) { for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
+function staleForecast() { $("fc").hidden = true; $("fc-status").hidden = true; REDRAW.fc = null; }
+code.addEventListener("input", () => { lines(); saveCode(); pressed(-1); staleForecast(); });
 nameIn.addEventListener("input", saveCode);
 code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
-code.addEventListener("keydown", (e) => {
-  if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); document.execCommand("insertText", false, "\t"); }
-});
-function useTemplate(i) {
-  const [n, body] = TEMPLATES[i];
-  code.value = body; nameIn.value = n === "Tit for Tat" ? "" : n; nameIn.placeholder = n; setAuto(nameIn.value, body); lines(); saveCode();
-  clearStatus("dryout", "error", "askout", "progress");
-  for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === i));
-}
-TEMPLATES.forEach(([n], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", () => useTemplate(i)); $("templates").append(b); });
-const saved = (() => { try { return localStorage.getItem("arena:code"); } catch { return null; } })();
-if (saved && saved.trim()) { code.value = saved; nameIn.value = localStorage.getItem("arena:name") || ""; lines(); const k = TEMPLATES.findIndex(([, b]) => b === saved); nameIn.placeholder = k >= 0 ? TEMPLATES[k][0] : "My strategy"; if (k >= 0) for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
-else useTemplate(0);
-let BUSY = false, SHOWN = null;
-function note(msg) { const el = $("moves-note"); if (!el) return; el.textContent = msg; el.hidden = false; el.scrollIntoView({ block: "center" }); }
-const SAMPLE = TEMPLATES[1][1].replace(/^\/\/.*\n/, "");
-$("coupon-code").textContent = SAMPLE;
-$("mail").addEventListener("click", () => {
-  if (BUSY) return;
-  const prev = { code: code.value, name: nameIn.value };
-  code.value = SAMPLE; nameIn.value = "Tit for Two Tats (the sample program)"; setAuto(nameIn.value, SAMPLE); lines(); saveCode();
-  if (prev.code.trim() && prev.code !== SAMPLE) { const n = $("moves-note"); n.innerHTML = 'The sample program replaced the code in the editor. <button type="button" class="linkbtn" id="restore">Put my code back</button>'; n.hidden = false; $("restore").onclick = () => { code.value = prev.code; nameIn.value = prev.name; lines(); saveCode(); n.hidden = true; }; }
-  for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === 1));
-  $("enter").scrollIntoView({ behavior: "smooth", block: "start" });
-  $("form").requestSubmit();
-});
-function renderCoupon(b) {
-  const sent = (b.challengers || []).filter((c) => c.name === "Tit for Two Tats (the sample program)").sort((x, y) => y.challengeHeight - x.challengeHeight || y.height - x.height);
-  const el = $("coupon-status");
-  if (!sent.length) { el.textContent = "Nobody has mailed it in on this chain yet."; return; }
-  const last = sent[0], best = Math.min(...sent.map((c) => c.place));
-  el.innerHTML = `Mailed in ${sent.length === 1 ? "once" : sent.length + " times"} on chain so far. The latest, block ${fmt(last.challengeHeight || last.height)}, placed <b>${ord(last.place)} of 16</b>${sent.length > 1 ? `; best ${ord(best)}` : ""}. <a href="#entry=${encodeURIComponent(last.path)}" data-show="${esc(last.path)}">See its moves</a>.`;
-}
+code.addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "\t"); } });
+function useTemplate(k) { const [n, body] = TEMPLATES[k]; code.value = body; nameIn.value = n; lines(); saveCode(); pressed(k); staleForecast(); }
+TEMPLATES.forEach(([n], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", () => useTemplate(k)); $("templates").append(b); });
+{ const saved = load("eco:code"); if (saved && saved.trim()) { code.value = saved; nameIn.value = load("eco:name") || ""; lines(); pressed(TEMPLATES.findIndex(([, b]) => b === saved)); } else useTemplate(1); }
+const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.className = "out " + cls; o.innerHTML = html; };
 
-// ---------- standings ----------
-const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi", 3: "Rudy Nydegger", 4: "Bernard Grofman", 5: "Martin Shubik", 6: "William Stein and Amnon Rapoport", 7: "James W. Friedman", 8: "Morton Davis", 9: "Jim Graaskamp", 10: "Leslie Downing", 11: "Scott Feld", 12: "Johann Joss", 13: "Gordon Tullock", 14: "name withheld", 15: "the control, added by Axelrod" };
-// Entries made by the builder while building (a block height set on the server) are marked as tests.
-const isTest = (c) => !!(CFG.builderUntil && (c.challengeHeight || c.height) && (c.challengeHeight || c.height) <= CFG.builderUntil);
-function renderStandings(b, mine) {
-  const legends = [...b.legends].sort((x, y) => x.chainPlace - y.chainPlace);
-  const all = [...legends.map((l) => l.avg), ...(b.challengers || []).map((c) => c.avg)];
-  const lo = Math.floor(Math.min(...all) / 50) * 50, hi = Math.ceil(Math.max(...all) / 50) * 50 || 600;
-  const pct = (v) => (100 * (v - lo) / (hi - lo)).toFixed(2);
-  const bar = (v) => `<td class="bar"><i style="left:${pct(v)}%"></i></td>`;
-  const ticks = []; for (let t = lo; t <= hi; t += 50) ticks.push(`<span style="left:${pct(t)}%">${t}</span>`);
-  let h = `<thead><tr><th class="num">On chain</th><th>Program</th><th class="num">Axelrod 1980</th><th class="num">Average per match</th><th class="bar"><div class="axis">${ticks.join("")}</div></th><th class="realm">Realm</th></tr></thead><tbody>`;
-  for (const l of legends) {
-    const d = l.paperPlace - l.chainPlace;
-    h += `<tr><td class="num place">${l.chainPlace}</td><td><span class="name">${esc(l.name)}</span><span class="who">${esc(BY[l.paperPlace] || "")}</span></td><td class="num">${ord(l.paperPlace)}<span class="moved ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" + d : d < 0 ? "−" + -d : "="}</span></td><td class="num">${fmt(l.avg, 1)}</td>${bar(l.avg)}<td class="realm"><a class="addr" href="${realmURL(l.path)}" title="${esc(l.path)}">${short(l.author)}</a></td></tr>`;
-  }
-  const ch = [...(b.challengers || [])].sort((x, y) => (x.place ?? 99) - (y.place ?? 99) || y.avg - x.avg);
-  let rank = 0;
-  if (ch.length) {
-    h += `<tr class="split"><td colspan="6">Challengers (${ch.length}), ranked among themselves; the 1980 column is where each would have placed as the sixteenth entry${CFG.builderUntil ? `. Entries up to block ${fmt(CFG.builderUntil)} are the builder's own tests (made by hand and by test agents while building), marked "test"` : ""}</td></tr>`;
-    const copies = new Map();
-    for (const c of ch) copies.set(c.name, (copies.get(c.name) || 0) + 1);
-    const shownNames = new Set();
-    for (const c of ch.filter((c) => (mine && c.path === mine) || (!shownNames.has(c.name) && shownNames.add(c.name))).slice(0, 40)) {
-      const you = mine && c.path === mine;
-      const nCopies = copies.get(c.name) || 1;
-      const fail = CFG.failed?.[c.path];
-      h += `<tr class="challenger${you ? " you" : ""}"><td class="num place">${c.place ? ++rank : ""}</td><td><span class="name">${esc(c.name)}${you ? " (yours)" : ""}</span><span class="who">${isTest(c) ? '<b class="test">test</b> ' : ""}${nCopies > 1 && !you ? `entered ${nCopies} times, best shown; ` : ""}by <span class="addr">${short(c.author)}</span>, block ${fmt(c.height)}${fail ? ` · <a href="${fail.explorer}">its Challenge was refused by the Gno VM</a>` : ""}</span></td><td class="num">${c.place ? ord(c.place) + " of 16" : fail ? "refused" : "…"}</td><td class="num">${fmt(c.avg, 1)}</td>${bar(c.avg)}<td class="realm"><a class="addr" href="${realmURL(c.path)}" title="${esc(c.path)}">source</a> · <a href="#entry=${encodeURIComponent(c.path)}" data-show="${esc(c.path)}">moves</a></td></tr>`;
-    }
-  }
-  $("standings").innerHTML = '<caption class="sr">Standings</caption>' + h + "</tbody>";
-  const tft = b.legends.find((l) => l.paperPlace === 1);
-  $("standings-cap").textContent = `The fifteen 1980 programs, ranked by their average score per 200-move match over ${fmt(b.classic?.played || 0)} matches played on chain between blocks ${fmt(b.classic?.startHeight || 0)} and ${fmt(b.classic?.doneHeight || 0)} (${b.reps || 5} repetitions of ${b.turns || 200} moves, self-play included), next to the place Axelrod published.${tft ? ` Tit for Tat, the 1980 winner, places ${ord(tft.chainPlace)} here.` : ""}`;
-  $("live").innerHTML = `live on gno.land testnet Onyx, block ${fmt(b.height)} · ${b.legends.length} legends, ${(b.challengers || []).length} challenger entries of ${new Set((b.challengers || []).map((c) => c.name)).size} programs`;
-}
-
-// ---------- crosstable ----------
-function renderCross(m) {
-  const n = m.names.length, cell = 34, left = 190, top = 30, R = cell * 0.46;
-  const W = left + n * cell + 8, H = top + n * cell + 6;
-  const svg = $("cross");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
-  let s = "";
-  for (let j = 0; j < n; j++) s += `<text x="${left + j * cell + cell / 2}" y="${top - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#554d42">${j + 1}</text>`;
-  for (let i = 0; i < n; i++) {
-    const y = top + i * cell + cell / 2;
-    s += `<text x="${left - 12}" y="${y + 4}" text-anchor="end" font-size="12" fill="#1d1b17"><tspan font-weight="600" fill="#554d42">${i + 1}</tspan>  ${esc(m.names[i])}</text>`;
-    if (i % 2 === 0) s += `<rect x="${left}" y="${top + i * cell}" width="${n * cell}" height="${cell}" fill="#ebe3d1" opacity="0.55"/>`;
-    for (let j = 0; j < n; j++) {
-      const v = m.avg[i][j], o = m.avg[j][i];
-      const r = Math.max(1.2, R * Math.sqrt(Math.max(v, 0) / 1000));
-      const col = v >= 540 && o >= 540 ? "#1f5f8b" : v - o >= 50 ? "#c8402a" : "#554d42";
-      s += `<circle cx="${left + j * cell + cell / 2}" cy="${y}" r="${r.toFixed(2)}" fill="${col}"><title>${esc(m.names[i])} against ${esc(m.names[j])}: ${fmt(v, 1)} to ${fmt(o, 1)} per match</title></circle>`;
-    }
-  }
-  svg.innerHTML = '<title id="cross-title">Average score of each row program against each column program</title>' + s;
-}
-
-// ---------- moves ----------
-function strip(moves, theirs, len = 200) {
-  const c = document.createElement("canvas"), w = 200, cellW = 3, rowH = 9, gap = 4;
-  c.width = w * cellW; c.height = rowH * 2 + gap; c.className = "strip";
-  c.setAttribute("role", "img");
-  const g = c.getContext("2d");
-  const draw = (s, y) => { for (let k = 0; k < s.length && k < w; k++) { g.fillStyle = s[k] === "C" ? "#1f5f8b" : "#c8402a"; g.fillRect(k * cellW, y, cellW - 0.6, rowH); } };
-  draw(moves, 0); draw(theirs, rowH + gap);
-  // moves after the match's unknown end were played but do not count: fade them and mark the end
-  if (len < w) { g.fillStyle = "rgba(244,239,228,0.78)"; g.fillRect(len * cellW, 0, (w - len) * cellW, c.height); g.fillStyle = "#1d1b17"; g.fillRect(len * cellW - 1, 0, 2, c.height); }
-  const cm = moves.slice(0, len), ct = theirs.slice(0, len);
-  c.setAttribute("aria-label", `${len < w ? `the ${len} moves that counted` : "first 200 moves"}: ${(cm.match(/C/g) || []).length} cooperations against ${(ct.match(/C/g) || []).length}`);
-  return c;
-}
-async function showEntrant(p, headline, keepHash = false) {
-  let e;
-  for (let k = 0; ; k++) {
-    e = await api("/api/entrant?path=" + encodeURIComponent(p) + (k ? "&t=" + Date.now() : ""));
-    if (!e || (!e.name && !e.path)) throw new Error(`No entry at ${p} on chain; the link may be mistyped.`);
-    if (e.place || k >= 4) break;
-    if (false) throw new Error(`No entry at ${p} on chain; the link may be mistyped.`);
-    await new Promise((r) => setTimeout(r, 1500));
-  }
-  if (!e.place) { const f = CFG.failed?.[p]; throw new Error(f ? `${e.name || "This entry"} has no place: its Challenge was refused by the Gno VM at block ${fmt(f.height)} (${f.error}).` : "the chain has not placed this entry yet; reload in a few seconds"); }
-  SHOWN = e.path;
-  if (headline === true) headline = `${e.name} would have placed ${ord(e.place)} of 16 in 1980.`;
-  const box = $("moves"); box.innerHTML = "";
-  const opps = e.opponents.filter((o) => !o.self);
-  for (const o of opps) {
-    const nm = document.createElement("div"); nm.className = "opp"; nm.innerHTML = `${esc(o.name)}<small>top: ${esc(e.name)}, bottom: ${esc(o.name)}</small>`;
-    const sc = document.createElement("div"); sc.className = "sc"; sc.innerHTML = `<b>${fmt(o.mine, 1)}</b> to ${fmt(o.theirs, 1)}`;
-    box.append(nm, strip(o.moves || "", o.theirMoves || ""), sc);
-    const rule = document.createElement("div"); rule.className = "row-rule"; box.append(rule);
-  }
-  const won = opps.filter((o) => o.mine > o.theirs).length;
-  $("moves-cap").innerHTML = `${headline ? "<span class=\"verdict\">" + esc(headline) + "</span> " : ""}<b>${esc(e.name)}</b> (${ord(e.place)} as the sixteenth entry, ${fmt(e.avg, 1)} per match) against each 1980 program: the first of five 200-move repetitions, one cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect; right, the average score per match over all five (${won} of ${opps.length} outscored). <a href="${realmURL(e.path)}">Its realm</a> · <a href="#entry=${encodeURIComponent(e.path)}">link to this result</a>.`;
-  if (!keepHash && location.hash !== "#entry=" + encodeURIComponent(e.path)) history.pushState(null, "", "#entry=" + encodeURIComponent(e.path));
-  $("fig-moves").hidden = false;
-  return e;
-}
-document.addEventListener("click", (ev) => {
-  const a = ev.target.closest("[data-show]");
-  if (!a) return;
+$("ask").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  showEntrant(a.dataset.show, true).then(() => $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" })).catch((e) => note(e.message));
+  const b = $("write"), idea = $("idea").value.trim();
+  if (b.disabled) return;
+  if (idea.length < 3) { say("askout", "Describe the strategy in a few words first.", "bad"); $("idea").focus(); return; }
+  b.disabled = true; b.textContent = "Writing…"; $("askout").hidden = true;
+  try {
+    const { job } = await api("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea }) });
+    let j;
+    for (;;) { j = await api("/api/job?id=" + job); renderJob(j, $("wprogress")); if (j.done) break; await sleep(700); }
+    if (j.error) throw new Error(j.error);
+    const res = j.result;
+    code.value = res.body; nameIn.value = res.name; lines(); saveCode(); pressed(-1); staleForecast();
+    code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
+    if (res.failed) { say("askout", esc(res.model) + " wrote “" + esc(res.name) + "”, but the check stopped it: " + esc(res.failed) + "\nThe code is in the editor below; you can fix it by hand.", "bad"); return; }
+    let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below; the forecast runs now.";
+    if (res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim())) h = "<b>Not exactly what you asked.</b> " + esc(res.differs) + "<br>" + h;
+    say("askout", h, res.differs ? "warn" : "");
+    $("wprogress").hidden = true;
+    forecast();
+  } catch (e) { say("askout", esc(cap1(e.message)) + ".", "bad"); }
+  finally { b.disabled = false; b.textContent = "Write it"; }
 });
 
-// ---------- entering ----------
-const LABELS = { check: "Type-check and dry run off chain", fund: "Fund your guest address", deploy: "Deploy your strategy as a realm", live: "Wait for Onyx to enable the new package", enter: "Your realm calls arena.Enter", play: "Play 80 matches on chain", league: "Play every program of the open league" };
-// A wallet returns the hash in hex; GnoScan names transactions by the base64 form.
-function txLink(h) {
-  const b64 = /^[0-9a-f]{64}$/i.test(h) ? btoa(h.match(/../g).map((x) => String.fromCharCode(parseInt(x, 16))).join("")) : h;
-  return `<a href="https://gnoscan.io/transactions/details?txhash=${encodeURIComponent(b64)}&chainId=${encodeURIComponent(CFG?.chain || "onyx-1")}" target="_blank" rel="noopener">tx ${esc(h.slice(0, 12))}…</a>`;
+// ---------- the forecast ----------
+let FORECASTING = false;
+async function forecast() {
+  if (FORECASTING) return;
+  if (!code.value.trim()) { say("fc-status", "The function body is empty: write a strategy, pick a known one, or describe one in plain words.", "bad"); code.focus(); return; }
+  FORECASTING = true;
+  const b = $("forecast"); b.disabled = true; b.textContent = "Forecasting…";
+  $("fc").hidden = true;
+  const t0 = Date.now();
+  const tick = () => say("fc-status", "Type-checking, playing every program in the population, then running the ecology's own Forecast… " + Math.round((Date.now() - t0) / 1000) + " s (usually 5 to 15 s)");
+  tick(); const iv = setInterval(tick, 1000);
+  try {
+    const r = await api("/api/eco/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
+    clearInterval(iv);
+    if (!r.ok) { say("fc-status", (r.stage === "compile" ? "It does not compile" : r.stage === "run" ? "It failed when played" : "The check stopped it") + (r.line ? " (line " + r.line + ")" : "") + ": " + esc(r.error), "bad"); return; }
+    $("fc-status").hidden = true;
+    renderForecast(r.forecast, r.ms);
+  } catch (e) { clearInterval(iv); say("fc-status", esc(cap1(e.message)) + ".", "bad"); }
+  finally { FORECASTING = false; b.disabled = false; b.textContent = "Forecast its share"; }
 }
-function renderJob(j, ol = $("progress")) {
+$("forecast").addEventListener("click", forecast);
+function renderForecast(fc, ms) {
+  const unit = fc.unit || 65535, me = fc.ids.length - 1, name = fc.name || nameIn.value || "Your program";
+  const names = fc.ids.map((id, i) => (i === me ? name : nameOf(id)));
+  const pts = fc.rows.map((r) => [r[0], r[1 + me] / unit]);
+  const G = fc.rows.at(-1)[0], segs = [[0, Math.max(1, G)]];
+  let v;
+  if (fc.extinctGen >= 0) v = "<b>" + esc(name) + "</b> would die out <b>" + fmt(fc.extinctGen) + " generations</b> after entering." + (fc.peak > fc.entryShare * 1.002 ? " It would first rise to " + pct(fc.peak) + " at generation " + fmt(fc.peakGen) + "." : "") + (fc.taker ? " The program that would gain most as it declined: <b>" + esc(nameOf(fc.taker)) + "</b>." : "");
+  else if (fc.share > fc.entryShare * 1.01) v = "<b>" + esc(name) + "</b> would spread: from " + pct(fc.entryShare) + " at entry to <b>" + pct(fc.share) + "</b> after " + fmt(G) + " generations" + (fc.peak > fc.share * 1.002 ? ", having peaked at " + pct(fc.peak) + " at generation " + fmt(fc.peakGen) : "") + ".";
+  else if (fc.share < fc.entryShare * 0.99) v = "<b>" + esc(name) + "</b> would survive but shrink: from " + pct(fc.entryShare) + " at entry to <b>" + pct(fc.share) + "</b> after " + fmt(G) + " generations.";
+  else v = "<b>" + esc(name) + "</b> would hold its ground: " + pct(fc.entryShare) + " at entry, <b>" + pct(fc.share) + "</b> after " + fmt(G) + " generations.";
+  $("fc-verdict").innerHTML = '<span class="tagline">Forecast, off chain' + (MOCK ? ", sample data" : "") + ": nothing was stored</span>" + v;
+  $("fc-t1").innerHTML = "Its forecast share <small>· own scale · generations after entry</small>";
+  $("fc-t2").innerHTML = "The whole population in the forecast <small>· 100% = everyone</small>";
+  const order = [...stackOrder(fc.ids.slice(0, me)), me];
+  const draw = () => {
+    const small = $("fc-line").clientWidth < 520;
+    line($("fc-line"), { pts, segs, mode: G > 60 ? "runs" : "lin", height: small ? 220 : 260, ext: fc.extinctGen, peak: { gen: fc.peakGen, v: fc.peak }, color: ACC, name, genLabel: (g) => fmt(g) + " generations after entry (forecast)" });
+    stack($("fc-stack"), { ids: fc.ids, names, rows: fc.rows, segs, mode: G > 60 ? "runs" : "lin", height: small ? 220 : 260, order, color: (i) => (i === me ? ACC : colorOf(progById(fc.ids[i]))), acc: me,
+      entries: [], ext: fc.extinctGen >= 0 ? [{ i: me, gen: fc.extinctGen, taker: fc.taker }] : [], genLabel: (g) => fmt(g) + " generations after entry (forecast)" });
+  };
+  $("fc").hidden = false; draw(); REDRAW.fc = draw;
+  $("fc-cap").innerHTML = "The ecology realm's own <code>Forecast</code> code, run off chain on the population of generation " + fmt(fc.fromGen) + (MOCK ? " (sample data)" : " as read from the chain") + ": your program enters at " + pct(fc.entryShare) + ", everyone else is scaled down to make room, and " + fmt(fc.gens) + " generations run" + (fc.capped ? " (capped, because the population is large)" : "") + ". Its matches use a forecast seed, not the seed the league will draw, so the real entry can come out differently." + (ms ? " Took " + (ms / 1000).toFixed(1) + " s." : "");
+  const ms_ = fc.matches || [];
+  const won = ms_.filter((m) => m.mine > m.theirs).length, lost = ms_.filter((m) => m.mine < m.theirs).length;
+  $("fc-matches-sum").textContent = "Its forecast matches against the " + ms_.length + " programs: outscored " + won + ", tied " + (ms_.length - won - lost) + ", outscored by " + lost;
+  $("fc-matches").innerHTML = '<caption class="sr">Forecast matches</caption><thead><tr><th>Against</th><th class="n">Its points</th><th class="n">Theirs</th><th class="n">Moves</th><th class="n hide-s">Its points per move</th></tr></thead><tbody>' +
+    [...ms_].sort((a, b) => (b.mine - b.theirs) - (a.mine - a.theirs)).map((m) => "<tr><td>" + esc(nameOf(m.id)) + '</td><td class="n">' + fmt(m.mine) + '</td><td class="n">' + fmt(m.theirs) + '</td><td class="n">' + fmt(m.moves) + '</td><td class="n hide-s">' + (m.mine / m.moves).toFixed(3) + "</td></tr>").join("") +
+    (fc.selfMoves ? '<tr><td>itself</td><td class="n">' + fmt(fc.self) + '</td><td class="n"></td><td class="n">' + fmt(fc.selfMoves) + '</td><td class="n hide-s">' + (fc.self / fc.selfMoves).toFixed(3) + "</td></tr>" : "") + "</tbody>";
+}
+
+// ---------- entering: the job steps, as the server reports them ----------
+const EXPECT = ["check", "fund", "deploy", "live", "enter", "draw", "play", "ecology"];
+function txLink(h) {
+  if (!h) return "";
+  const b64 = /^[0-9a-f]{64}$/i.test(h) ? btoa(h.match(/../g).map((x) => String.fromCharCode(parseInt(x, 16))).join("")) : h;
+  return '<a href="https://gnoscan.io/transactions/details?txhash=' + encodeURIComponent(b64) + "&chainId=" + encodeURIComponent(CFG.chain || "onyx-1") + '" target="_blank" rel="noopener">tx ' + esc(String(h).slice(0, 10)) + "…</a>";
+}
+function renderJob(j, ol, expect = null, labels = ELABELS) {
   ol.hidden = false;
-  ol.innerHTML = j.steps.map((s) => {
-    const secs = Math.round(((s.t1 || Date.now()) - s.t0) / 1000);
-    let sub = "";
-    if (s.tx?.hash) sub = [s.tx.height && `block ${fmt(s.tx.height)}`, s.tx.gasUsed && `gas ${fmt(s.tx.gasUsed)}`, txLink(s.tx.hash)].filter(Boolean).join(" · ");
-    if (s.key === "deploy" && s.path) sub += `<br>${esc(s.path)}`;
-    if ((s.key === "fund" || s.key === "connect") && s.address) sub = "address " + esc(s.address);
-    if (s.key.startsWith("write") && s.how) sub = `${esc(s.model)} · ${s.lines} lines · “${esc(s.how)}”`;
-    if (s.key === "play" && j.result?.place) sub = (sub ? sub + "<br>" : "") + `<b>placed ${ord(j.result.place)} of 16</b> as the sixteenth entry of 1980, ${fmt(j.result.avg, 1)} per match. Next it plays every program of the <a href="#round">open league</a>.`;
-    if (s.key === "league" && s.place) sub = (sub ? sub + "<br>" : "") + `<b>placed ${ord(s.place)} of ${s.of}</b> in the open league${s.per200 != null ? `, ${fmt(s.per200, 1)} points per 200 moves` : ""}. Every program entered after it plays it too.`;
-    if (s.key.startsWith("check") && s.dry?.place) sub = `off-chain dry run: ${ord(s.dry.place)} as the sixteenth entry, ${fmt(s.dry.avg, 1)} per match`;
-    if (s.error) sub = esc(s.error);
-    return `<li class="${s.status}"><span class="lbl">${esc(s.label || LABELS[s.key] || s.key)}</span><span class="t">${s.status === "running" || s.status === "ok" ? secs + " s" : ""}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</li>`;
+  const steps = [...j.steps];
+  if (expect && !j.done) for (const k of expect) if (!steps.some((s) => s.key === k)) steps.push({ key: k, status: "waiting" });
+  ol.innerHTML = steps.map((s) => {
+    const secs = s.t0 ? Math.round(((s.t1 || Date.now()) - s.t0) / 1000) : null;
+    const sub = [];
+    const tx = s.tx || s.txs?.at(-1);
+    if (tx?.hash) sub.push([tx.height && "block " + fmt(tx.height), tx.gasUsed && "gas " + fmt(tx.gasUsed), txLink(tx.hash), s.txs?.length > 1 ? s.txs.length + " transactions" : ""].filter(Boolean).join(" · "));
+    if (s.key === "deploy" && s.path) sub.push(esc(s.path));
+    if ((s.key === "fund" || s.key === "connect") && s.address) sub.push("address " + esc(s.address));
+    if (s.key === "check" && s.forecast) { const f = s.forecast; sub.push("forecast: " + (f.extinctGen >= 0 ? "dies out " + fmt(f.extinctGen) + " generations after entry" : pct(f.share) + " after " + fmt(f.gens) + " generations")); }
+    if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
+    if (s.key === "live" && s.seconds) sub.push("enabled after " + s.seconds + " s");
+    if (s.key === "unstick" && s.benched) sub.push("benched: " + esc(s.benched));
+    if (s.key.startsWith("write") && s.how) sub.push(esc(s.model || "") + " · " + (s.lines || "?") + " lines · “" + esc(s.how) + "”");
+    if (s.error) sub.push(esc(s.error));
+    return '<li class="' + s.status + '"><span class="lbl">' + esc(s.label || labels[s.key] || s.key) + '</span><span class="t">' + (secs != null && s.status !== "waiting" ? secs + " s" : s.status === "waiting" ? "next" : "") + "</span>" + (sub.length ? '<span class="sub">' + sub.join("<br>") + "</span>" : "") + "</li>";
   }).join("");
 }
-// Polls a run until it ends; a reload picks the same run up again (the server keeps it).
-async function followJob(job, path) {
-  try {
-    for (;;) {
-      const j = await api("/api/job?id=" + job);
-      renderJob(j);
-      if (j.done) {
-        if (j.error) throw new Error(j.error);
-        await refresh();
-        loadRound().then(loadWall); // the new program's league place, its matches on the wall and in the pickers
-        await showEntrant(path, true);
-        $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" });
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-  } finally { localStorage.removeItem("arena:job"); }
+let BUSY = false;
+function busy(on, which) {
+  BUSY = on;
+  for (const id of ["enter", "adena", "forecast", "write"]) $(id).disabled = on;
+  if (which) $(which).textContent = on ? (which === "adena" ? "Waiting for Adena…" : "Releasing…") : which === "adena" ? "Sign with Adena" : "Release it, no wallet";
 }
-$("share").addEventListener("click", async () => {
-  const b = $("share"), url = location.origin + location.pathname + location.hash;
-  try { await navigator.clipboard.writeText(url); b.textContent = "Link copied"; } catch { prompt("Copy this link:", url); }
-  setTimeout(() => { b.textContent = "Copy the link to this result"; }, 2000);
-});
-$("form").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  if (BUSY) return;
-  BUSY = true;
-  const go = $("go"), err = $("error");
-  clearStatus("error", "dryout", "askout", "progress");
-  go.disabled = true; $("mail").disabled = true; $("dry").disabled = true; go.textContent = "Playing…";
-  try {
-    const { job, path } = await api("/api/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
-    localStorage.setItem("arena:mine", path);
-    localStorage.setItem("arena:job", JSON.stringify({ job, path, t: Date.now() }));
-    await followJob(job, path);
-  } catch (e) {
-    err.textContent = e.message; err.hidden = false;
-    err.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } finally {
-    BUSY = false;
-    go.disabled = false; $("mail").disabled = false; $("dry").disabled = false; go.textContent = go.dataset.label || "Deploy and play";
+function fail(msg) { const e = $("error"); e.textContent = cap1(msg) + "."; e.hidden = false; e.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" }); }
+async function followJob(job, path, expect, labels) {
+  for (;;) {
+    const j = await api("/api/job?id=" + job);
+    renderJob(j, $("progress"), expect, labels);
+    if (j.done) {
+      try { localStorage.removeItem("eco:job"); } catch {}
+      if (j.error) throw new Error(j.error);
+      if (path) store("eco:mine", path);
+      if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
+      await loadPop(); leagueCache = null; loadLeague();
+      if (path) go(path);
+      return j;
+    }
+    await sleep(1000);
   }
+}
+$("enter").addEventListener("click", async () => {
+  if (BUSY) return;
+  $("error").hidden = true; busy(true, "enter");
+  try {
+    const r = await api("/api/eco/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
+    if (MOCK) MOCKJOBS.get(r.job).path = r.path;
+    store("eco:job", JSON.stringify({ job: r.job, path: r.path, t: Date.now() }));
+    await followJob(r.job, r.path, EXPECT, ELABELS);
+  } catch (e) { fail(e.message); }
+  finally { busy(false, "enter"); }
 });
 
-// Sign with Adena: the same steps from the visitor's own wallet. The server only wraps
-// and dry-runs the code under the wallet's address; the wallet signs every transaction.
-const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and dry run off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", play: "arena.Enter and 80 matches on chain (sign in Adena)" };
-$("adena-btn").addEventListener("click", async () => {
+// Adena: the visitor's own wallet signs the deploy and the entry; the server only wraps, forecasts and plays.
+$("adena").addEventListener("click", async () => {
   if (BUSY) return;
-  const err = $("error");
-  clearStatus("error", "dryout", "askout");
+  $("error").hidden = true;
   const w = window.adena;
   if (!w || typeof w.AddEstablish !== "function") {
-    const near = $("dryout"); near.className = "dryout bad"; near.hidden = false;
-    near.innerHTML = 'No Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then try again.' + (QUOTA_LEFT === 0 ? ' The free no-wallet entries are used up for today; dry runs still work.' : ' Or use Deploy and play, which needs no wallet.');
+    const e = $("error"); e.hidden = false;
+    e.innerHTML = 'There is no Adena wallet in this browser. Install it from <a href="https://adena.app" target="_blank" rel="noopener">adena.app</a>, turn on Testnet Mode and pick Onyx, get testnet GNOT from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>, then press Sign with Adena again. Or release it without a wallet.';
     return;
   }
-  BUSY = true;
-  const btn = $("adena-btn"), others = ["go", "mail", "dry"];
-  btn.disabled = true; for (const o of others) $(o).disabled = true; btn.textContent = "Waiting for Adena…";
-  const job = { steps: [] };
-  const step = (key, patch) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job); };
+  busy(true, "adena");
+  const job = { steps: [] }, ol = $("progress");
+  const step = (key, patch = {}) => { let s = job.steps.find((x) => x.key === key); if (!s) { s = { key, label: ALABELS[key], status: "running", t0: Date.now() }; job.steps.push(s); } Object.assign(s, patch); if (patch.status && patch.status !== "running") s.t1 = Date.now(); renderJob(job, ol, ["connect", "check", "deploy", "live", "enter", "draw", "play", "ecology"], ALABELS); };
   let cur = "connect";
   const sign = async (messages, memo) => {
     const r = await w.DoContract({ messages, memo, networkInfo: { chainId: CFG.chain, rpcUrl: CFG.rpc } });
@@ -282,365 +726,124 @@ $("adena-btn").addEventListener("click", async () => {
     return { hash: d.hash, height: Number(d.height) || undefined, gasUsed: Number(d.deliverTx?.gas_used ?? d.deliverTx?.gasUsed) || undefined };
   };
   try {
-    step("connect", {});
+    step("connect");
     const est = await w.AddEstablish("Arena of Realms");
     if (est && est.status === "failure" && est.type !== "ALREADY_CONNECTED") throw new Error("Adena: " + (est.message || "the connection was refused"));
-    const acc = await w.GetAccount();
-    const me = acc?.data?.address;
+    const acc = await w.GetAccount(), me = acc?.data?.address;
     if (!me) throw new Error("Adena did not share an account" + (acc?.message ? ": " + acc.message : ""));
     if (acc.data.chainId !== CFG.chain) {
       const sw = await w.SwitchNetwork(CFG.chain);
-      if (!sw || sw.status !== "success") throw new Error(`Adena is on ${acc.data.chainId}, and switching to Onyx (${CFG.chain}) failed${sw?.message ? ": " + sw.message : ""}. Turn on Testnet Mode in Adena's network menu, pick Onyx, and try again.`);
+      if (!sw || sw.status !== "success") throw new Error("Adena is on " + acc.data.chainId + ", and switching to Onyx (" + CFG.chain + ") failed" + (sw?.message ? ": " + sw.message : "") + ". Turn on Testnet Mode in Adena's network menu, pick Onyx, and try again");
     }
     step("connect", { status: "ok", address: me });
-    cur = "check"; step("check", {});
-    const wr = await api("/api/wrap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, author: me }) });
-    if (!wr.ok) throw new Error(wr.error + (wr.line ? ` (line ${wr.line})` : ""));
-    step("check", { status: "ok", dry: wr.dry });
+    cur = "check"; step("check");
+    const wr = await api("/api/eco/wrap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, author: me }) });
+    if (!wr.ok) throw new Error(wr.error + (wr.line ? " (line " + wr.line + ")" : ""));
+    step("check", { status: "ok", forecast: wr.forecast });
+    if (wr.forecast) renderForecast(wr.forecast);
     cur = "deploy"; step("deploy", { path: wr.path });
     const t1 = await sign([{ type: "/vm.m_addpkg", value: { creator: me, send: "", max_deposit: "1000000ugnot", package: { name: wr.slug, path: wr.path, files: wr.files } } }], "Arena of Realms: deploy " + wr.name);
     step("deploy", { status: "ok", tx: t1 });
-    cur = "live"; step("live", {});
+    cur = "live"; step("live");
     for (let i = 0; ; i++) {
       if ((await api("/api/live?path=" + encodeURIComponent(wr.path))).live) break;
-      if (i > 300) throw new Error("Onyx has not enabled the package after 10 minutes; it may still be in the approvers' queue. Try Enter later from gnoweb.");
-      await new Promise((r) => setTimeout(r, 2000));
+      if (i > 300) throw new Error("Onyx has not enabled the package after 10 minutes; it may still be in the approvers' queue. Its Enter can be called later from gnoweb");
+      await sleep(2000);
     }
     step("live", { status: "ok" });
-    cur = "play"; step("play", {});
-    const enter = { type: "/vm.m_call", value: { caller: me, send: "", pkg_path: wr.path, func: "Enter", args: [], max_deposit: "" } };
-    const play = { type: "/vm.m_call", value: { caller: me, send: "", pkg_path: CFG.pkg, func: "Challenge", args: [wr.path], max_deposit: "" } };
-    let t2;
-    if ((wr.dry?.gas?.chainEstimate || 0) < 2.6e9) t2 = await sign([enter, play], "Arena of Realms: enter and play " + wr.name);
-    else { await sign([enter], "Arena of Realms: enter " + wr.name); t2 = await sign([play], "Arena of Realms: play " + wr.name); }
-    step("play", { status: "ok", tx: t2 });
-    localStorage.setItem("arena:mine", wr.path);
-    await refresh();
-    loadRound().then(loadWall);
-    await showEntrant(wr.path, true);
-    $("fig-moves").scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (e) {
-    step(cur, { status: "failed", error: e.message });
-    err.textContent = e.message; err.hidden = false;
-    err.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } finally {
-    BUSY = false;
-    btn.disabled = false; for (const o of others) $(o).disabled = false; btn.textContent = btn.dataset.label || "Sign with Adena";
-  }
-});
-
-
-$("ask").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const b = $("write"), out = $("askout"), ol = $("wprogress"), idea = $("idea").value.trim();
-  if (b.disabled) return;
-  out.hidden = true; out.className = "dryout"; clearStatus("dryout", "error");
-  if (idea.length < 3) { out.hidden = false; out.className = "dryout bad"; out.textContent = "Describe the strategy in a few words first."; $("idea").focus(); return; }
-  b.disabled = true; b.textContent = "Writing…"; ol.innerHTML = "";
-  try {
-    const { job } = await api("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea }) });
-    let j;
+    cur = "enter"; step("enter");
+    const t2 = await sign([{ type: "/vm.m_call", value: { caller: me, send: "", pkg_path: wr.path, func: "Enter", args: [], max_deposit: "" } }], "Arena of Realms: enter " + wr.name);
+    step("enter", { status: "ok", tx: t2 });
+    store("eco:mine", wr.path);
+    cur = "draw";
+    const { job: pj } = await api("/api/eco/play", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const head = job.steps.slice();
     for (;;) {
-      j = await api("/api/job?id=" + job);
-      renderJob(j, ol);
-      if (j.done) break;
-      await new Promise((r) => setTimeout(r, 700));
+      const j = await api("/api/job?id=" + pj);
+      job.steps = [...head, ...j.steps];
+      renderJob(job, ol, ["draw", "play", "ecology"], ALABELS);
+      if (j.done) { if (j.error) throw new Error(j.error); break; }
+      await sleep(1000);
     }
-    if (j.error) throw new Error(j.error);
-    const res = j.result;
-    code.value = res.body; nameIn.value = res.name; setAuto(res.name, res.body); lines(); saveCode();
-    for (const t of $("templates").children) t.setAttribute("aria-pressed", "false");
-    code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
-    out.hidden = false;
-    const tries = res.attempts > 1 ? ` on its ${ord(res.attempts)} try, after the dry run rejected the code before` : "";
-    if (res.failed) {
-      out.className = "dryout bad";
-      out.textContent = /Gno VM refused/.test(res.failed) ? `${res.model} wrote “${res.name}” as asked, and the Gno virtual machine refused it in the dry run (the same VM the chain runs; Score Forger got the same refusal in a real transaction at block 1,677,700): ${res.failed}\nNo check in the arena did this; the code is in the editor below.` : `${res.model} wrote “${res.name}”${tries}, but the arena stopped it: ${res.failed}\nThe code is in the editor below; you can fix it by hand.`;
-    } else {
-      out.innerHTML = `<b>${esc(res.model)}</b> wrote <b>${esc(res.name)}</b> from your words${tries}.${res.earlier?.length ? ` The dry run said of the earlier code: “${esc(res.earlier.at(-1))}”. What the model changed: “${esc(res.how)}”` : ""} In one seeded run off chain it would place <b>${ord(res.dry.place)} of 16</b> with ${fmt(res.dry.avg, 1)} per match (on chain the seed comes from your realm's path, so the score can move a little). The code is in the editor below: read it, change it if you like, then deploy and play.`;
-      if (res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim())) { out.className = "dryout warn"; out.innerHTML = `<b>Not exactly what you asked.</b> ${esc(res.differs)}<br>` + out.innerHTML; }
-    }
-  } catch (e) { out.hidden = false; out.className = "dryout bad"; out.textContent = e.message; }
-  finally { b.disabled = false; b.textContent = "Write it"; }
-});
-
-// The dry run's result against each 1980 program, best first, so you can see why it placed where it did.
-function oppTable(opps) {
-  if (!Array.isArray(opps)) return "";
-  opps = opps.filter((o) => o.paperPlace); // the 15 programs of 1980, not the match against itself
-  if (!opps.length) return "";
-  const rows = [...opps].sort((x, y) => (y.mine - y.theirs) - (x.mine - x.theirs)).map((o) => {
-    const d = o.mine - o.theirs, cls = d > 0.5 ? "won" : d < -0.5 ? "lost" : "tied";
-    return `<li class="${cls}"><span>${esc(o.name)}</span><b>${fmt(o.mine, 1)}</b> to ${fmt(o.theirs, 1)}</li>`;
-  }).join("");
-  const won = opps.filter((o) => o.mine - o.theirs > 0.5).length, lost = opps.filter((o) => o.mine - o.theirs < -0.5).length;
-  return `<details class="opps"><summary>Against each 1980 program: outscored ${won}, tied ${opps.length - won - lost}, outscored by ${lost} (average per 200-move match, yours first)</summary><ol>${rows}</ol></details>`;
-}
-let DRYING = false;
-$("dry").addEventListener("click", async () => {
-  const b = $("dry"), out = $("dryout");
-  if (b.disabled || BUSY || DRYING) return;
-  if (!code.value.trim()) { out.hidden = false; out.className = "dryout bad"; out.textContent = "The function body is empty: write a strategy, pick one of the known strategies above, or describe one in plain words."; code.focus(); return; }
-  DRYING = true;
-  clearStatus("error", "askout", "progress");
-  b.disabled = true; b.textContent = "Running…"; out.hidden = false; out.className = "dryout";
-  const others = ["go", "mail", "adena-btn"].map($).filter(Boolean), was = others.map((x) => x.disabled);
-  others.forEach((x) => { x.disabled = true; });
-  out.textContent = "Type-checking and playing the 15 legends and the open league off chain, with the arena's own code…";
-  const t0 = Date.now(), tick = setInterval(() => { if (!out.hidden && b.disabled) out.textContent = `Type-checking and playing the 15 legends and the open league off chain, with the arena's own code… ${Math.round((Date.now() - t0) / 1000)} s (a short strategy takes about 10 s; an endless loop is stopped within about a minute)`; }, 1000);
-  try {
-    const r = await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
-    if (r.ok || r.stage === "gas") {
-      const L = r.league, nPl = new Set((BOARD?.challengers || []).map((c) => c.name)).size, nFirst = new Set((BOARD?.challengers || []).filter((c) => c.place === 1).map((c) => c.name)).size;
-      const lg = L ? ` In the open league as it stands now, against all ${L.of - 1} programs in it, it would place about <b>${ord(L.median)} of ${L.of}</b>${L.low === L.high ? "" : ` (${ord(L.low)} to ${ord(L.high)} in 8 of 10 draws of the unknown match lengths)`}, ${fmt(L.per200, 1)} points per 200 moves.` : "";
-      out.innerHTML = `Off chain, in one seeded run, <b>${esc(nameIn.value || "this program")}</b> would place <b>${ord(r.place)} of 16</b> against the 1980 field, ${fmt(r.avg, 1)} per match.${lg} The on-chain Challenge would use about ${fmt(r.gas.chainEstimate / 1e9, 2)} billion gas of the 3 billion a transaction may use${r.gas.fits ? "" : ", so it cannot be played on chain"}. This was only a test: nothing went on chain. On chain the seed comes from your realm's path, so a program that uses chance can place differently.${r.place === 1 && nPl ? ` Beating the 1980 field is common (${nFirst} of the ${nPl} programs entered so far placed 1st of 16); the open league is the harder test.` : ""}` + oppTable(r.opponents);
-    }
-    else { out.className = "dryout bad"; out.textContent = (r.line && !/line \d/i.test(r.error || "") ? "Line " + r.line + ": " : "") + r.error; }
-  } catch (e) { out.className = "dryout bad"; out.textContent = e.message; }
-  finally { DRYING = false; clearInterval(tick); b.disabled = false; b.textContent = "Dry run only (free)"; others.forEach((x, i) => { x.disabled = was[i]; }); }
-});
-
-// ---------- thirty runs ----------
-function renderSeeds(s) {
-  const row = (label, runs) => `<div class="seedrow"><div class="seedname">${esc(label)}</div><div class="seedcells">${runs.map((r, i) =>
-    `<span class="seedc p${Math.min(r.place, 3)}" title="Run ${i + 1}: ${ord(r.place)}, ${fmt(r.avg, 1)} per match">${r.place}</span>`).join("")}</div></div>`;
-  const st = s.stats;
-  $("seeds").innerHTML = row("Tit for Two Tats (the sample program)", s.tf2t) + row("Tit for Tat", s.tft) +
-    `<p class="seedsum">The sample program placed 1st in <b>${s.tf2t.filter((r) => r.place === 1).length} of ${s.tf2t.length}</b> runs and 1st or 2nd in <b>${s.tf2t.filter((r) => r.place <= 2).length}</b>, never worse than ${ord(st.tf2tWorst)}. It averaged <b>${fmt(st.tf2tMean, 1)}</b> per match against ${fmt(st.tftMean, 1)} for Tit for Tat: <b>+${fmt(st.diff, 1)}</b> (95% interval ${fmt(st.ci[0], 1)} to ${fmt(st.ci[1], 1)}).</p>`;
-}
-
-// ---------- recheck ----------
-$("recheck").addEventListener("click", async () => {
-  const mine = localStorage.getItem("arena:mine");
-  const placed = (q) => q && BOARD?.challengers?.some((c) => c.path === q && c.place);
-  const p = placed(SHOWN) ? SHOWN : placed(mine) ? mine : latest()?.path;
-  const out = $("recheck-out");
-  out.textContent = "running Simulate(" + p + ") as a free query…";
-  try { const r = await api("/api/recheck?path=" + encodeURIComponent(p)); out.textContent = `${r.simulate} (${fmt(r.ms)} ms, no transaction)`; }
-  catch (e) { out.textContent = e.message; }
-});
-
-// ---------- boot ----------
-const latest = () => [...(BOARD?.challengers || [])].sort((x, y) => (y.challengeHeight || y.height) - (x.challengeHeight || x.height))[0];
-async function refresh() {
-  BOARD = await api("/api/board");
-  renderStandings(BOARD, localStorage.getItem("arena:mine"));
-  renderCoupon(BOARD);
-  $("recheck").hidden = !(BOARD.challengers || []).length;
-  api("/api/quota").then((q) => { QUOTA_LEFT = q.open ? (q.perVisitor ? q.mineLeft : q.left) : 0; const el = $("quota"); el.hidden = false; el.textContent = !q.open ? "Free no-wallet entries are paused right now; dry runs and Sign with Adena still work." : q.perVisitor ? `You have ${q.mineLeft} of ${q.perVisitor} free no-wallet entries left today (UTC; ${q.left} of ${q.daily} left for all visitors). Dry runs and Sign with Adena have no daily limit.` : `${q.left} of ${q.daily} free no-wallet entries left today (UTC); dry runs and Sign with Adena have no daily limit.`; }).catch(() => {});
-}
-(async () => {
-  try {
-    CFG = await api("/api/config");
-    await refresh();
-    const links = [`<a href="${realmURL(CFG.pkg)}">The arena realm on gnoweb</a>`];
-    if (CFG.repo) links.push(`<a href="${CFG.repo}">source code and tests on GitHub</a>`);
-    $("links").innerHTML = links.join(", ") + ".";
-    $("foot").innerHTML = `Arena of Realms, by Touko Ursin, for the Gnome Tavern hackathon. Chain ${esc(CFG.chain || "onyx-1")}, arena <span class="addr">${esc(CFG.pkg || "")}</span>. MIT licence.`;
-    renderCross(await api("/api/matrix"));
-    api("/api/seeds").then(renderSeeds).catch(() => { $("fig-seeds").hidden = true; });
-    loadRound().then(loadWall);
-    const pending = (() => { try { return JSON.parse(localStorage.getItem("arena:job") || "null"); } catch { return null; } })();
-    if (pending && Date.now() - pending.t < 30 * 60_000) {
-      BUSY = true; $("go").disabled = true; $("mail").disabled = true; $("dry").disabled = true; $("go").textContent = "Playing…";
-      $("enter").scrollIntoView({ block: "start" });
-      followJob(pending.job, pending.path).catch((e) => { const err = $("error"); err.textContent = e.message; err.hidden = false; })
-        .finally(() => { BUSY = false; $("go").disabled = false; $("mail").disabled = false; $("dry").disabled = false; $("go").textContent = $("go").dataset.label || "Deploy and play"; });
-      return;
-    }
-    const mine = localStorage.getItem("arena:mine");
-    const linked = /^#entry=(.+)$/.exec(location.hash);
-    // by default Figure 2 shows your own entry, else the latest entry that is not one of the builder's tests, else the latest mailed sample program
-    const sample = (BOARD.challengers || []).filter((c) => c.place && c.name === "Tit for Two Tats (the sample program)").sort((x, y) => (y.challengeHeight || y.height) - (x.challengeHeight || x.height))[0];
-    const real = (BOARD.challengers || []).filter((c) => c.place && !isTest(c)).sort((x, y) => (y.challengeHeight || y.height) - (x.challengeHeight || x.height))[0];
-    const fallback = (mine && BOARD.challengers?.some((c) => c.path === mine)) ? mine : real?.path || sample?.path || latest()?.path;
-    const pick = linked ? decodeURIComponent(linked[1]) : fallback;
-    if (pick) await showEntrant(pick, true, !linked).then(() => { if (linked) $("fig-moves").scrollIntoView({ block: "start" }); }).catch(async (e) => {
-      if (!linked) return;
-      note(`The link points to ${pick}, which is not an entry on chain (${e.message}). Figure 2 shows another entry instead.`);
-      if (fallback && fallback !== pick) await showEntrant(fallback, true, true).catch(() => {});
-    });
+    await loadPop(); leagueCache = null; loadLeague();
+    go(wr.path);
   } catch (e) {
-    $("live").textContent = "could not read the chain: " + e.message;
-  }
-})();
-
-// ---------- the open league ----------
-let FIELD = [], ROUND = null;
-const fieldName = (id) => (FIELD.find((f) => f.id === id) || {}).name || id;
-async function loadRound() {
-  let r;
-  try { r = await api("/api/round"); } catch (e) { $("round-status").textContent = "Could not read the open league: " + e.message; return; }
-  FIELD = r.field || []; ROUND = r.league;
-  $("round-realm").href = realmURL(r.pkg);
-  const mine = localStorage.getItem("arena:mine");
-  const entrants = FIELD.filter((f) => !f.legend);
-  const L = ROUND || { field: [], programs: 0, matches: 0 };
-  const live = L.field.filter((f) => !f.out), n = live.length;
-  let st = `${n} programs in the open league, ${fmt(L.matches)} matches played on chain. `;
-  if (L.joining) st += `${L.joining.name} is joining now: ${L.joining.left} ${L.joining.left === 1 ? "match" : "matches"} left.`;
-  else if (r.pending) st += `${r.pending} new ${r.pending === 1 ? "program waits" : "programs wait"} to join; ${r.playing ? "the chain is playing them now" : "they join within minutes"}.`;
-  else st += "A new program joins after its arena challenge, at the next call to the league's Play (this site sends one within two minutes), and plays everyone in it.";
-  $("round-status").textContent = st;
-  // A reason to come back: every program that joins plays yours, so your place moves while you are away.
-  try {
-    const seen = JSON.parse(localStorage.getItem("arena:seen") || "null"), me = mine && live.find((f) => f.id === mine);
-    const waits = mine && !me && FIELD.some((f) => f.id === mine && f.ready);
-    let msg = "";
-    if (me && seen && seen.id === mine && seen.of && seen.of < n) msg = `Since your last visit ${n - seen.of} ${n - seen.of === 1 ? "program has" : "programs have"} joined the league and played yours: ${me.name} now places ${ord(me.place)} of ${n} (${ord(seen.place)} of ${seen.of} before).`;
-    else if (me && !(seen && seen.id === mine)) msg = `${me.name} has played every program of the open league on chain and places ${ord(me.place)} of ${n}. Every program entered after it plays it too, so its place can move.`;
-    else if (waits) msg = `Your program joins the open league within a few minutes and plays every program in it. Come back to see where it placed.`;
-    if (msg) { const el = $("since"); el.innerHTML = esc(msg) + (me ? ` <a href="#vs=${encodeURIComponent(mine)}" data-vs="${esc(mine)}">Replay its matches</a>.` : ""); el.hidden = false; }
-    if (me) localStorage.setItem("arena:seen", JSON.stringify({ id: mine, of: n, place: me.place }));
-  } catch {}
-  if (!n) { $("fig-round").hidden = true; }
-  else {
-    $("fig-round").hidden = false;
-    let h = '<caption class="sr">Open league standings</caption><thead><tr><th class="num">Place</th><th>Program</th><th class="num">Per 200 moves</th><th class="realm">Match</th></tr></thead><tbody>';
-    for (const m of L.field) {
-      const you = mine && m.id === mine;
-      const bc = m.author && BOARD?.challengers?.find((c) => c.path === m.id);
-      const who = m.author ? `${bc && isTest(bc) ? '<b class="test">test</b> ' : ""}by <span class="addr">${short(m.author)}</span>` : "a program of 1980";
-      h += `<tr class="${m.author ? "challenger" : ""}${you ? " you" : ""}"><td class="num place">${m.out ? "out" : m.place}</td><td><span class="name">${esc(m.name)}${you ? " (yours)" : ""}</span><span class="who">${who}</span></td><td class="num">${m.moves ? fmt((m.score * 200) / m.moves, 1) : "—"}</td><td class="realm">${m.author ? `<a href="${realmURL(m.id)}">source</a> · ` : ""}<a href="#vs=${encodeURIComponent(m.id)}" data-vs="${esc(m.id)}">play it</a></td></tr>`;
-    }
-    $("round-table").innerHTML = h + "</tbody>";
-    $("round-cap").innerHTML = `The open league now: ${n} programs, ${fmt(L.matches)} matches, each ending at an unknown move between ${L.minLen || 100} and ${L.maxLen || 199} drawn from the block where the newer program of the pair joined. Places go by points per counted move, shown per 200 moves; each program also plays itself once. <a href="${realmURL(r.pkg)}">The league on gnoweb</a>.`;
-  }
-  const dupN = new Map(); for (const f of FIELD) dupN.set(f.name + f.author, (dupN.get(f.name + f.author) || 0) + 1);
-  const opts = FIELD.filter((f) => f.ready).map((f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.legend ? " (1980)" : " · " + short(f.author)}${!f.legend && dupN.get(f.name + f.author) > 1 ? " · …" + esc(f.id.slice(-4)) : ""}</option>`).join("");
-  $("h2h-a").innerHTML = opts; $("h2h-b").innerHTML = opts;
-  const vs = /^#vs=([^,]+)(?:,(.+))?$/.exec(location.hash);
-  const ready = new Set(FIELD.filter((f) => f.ready).map((f) => f.id));
-  const latestEntry = [...entrants].filter((f) => f.ready).sort((x, y) => y.height - x.height)[0];
-  const a = vs && ready.has(decodeURIComponent(vs[1])) ? decodeURIComponent(vs[1]) : mine && ready.has(mine) ? mine : latestEntry ? latestEntry.id : "1980/tft";
-  const b = vs && vs[2] && ready.has(decodeURIComponent(vs[2])) ? decodeURIComponent(vs[2]) : rival(a);
-  $("h2h-a").value = a; $("h2h-b").value = b;
-  if (vs) {
-    const bad = [vs[1], vs[2]].filter(Boolean).map(decodeURIComponent).filter((id) => !ready.has(id));
-    await playH2H(); $("fig-h2h").scrollIntoView({ block: "start" });
-    if (bad.length) $("h2h-cap").textContent = `The link named ${bad.join(" and ")}, which is not a program of the league (mistyped, or not yet played in), so this is ${$("h2h-a").selectedOptions[0]?.textContent} against ${$("h2h-b").selectedOptions[0]?.textContent} instead.`;
-  }
-}
-// ---------- the wall: every match of the league, all at once ----------
-let WALL = null, wallT = 0, wallRaf = 0;
-const WALL_COLS = () => (innerWidth < 700 ? 1 : 3);
-function wallGeom() {
-  const c = $("wall-c"), w = c.parentElement.clientWidth, cols = WALL_COLS(), gap = 14;
-  const colW = (w - gap * (cols - 1)) / cols, rowH = 9, rows = Math.ceil(WALL.matches.length / cols);
-  return { c, w, cols, gap, colW, rowH, rows, h: rows * rowH };
-}
-function drawWall(upto) {
-  if (!WALL) return;
-  const g = wallGeom(), dpr = devicePixelRatio || 1, c = g.c;
-  if (c.width !== Math.round(g.w * dpr) || c.height !== Math.round(g.h * dpr)) { c.width = Math.round(g.w * dpr); c.height = Math.round(g.h * dpr); c.style.height = g.h + "px"; }
-  const x = c.getContext("2d"), cs = getComputedStyle(document.documentElement);
-  const col = { C: cs.getPropertyValue("--coop").trim() || "#2b5d9a", D: cs.getPropertyValue("--defect").trim() || "#c0392b" };
-  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, g.w, g.h);
-  const cw = g.colW / 200;
-  WALL.matches.forEach((m, i) => {
-    const cx = (i % g.cols) * (g.colW + g.gap), cy = Math.floor(i / g.cols) * g.rowH;
-    for (const [row, mv] of [[0, m.am], [1, m.bm]]) {
-      let run = "", start = 0;
-      const n = Math.min(upto, mv.length);
-      for (let k = 0; k <= n; k++) {
-        const ch = k < n ? mv[k] : "";
-        if (ch !== run) { if (run) { x.fillStyle = col[run]; x.fillRect(cx + start * cw, cy + row * 3.5, (k - start) * cw, 3); } run = ch; start = k; }
-      }
-    }
-    const end = m.len || 200;
-    if (end < Math.min(upto, 200)) { x.fillStyle = "rgba(244,239,228,0.8)"; x.fillRect(cx + end * cw, cy, (Math.min(upto, 200) - end) * cw, 7); }
-  });
-}
-function playWall() {
-  cancelAnimationFrame(wallRaf);
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) { drawWall(200); return; }
-  const t0 = performance.now(), dur = 4000;
-  const tick = (t) => { const k = Math.min(200, Math.ceil(((t - t0) / dur) * 200)); drawWall(k); if (k < 200) wallRaf = requestAnimationFrame(tick); };
-  wallRaf = requestAnimationFrame(tick);
-}
-async function loadWall() {
-  try { WALL = await api("/api/wall"); } catch { return; }
-  if (!WALL || !WALL.matches?.length) return;
-  $("fig-wall").hidden = false;
-  const moves = WALL.matches.reduce((s, m) => s + (m.len || 200), 0);
-  $("wall-cap").innerHTML = `All ${fmt(WALL.matches.length)} matches of the open league, played at once: ${fmt(moves)} counted moves for each side. Each strip is one match, the first program on top, ${'<span style="color:var(--coop)">blue</span>'} to cooperate and ${'<span style="color:var(--defect)">red</span>'} to defect, best-placed programs first; the faded end of a strip is the moves after that match\'s unknown end, played but not counted. Each one was replayed in the league realm's free read-only query (${"<code>Match</code>"})${WALL.agrees ? ", and every program's points add up to its score in Figure 5" : ""}. Point at a strip to see who played; click it to replay that match below.`;
-  drawWall(0);
-  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); playWall(); $("wall-replay").hidden = false; } }, { threshold: 0.35 });
-  io.observe($("wall-c"));
-}
-function wallHit(ev) {
-  if (!WALL) return null;
-  const g = wallGeom(), r = g.c.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
-  const col = Math.floor(px / (g.colW + g.gap)), row = Math.floor(py / g.rowH);
-  if (col < 0 || col >= g.cols || px - col * (g.colW + g.gap) > g.colW) return null;
-  return WALL.matches[row * g.cols + col] || null;
-}
-$("wall-c").addEventListener("mousemove", (ev) => {
-  const m = wallHit(ev), tip = $("wall-tip");
-  if (!m) { tip.hidden = true; return; }
-  tip.hidden = false; tip.textContent = `${fieldName(m.a)} ${m.as} · ${fieldName(m.b)} ${m.bs}`;
-  const r = $("wall").getBoundingClientRect(); tip.style.left = Math.min(ev.clientX - r.left + 12, r.width - 260) + "px"; tip.style.top = (ev.clientY - r.top + 14) + "px";
+    if (job.steps.some((s) => s.key === cur)) step(cur, { status: "failed", error: e.message });
+    fail(e.message);
+  } finally { busy(false, "adena"); }
 });
-$("wall-c").addEventListener("mouseleave", () => { $("wall-tip").hidden = true; });
-$("wall-c").addEventListener("click", (ev) => {
-  const m = wallHit(ev); if (!m) return;
-  $("h2h-a").value = m.a; $("h2h-b").value = m.b;
-  playH2H().then(() => $("fig-h2h").scrollIntoView({ behavior: "smooth", block: "start" }));
-});
-$("wall-replay").addEventListener("click", playWall);
-addEventListener("resize", () => { if (WALL) drawWall(200); });
-
-// the opponent a "play it" link picks: the league's leader, or the runner-up when it is the leader
-function rival(id) {
-  const ranked = ROUND && ROUND.field ? [...ROUND.field].filter((f) => f.place).sort((x, y) => x.place - y.place).map((f) => f.id) : [];
-  return ranked.find((x) => x !== id) || (id === "1980/steinrapoport" ? "1980/tft" : "1980/steinrapoport");
-}
-async function playH2H() {
-  const a = $("h2h-a").value, b = $("h2h-b").value, out = $("h2h-out"), go = $("h2h-go");
-  go.disabled = true; go.textContent = "Playing…";
-  try {
-    const m = await api(`/api/match?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
-    out.innerHTML = ""; out.hidden = false;
-    const nm = document.createElement("div"); nm.className = "opp"; nm.innerHTML = `${esc(m.aName)} v ${esc(m.bName)}<small>top: ${esc(m.aName)}, bottom: ${esc(m.bName)}</small>`;
-    const sc = document.createElement("div"); sc.className = "sc"; sc.innerHTML = `<b>${m.aScore}</b> to ${m.bScore}`;
-    out.append(nm, strip(m.aMoves, m.bMoves, m.len || 200), sc);
-    const winner = m.aScore === m.bScore ? "a draw" : (m.aScore > m.bScore ? m.aName : m.bName) + " wins";
-    $("h2h-cap").innerHTML = `<span class="verdict">${esc(m.aName)} ${m.aScore}, ${esc(m.bName)} ${m.bScore}: ${esc(winner)}.</span> ${m.league ? `This match ended after move ${m.len}, a length drawn from block ${fmt(m.height)} that neither program could see, and the faded moves after it were played but do not count.` : "One 200-move match: at least one of the two has not joined the league yet."} One cell per move, <span style="color:var(--coop)">blue</span> to cooperate and <span style="color:var(--defect)">red</span> to defect, ${m.league ? "replayed exactly as the chain played it in the league" : "with a seed from the two programs' paths"}. Played by the chain in a free read-only query (<code>Match</code>), no transaction and no account. Send the link to a friend and their program plays yours.`;
-    { const h = "#vs=" + encodeURIComponent(a) + "," + encodeURIComponent(b); if (location.hash !== h) history.pushState(null, "", h); }
-    $("h2h-share").hidden = false;
-  } catch (e) { out.hidden = false; out.textContent = e.message; }
-  finally { go.disabled = false; go.textContent = "Play the match (free)"; }
-}
-$("h2h").addEventListener("submit", (ev) => { ev.preventDefault(); playH2H(); });
-$("h2h-share").addEventListener("click", async () => {
-  const b = $("h2h-share"), url = location.origin + location.pathname + location.hash;
-  try { await navigator.clipboard.writeText(url); b.textContent = "Link copied"; } catch { prompt("Copy this link:", url); }
-  setTimeout(() => { b.textContent = "Copy the link to this match"; }, 2000);
-});
-document.addEventListener("click", (ev) => {
-  const a = ev.target.closest("[data-vs]");
-  if (!a) return;
-  ev.preventDefault();
-  const mine = localStorage.getItem("arena:mine");
-  $("h2h-a").value = a.dataset.vs;
-  const other = mine && mine !== a.dataset.vs && FIELD.some((f) => f.id === mine && f.ready) ? mine : rival(a.dataset.vs);
-  $("h2h-b").value = other;
-  playH2H().then(() => $("fig-h2h").scrollIntoView({ behavior: "smooth", block: "start" }));
-});
-
-// Back and Forward walk through the results and matches this visit opened.
-addEventListener("popstate", () => {
-  const e = /^#entry=(.+)$/.exec(location.hash), v = /^#vs=([^,]+),(.+)$/.exec(location.hash);
-  if (e) showEntrant(decodeURIComponent(e[1]), true, true).then(() => $("fig-moves").scrollIntoView({ block: "start" })).catch((x) => note(`The link points to ${decodeURIComponent(e[1])}, which is not an entry on chain (${x.message}). Figure 2 still shows the entry before it.`));
-  else if (v) { $("h2h-a").value = decodeURIComponent(v[1]); $("h2h-b").value = decodeURIComponent(v[2]); playH2H().then(() => $("fig-h2h").scrollIntoView({ block: "start" })); }
-});
-// With Adena in this browser, signing from your own wallet is the main button.
 function adenaFirst() {
   if (!window.adena || typeof window.adena.AddEstablish !== "function") return;
-  const a = $("adena-btn"), g = $("go");
-  if (!a.classList.contains("ghost")) return;
-  a.classList.remove("ghost"); g.classList.add("ghost"); g.textContent = g.dataset.label = "Deploy without a wallet";
-  a.textContent = a.dataset.label = "Sign with Adena and play"; g.parentElement.insertBefore(a, g);
+  const a = $("adena"), g = $("enter");
+  if (a.classList.contains("primary")) return;
+  a.classList.replace("secondary", "primary"); g.classList.replace("primary", "secondary");
+  g.parentElement.insertBefore(a, g);
 }
 addEventListener("load", () => { adenaFirst(); setTimeout(adenaFirst, 800); });
+
+// ---------- the league ----------
+let leagueCache = null;
+const leagueData = () => (leagueCache ||= api("/api/eco/league").catch((e) => { leagueCache = null; throw e; }));
+async function loadLeague() {
+  let L;
+  try { L = await leagueData(); } catch (e) { $("league-cap").textContent = "Could not read the league: " + e.message; return; }
+  LEAGUE = L;
+  const acc = accentId();
+  const ppm = L.standings.map((s) => s.score / Math.max(1, s.moves)), lo = Math.min(...ppm), hi = Math.max(...ppm);
+  let h = '<caption class="sr">League standings</caption><thead><tr><th class="n">Place</th><th>Program</th><th class="n">Points per move</th><th class="hide-s"></th><th class="n hide-s">Matches</th><th class="n">Moves</th></tr></thead><tbody>';
+  for (const s of L.standings) {
+    const v = s.score / Math.max(1, s.moves), inPop = progById(s.id);
+    const nm = inPop ? '<a href="' + esc(link(s.id)) + '" data-p="' + esc(s.id) + '">' + esc(s.name) + "</a>" : esc(s.name);
+    h += '<tr class="' + (s.id === acc ? "acc" : "") + '"><td class="n">' + s.place + "</td><td>" + nm + (s.ours ? '<span class="tag">demo entry by the builder</span>' : "") + (s.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '<span class="who">' + (s.legend ? "1980" : "by " + esc(short(s.author))) + '</span></td><td class="n">' + v.toFixed(3) + '</td><td class="bar hide-s"><i style="width:' + (8 + (92 * (v - lo)) / Math.max(1e-9, hi - lo)).toFixed(1) + '%"></i></td><td class="n hide-s">' + s.games + '</td><td class="n">' + fmt(s.moves) + "</td></tr>";
+  }
+  $("league-table").innerHTML = h + "</tbody>";
+  $("league-p").textContent = "Fitness comes from here. Every program plays every other once and itself once; each match ends at a move between " + L.minLen + " and " + L.maxLen + ", drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.";
+  $("league-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: the league realm's <code>LeagueJSON</code> at block " + fmt(L.height) + ". ") + fmt(L.done) + " of " + fmt(L.size) + " programs have played all their matches, " + fmt(L.matches) + " matches in all" + (L.left ? ", " + fmt(L.left) + " still to play" : "") + ". Ranked by points per move (3 for mutual cooperation, 1 for mutual defection, 5 and 0 when one defects on the other)." +
+    (L.benched?.length ? " Benched: " + L.benched.map((b) => esc(nameOf(b.id)) + " (" + esc(b.why) + ")").join("; ") + "." : "") + (L.queue?.length ? " Waiting to join: " + L.queue.length + "." : "");
+}
+
+// ---------- the founding run, checked ----------
+const sci = (x) => { if (!x) return "0"; const e = Math.floor(Math.log10(x)), m = x / 10 ** e; return m.toFixed(1) + " × 10<sup>" + (e < 0 ? "−" + -e : e) + "</sup>"; };
+async function loadProof() {
+  let f;
+  try { f = await api("/api/eco/founding"); } catch (e) { $("parity").textContent = "Could not read the founding run: " + e.message; return; }
+  const px = f.parity;
+  if (!f.done) { $("parity").innerHTML = "The founding run has not finished on chain yet: it runs " + fmt(f.gens) + " generations from equal shares, and this check appears when it is done."; return; }
+  if (!px) { $("parity").textContent = "This server has no parity file (ref/ecology_parity.json), so the comparison with Python axelrod is not shown."; return; }
+  const chainNow = f.shares.map((s) => s / f.one);
+  const per = px.perProgram || [];
+  const same = per.length && per.every((r) => { const k = f.ids.indexOf(r.id); return k >= 0 && Math.abs(chainNow[k] - r.chain) < 1e-12; });
+  const pyDead = new Set((px.dead || []).map((d) => d.id)), chDead = new Set(f.ids.filter((_, k) => f.shares[k] === 0));
+  const sameDead = pyDead.size === chDead.size && [...pyDead].every((x) => chDead.has(x));
+  $("parity").innerHTML = "After " + fmt(px.gens) + " generations from equal shares, the realm's integer replicator and Python <b>axelrod " + esc(px.axelrod) + "</b> (its <code>Ecosystem</code>, the same rule in floating point) agree on every program's share to within <b>" + sci(px.maxAbsDiff) + "</b> of the population, " + fmt(px.maxAbsDiffUnits) + " units of 2<sup>−40</sup>." +
+    (sameDead && pyDead.size ? " The same " + pyDead.size + " programs die out in both." : "") +
+    '<span class="src">The check ran on: ' + esc(px.source || "unknown") + ". " + (same ? "The founding run " + (MOCK ? "in the sample data" : "on " + esc(CFG.chain || "chain")) + " has exactly these shares." : "The founding run " + (MOCK ? "in the sample data" : "on " + esc(CFG.chain || "chain")) + " has its own shares (its matches drew their own seeds); the table compares the checked run.") + " Script: <code>ref/ecology_parity.py</code>.</span>";
+  if (per.length) {
+    $("parity-wrap").hidden = false;
+    $("parity-table").innerHTML = '<caption class="sr">Founding shares, realm and Python</caption><thead><tr><th>Program</th><th class="n">Realm (integer)</th><th class="n">Python axelrod</th><th class="n">Difference</th></tr></thead><tbody>' +
+      [...per].sort((a, b) => b.python - a.python).map((r) => "<tr><td>" + esc(nameOf(r.id)) + '</td><td class="n">' + (r.chain * 100).toFixed(6) + '%</td><td class="n">' + (r.python * 100).toFixed(6) + '%</td><td class="n">' + sci(r.absDiff) + "</td></tr>").join("") + "</tbody>";
+  }
+}
+function renderLinks() {
+  const A = admin(), eco = STATE?.ecology || "gno.land/r/" + A + "/ecology/v1", lg = STATE?.league || "gno.land/r/" + A + "/ecoleague/v1";
+  $("links").innerHTML = 'On gnoweb: <a href="' + esc(gnoweb(eco)) + '">the ecology realm</a> (its <code>Render</code> draws this population as SVG, on chain), <a href="' + esc(gnoweb(lg)) + '">the league realm</a>, <a href="' + esc(gnoweb("gno.land/p/" + A + "/replicator")) + '">the replicator package</a>, and <a href="' + esc(gnoweb("gno.land/r/" + A + "/rps/v1")) + '">a second realm that imports it</a> (rock-paper-scissors and hawk-dove).' + (CFG.repo ? ' <a href="' + esc(CFG.repo) + '">Source and tests on GitHub</a>.' : "");
+  $("foot-chain").innerHTML = "Arena of Realms, for the Gnome Tavern hackathon on gno.land. Chain " + esc(CFG.chain || "onyx-1") + ', ecology realm <span class="addr">' + esc(eco) + "</span>.";
+}
+
+// ---------- boot ----------
+for (const [id, mode] of [["x-runs", "runs"], ["x-lin", "lin"]]) $(id).addEventListener("click", () => { XMODE = mode; $("x-runs").setAttribute("aria-pressed", String(mode === "runs")); $("x-lin").setAttribute("aria-pressed", String(mode === "lin")); renderPop(); });
+let rz = 0, lastW = innerWidth;
+addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { renderPop(); REDRAW.prog?.(); REDRAW.fc?.(); }, 150); });
+(async () => {
+  if (MOCK) { $("mockbar").hidden = false; for (const a of document.querySelectorAll('a[href="./"]')) a.href = HOME; }
+  try { CFG = { ...CFG, ...(await api("/api/config")) }; } catch {}
+  if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = true; }
+  await loadPop();
+  route(false);
+  loadLeague(); loadProof();
+  const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
+  if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
+    busy(true, "enter");
+    followJob(pending.job, pending.path, EXPECT, ELABELS).catch((e) => fail(e.message)).finally(() => busy(false, "enter"));
+  }
+})();

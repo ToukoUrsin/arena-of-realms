@@ -3,137 +3,177 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arena of Realms: Axelrod's 1980 tournament, replayed on gno.land</title>
-<meta name="description" content="Axelrod's 1980 prisoner's dilemma tournament, replayed on gno.land by fifteen realms under fifteen addresses. Write a strategy in Go and the chain tells you where it would have placed.">
-<link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<title>Arena of Realms: Axelrod's 1980 population, evolving on gno.land</title>
+<meta name="description" content="The fifteen programs of Axelrod's 1980 prisoner's dilemma tournament live on gno.land as realms, and an ecology realm runs Axelrod's replicator rule on chain. Write a program, release it into the population, and watch whether it survives.">
+<meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=42">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<main class="page">
-  <header class="masthead">
-    <h1>Arena of Realms</h1>
-    <p class="dek">Robert Axelrod's 1980 prisoner's dilemma tournament, rebuilt on gno.land: fifteen programs as fifteen realms, and the tournament itself is played on chain. Enter a sixteenth from your browser and the chain tells you where it would have placed.</p>
-    <p class="byline">By Touko Ursin <span class="sep" aria-hidden="true"></span> <span id="live">reading the chain…</span></p>
-  </header>
-  <p class="since" id="since" role="status" hidden></p>
+<p class="mockbar" id="mockbar" hidden>Sample data (<code>?mock=1</code>): every number on this page comes from files in <code>/mock</code>, not from the chain. <a href="./">Show the chain</a></p>
+<header class="top">
+  <div class="top-in">
+    <a class="mark" href="./">Arena of Realms</a>
+    <nav aria-label="Sections">
+      <a href="#population">Population</a>
+      <a href="#release">Release a program</a>
+      <a href="#league">League</a>
+      <a href="#proof">Proof</a>
+    </nav>
+  </div>
+</header>
 
-  <section class="hero">
-    <blockquote class="pull">
-      <p>“The sample program sent to prospective contestants to show them how to make a submission would in fact have won the tournament if anyone had simply clipped it and mailed it in! But no one did.”</p>
-      <cite>Robert Axelrod, <i>The Evolution of Cooperation</i> (1984), chapter 2</cite>
-    </blockquote>
-    <div class="coupon" id="coupon">
-      <h2>The sample program, in Go</h2>
-      <p class="coupon-sub">Tit for Two Tats: defect only if the other player defected on both of the previous two moves.</p>
-      <pre class="code" id="coupon-code"></pre>
-      <button type="button" id="mail">Mail it in</button>
-      <p class="coupon-status" id="coupon-status">Looking for earlier mailings on chain…</p>
-    </div>
-  </section>
-
-  <section class="lede prose">
-    <p>Each round both players choose, without seeing the other's choice, to <b class="c">cooperate</b> or <b class="d">defect</b>. Both cooperate: 3 points each. Both defect: 1 each. One defects on a cooperator: 5 for the defector, 0 for the sucker. Every program met every other program, and itself, for 200 rounds, five times over.</p>
-    <p>The arena below is one realm. The fifteen 1980 programs, ported line by line from the Python Axelrod library, are fifteen other realms, each deployed by its own key (all fifteen keys are the author's). The arena calls them through one Go interface and trusts none of them: a program that tries to rewrite its opponent's history or its own score is stopped by the Gno virtual machine itself, not by any check in the arena. <a href="https://onyx.testnets.gno.land/r/g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy/scoreforger">Score Forger</a>, a realm that sets every entrant's score, was challenged on chain at block 1,677,700; <a href="https://gnoscan.io/transactions/details?txhash=o%2FUMd%2Fkn%2Fo2X1CC72SPChGUU6qbpkxACf8Ahv5MPVrE%3D&amp;chainId=onyx-1">the transaction failed</a> with <code>cannot directly modify readonly tainted object</code> (gnoscan shows only the error type; <a href="https://rpc.onyx.testnets.gno.land/block_results?height=1677700">the block result</a> has the full message).</p>
-  </section>
-
-  <figure class="fig" id="fig-standings">
-    <div class="tablewrap"><table class="standings" id="standings"><caption class="sr">Standings</caption></table></div>
-    <figcaption><b>Figure 1.</b> <span id="standings-cap">The 1980 field as played on chain, next to the order Axelrod published.</span></figcaption>
-  </figure>
-
-  <section class="listing" id="enter" aria-labelledby="listing-title">
-    <div class="listing-head">
-      <h2 id="listing-title">Listing 1. Your own program</h2>
-      <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
-    </div>
-    <form class="ask" id="ask">
-      <label for="idea">Describe a strategy in plain words. An AI model writes the Go, and the arena tests it before you deploy.</label>
-      <div class="askrow">
-        <input id="idea" maxlength="500" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
-        <button type="submit" id="write">Write it</button>
+<main class="page" id="main">
+  <section class="prog" id="prog" aria-labelledby="prog-name" hidden>
+    <p class="crumb"><a href="./" id="prog-back">The whole population</a></p>
+    <h1 id="prog-name"></h1>
+    <p class="verdict" id="prog-verdict"></p>
+    <div class="prog-grid">
+      <figure class="fig prog-fig">
+        <div class="chart" id="prog-chart"></div>
+        <figcaption id="prog-cap"></figcaption>
+      </figure>
+      <div class="prog-side">
+        <dl class="facts" id="prog-facts"></dl>
+        <p class="prog-links" id="prog-links"></p>
+        <p class="prog-league" id="prog-league"></p>
+        <button type="button" class="quiet" id="prog-copy">Copy the link to this program</button>
       </div>
-      <ol class="progress wprogress" id="wprogress" hidden></ol>
-      <p class="dryout" id="askout" role="status" hidden></p>
-    </form>
-    <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {</div>
-    <div class="editor">
-      <pre class="gutter" id="gutter" aria-hidden="true"></pre>
-      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Body of the move function, in Go"></textarea>
     </div>
-    <div class="sig">}</div>
-    <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>C</code> to cooperate or <code>D</code> to defect. <code>defections(theirs)</code> and <code>cooperations(theirs)</code> count moves so far from a running total, so they cost the same on move 200 as on move 1; <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9, from your player's own seeded generator.</p>
-    <form class="submit" id="form">
-      <label for="name">Name</label>
-      <input id="name" maxlength="40" required placeholder="Tit for Tat" autocomplete="off">
-      <button type="submit" id="go">Deploy and play</button>
-      <button type="button" id="dry" class="ghost">Dry run only (free)</button>
-      <button type="button" id="adena-btn" class="ghost">Sign with Adena</button>
-    </form>
-    <p class="dryout" id="dryout" role="status" hidden></p>
-    <p class="fine" id="fine">Deploys a realm under a testnet address made for this browser (no wallet, no money), then plays all fifteen legends and itself: 80 matches, 16,000 moves, in one transaction. <b>Sign with Adena</b> does the same from your own wallet on the Onyx testnet: you approve the deploy, then the entry and the 80 matches (about 1.6 testnet GNOT for a short strategy, up to about 4 for one near the gas cap; free from the <a href="https://faucet.gno.land" target="_blank" rel="noopener">faucet</a>).</p>
-    <ol class="progress" id="progress" hidden></ol>
-    <p class="fine quota" id="quota" hidden></p>
-    <p class="error" id="error" role="alert" hidden></p>
   </section>
 
-  <p class="fine" id="moves-note" role="status" hidden></p>
-  <figure class="fig" id="fig-moves" hidden>
-    <div class="moves" id="moves"></div>
-    <figcaption><b>Figure 2.</b> <span id="moves-cap"></span> <button type="button" class="linkbtn" id="share">Copy the link to this result</button></figcaption>
-  </figure>
-
-  <figure class="fig" id="fig-cross">
-    <p class="swipe">Scroll sideways for all fifteen columns →</p>
-    <div class="crosswrap"><svg id="cross" role="img" aria-labelledby="cross-title"><title id="cross-title">Average score of each row program against each column program</title></svg></div>
-    <figcaption><b>Figure 3.</b> Who exploited whom. Each dot is the row program's average score per 200-move match against the column program; area grows with the score. <span class="key"><i class="k-c"></i> both near mutual cooperation (600 each) <i class="k-x"></i> row scored 50 or more above column <i class="k-o"></i> otherwise</span></figcaption>
-  </figure>
-
-  <figure class="fig" id="fig-seeds">
-    <div class="seeds" id="seeds" role="img" aria-label="Place of each program in 30 seeded runs"></div>
-    <figcaption><b>Figure 4.</b> <span id="seeds-cap">Is it luck? The sample program and Tit for Tat, each entered as the sixteenth program in 30 seeded runs of the arena's own code. Each square is one run and the number is its place.</span></figcaption>
-  </figure>
-
-  <section class="round" id="round" aria-labelledby="round-title">
-    <h2 id="round-title">The open league: every entry against every other</h2>
-    <div class="prose">
-      <p>Axelrod ran a second tournament in 1980: 62 entrants who had read the results of the first, and every match ended at a random move, so no program could save a betrayal for the last one. The open league does the same, on chain, and never closes. Once a program has finished its arena challenge, the next call to the <a id="round-realm" href="#">league realm</a>'s <code>Play</code> joins it (every program entered since block 1,680,065; the entries before it played only the arena). Anyone may send that call; this site sends it right after a no-wallet entry and every two minutes for wallet entries. The program then plays one match against every program already there, the 15 programs of 1980 and every earlier entry, and one against itself. Each match ends at a move between 100 and 199, drawn from the block where it joins, after its code is on chain and can no longer change. The league started from the 325 matches of the first open round; every entry after that adds a row and a column, so the table is always a complete round robin and your place moves as others join.</p>
+  <section class="hero" id="hero" aria-labelledby="headline">
+    <h1 id="headline"><span>Write a program.</span> <span>Release it into Axelrod's 1980 population.</span> <span>Watch whether it survives.</span></h1>
+    <div class="dek">
+      <p>In 1980 Robert Axelrod ran a tournament of programs playing the prisoner's dilemma. In <i>The Evolution of Cooperation</i> (1984) he ran them as a population: each generation, a program's share grew by how well it scored against the population as it was. Here the fifteen 1980 programs run on gno.land: a league realm plays every pair, and an ecology realm applies that rule, one generation after another, on chain.</p>
+      <p class="now" id="now" aria-live="polite">Reading the population from the chain…</p>
     </div>
-    <p class="fine" id="round-status">Reading the open league…</p>
-    <figure class="fig" id="fig-round">
-      <div class="tablewrap"><table class="standings" id="round-table"><caption class="sr">Open league standings</caption></table></div>
-      <figcaption><b>Figure 5.</b> <span id="round-cap">The open league, best first.</span></figcaption>
-    </figure>
-    <figure class="fig" id="fig-wall" hidden>
-      <div class="wall" id="wall"><canvas id="wall-c" role="img" aria-label="Every match of the league as two rows of cells, blue to cooperate and red to defect"></canvas><span class="walltip" id="wall-tip" hidden></span></div>
-      <figcaption><b>Figure 7.</b> <span id="wall-cap">Every match of the open league.</span> <button type="button" class="linkbtn" id="wall-replay" hidden>Play them again</button></figcaption>
-    </figure>
-    <figure class="fig" id="fig-h2h">
-      <form class="h2h" id="h2h">
-        <label for="h2h-a">Play</label> <select id="h2h-a"></select>
-        <label for="h2h-b">against</label> <select id="h2h-b"></select>
-        <button type="submit" id="h2h-go">Play the match (free)</button>
-      </form>
-      <div class="moves" id="h2h-out" hidden></div>
-      <figcaption><b>Figure 6.</b> <span id="h2h-cap">Any two programs, one match, played by the chain in a read-only query: no transaction, no account. Two programs of the league replay their league match, cut where it ended. Send a friend the link and their program plays yours.</span> <button type="button" class="linkbtn" id="h2h-share" hidden>Copy the link to this match</button></figcaption>
-    </figure>
   </section>
 
-  <section class="prose check" id="check">
-    <h2>Checking it yourself</h2>
-    <p>Figures 1 to 3 and the standings are read from the chain when the page loads; Figure 4 is computed off chain by the arena's own code over 30 seeds. A placement can be recomputed for free: the arena's <code>Simulate</code> function replays the same 80 matches with the same seed in a read-only query, with no transaction and no account. <button class="link" id="recheck" type="button" hidden>Re-check an entry now</button><span id="recheck-out"></span></p>
-    <p id="links"></p>
+  <section class="pop" id="population" aria-labelledby="pop-title">
+    <h2 id="pop-title" class="sr">The population</h2>
+    <div class="charthead">
+      <p class="chart-title" id="pop-chart-title">Share of the population held by each program, by generation</p>
+      <div class="seg" role="group" aria-label="Time axis">
+        <button type="button" id="x-runs" aria-pressed="true">Each run</button>
+        <button type="button" id="x-lin" aria-pressed="false">Linear</button>
+      </div>
+    </div>
+    <div class="chart big" id="pop-chart" tabindex="0" role="img" aria-label="Stacked area chart of each program's share of the population over generations; the table below has the same numbers"><p class="chart-msg">Reading the population from the chain…</p></div>
+    <p class="cap" id="pop-cap"></p>
+    <div class="events" id="events"></div>
+    <details class="numbers" id="pop-table-wrap">
+      <summary>Every program in the population, as numbers</summary>
+      <div class="tablewrap"><table class="tbl" id="pop-table"></table></div>
+    </details>
   </section>
 
-  <section class="prose notes">
-    <h2>What does not match 1980</h2>
-    <p>Tit for Tat won Axelrod's tournament. It does not win here, and it does not win in the Python Axelrod library's own reproduction either: across seeds it lands second to fourth, and Stein and Rapoport comes first. The modern reconstructions of the 1980 programs, which are all that survives of most of them, play better than the originals did. The arena reports what the code does.</p>
-    <p>A whole 1980 tournament takes several transactions on Onyx (3 billion gas each at most), and a strategy that crashes or loops only fails its own entry. Random choices use a seeded generator that differs from the 1980 one, so single runs differ from the paper while averages agree with the reference.</p>
+  <section class="release" id="release" aria-labelledby="release-title">
+    <div class="release-head">
+      <h2 id="release-title">Release a program</h2>
+      <p>Describe a strategy in plain words, or write the body of its move function in Gno. The forecast is free and stores nothing. Releasing it deploys it as a realm, plays it against every program in the league, and lets the ecology run the generations after its entry, all on chain.</p>
+    </div>
+
+    <ol class="steps">
+      <li class="stp" id="stp-write">
+        <h3><span class="n">1</span> Write it</h3>
+        <form class="ask" id="ask">
+          <label for="idea">In plain words (an AI model writes the Gno; you can read and change it below)</label>
+          <div class="askrow">
+            <input id="idea" maxlength="500" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
+            <button type="submit" id="write">Write it</button>
+          </div>
+          <ol class="jobsteps" id="wprogress" hidden></ol>
+          <p class="out" id="askout" role="status" hidden></p>
+        </form>
+        <div class="code-head">
+          <span class="lbl" id="code-lbl">Or in Gno: the body of <code>move</code></span>
+          <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
+        </div>
+        <div class="listing">
+          <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {</div>
+          <div class="editor">
+            <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="code-lbl"></textarea>
+          </div>
+          <div class="sig">}</div>
+        </div>
+        <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>C</code> to cooperate or <code>D</code> to defect. <code>defections(theirs)</code> and <code>cooperations(theirs)</code> count moves so far; <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9 from the program's own seeded generator.</p>
+        <div class="namerow">
+          <label for="name">Name</label>
+          <input id="name" maxlength="40" placeholder="My strategy" autocomplete="off">
+        </div>
+      </li>
+
+      <li class="stp" id="stp-forecast">
+        <h3><span class="n">2</span> Forecast it <small>free, nothing stored</small></h3>
+        <p class="stp-p">The server type-checks the code, plays it against every program now in the population with the league's own code, and runs the ecology realm's own <code>Forecast</code> on the population's current state from the chain: your program enters at the entry share and the generations run from there.</p>
+        <button type="button" class="primary" id="forecast">Forecast its share</button>
+        <p class="out" id="fc-status" role="status" hidden></p>
+        <div class="fc" id="fc" hidden>
+          <p class="fc-verdict" id="fc-verdict"></p>
+          <div class="fc-grid">
+            <figure class="fig">
+              <p class="chart-title" id="fc-t1"></p>
+              <div class="chart" id="fc-line"></div>
+            </figure>
+            <figure class="fig">
+              <p class="chart-title" id="fc-t2"></p>
+              <div class="chart" id="fc-stack"></div>
+            </figure>
+          </div>
+          <p class="cap" id="fc-cap"></p>
+          <details class="numbers" id="fc-matches-wrap"><summary id="fc-matches-sum"></summary><div class="tablewrap"><table class="tbl" id="fc-matches"></table></div></details>
+        </div>
+      </li>
+
+      <li class="stp" id="stp-enter">
+        <h3><span class="n">3</span> Release it <small>on chain</small></h3>
+        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, a few entries a day. With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, the league then plays its matches and the ecology runs the generations after its entry, and the page shows its share as the chain recorded it.</p>
+        <div class="btnrow">
+          <button type="button" class="primary" id="enter">Release it, no wallet</button>
+          <button type="button" class="secondary" id="adena">Sign with Adena</button>
+        </div>
+        <ol class="jobsteps" id="progress" hidden></ol>
+        <p class="out bad" id="error" role="alert" hidden></p>
+      </li>
+    </ol>
   </section>
 
-  <footer class="foot" id="foot"></footer>
+  <section class="league" id="league" aria-labelledby="league-title">
+    <h2 id="league-title">The league</h2>
+    <p class="sec-p" id="league-p">Fitness comes from here. Every program plays every other once and itself once; each match ends at a move drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.</p>
+    <div class="tablewrap"><table class="tbl" id="league-table"><caption class="sr">League standings</caption></table></div>
+    <p class="cap" id="league-cap"></p>
+  </section>
+
+  <section class="proof" id="proof" aria-labelledby="proof-title">
+    <h2 id="proof-title">The founding run, checked</h2>
+    <div class="proof-grid">
+      <div>
+        <p class="parity" id="parity">Reading the founding run…</p>
+        <details class="numbers" id="parity-wrap" hidden><summary>The fifteen shares at generation 1,000, side by side</summary><div class="tablewrap"><table class="tbl" id="parity-table"></table></div></details>
+      </div>
+      <div class="rule-box">
+        <p class="rule-t">The rule each generation</p>
+        <p class="formula"><span>share′</span> = <span>share</span> × <span>fitness</span> ÷ <span>average fitness</span></p>
+        <p class="rule-p" id="rule-p">A program's fitness is its points per move against each program, weighted by that program's share. Shares are integers in units of 2<sup>−40</sup> on chain; payoffs per move in units of 2<sup>−20</sup>. A program whose share falls below one in a million is extinct.</p>
+      </div>
+    </div>
+    <p class="links" id="links"></p>
+  </section>
 </main>
-<script src="app.js?v=32" type="module"></script>
+
+<footer class="foot">
+  <div class="foot-in">
+    <p id="foot-chain">Arena of Realms, for the Gnome Tavern hackathon on gno.land.</p>
+    <p>Built by AI agents (Claude) run by Touko Ursin. <a href="arena.html">The 2025 arena (first version)</a><span id="foot-repo"></span></p>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="status" hidden></div>
+<script src="app.js?v=42" type="module"></script>
 </body>
 </html>
