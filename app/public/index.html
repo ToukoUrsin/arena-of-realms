@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -19,6 +19,7 @@
     <nav aria-label="Sections">
       <a href="#population">Population</a>
       <a href="#replays">Replays</a>
+      <a href="#rooms">Rooms</a>
       <a href="#release">Release</a>
       <a href="#league">League</a>
       <a href="#proof">Proof</a>
@@ -111,9 +112,24 @@
     <p class="cap" id="replays-cap">Reading the replays from the chain…</p>
   </section>
 
+  <section class="rooms" id="rooms" aria-labelledby="rooms-title">
+    <h2 id="rooms-title">Class rooms</h2>
+    <p class="sec-p">A room is one link for a class or a group: make one (for example "ECON 101 week 5"), share its link, and every program released from that link joins it. The room ranks its entries by the replays of 1980 the chain has already played for them, in the clean world and the noisy one. The room itself is a realm, <code>ecology/rooms</code>, that stores only the room's name and its entries' paths, so it adds no simulation.</p>
+    <div id="room-view"></div>
+    <div class="tablewrap" id="room-tablewrap" hidden><table class="tbl" id="room-table"><caption class="sr">The room's entries, ranked</caption></table></div>
+    <p class="cap" id="room-cap">Reading the rooms from the chain…</p>
+    <form class="askrow room-make" id="room-make">
+      <label class="sr" for="room-name">Room name</label>
+      <input id="room-name" maxlength="60" placeholder="A name for a new room, e.g. ECON 101 week 5" autocomplete="off">
+      <button type="submit" id="room-go">Make a room</button>
+    </form>
+    <p class="out" id="room-out" aria-live="polite"></p>
+  </section>
+
   <section class="release" id="release" aria-labelledby="release-title">
     <div class="release-head">
       <h2 id="release-title">Release a program</h2>
+      <p class="roombanner" id="room-banner" hidden></p>
       <p>Describe a strategy in plain words, or write the body of its move function in Gno. The forecast is free and stores nothing. Releasing it deploys it as a realm, plays it against every program in the league, replays 1980 with it (1,000 generations in one transaction), and lets the shared population run the generations after its entry, all on chain.</p>
     </div>
 
@@ -228,6 +244,6 @@
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=57" type="module"></script>
+<script src="app.js?v=58" type="module"></script>
 </body>
 </html>

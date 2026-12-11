@@ -1052,6 +1052,59 @@ async function loadReplays() {
   $("replays-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: ecology/v2's <code>BoardJSON</code>. ") + fmt(b.entries.length) + " replay" + (b.entries.length === 1 ? "" : "s") + " finished" + (b.left ? ", " + fmt(b.left) + " generations queued" : "") + ". Each is " + fmt(b.gens) + " generations in " + (st.gensPerPlay >= b.gens ? "one transaction" : Math.ceil(b.gens / (st.gensPerPlay || 1)) + " transactions") + (b.page ? '. <a href="' + esc(b.page) + '">The same board on gnoweb</a>, drawn by the realm.' : ".");
 }
 
+// ---------- class rooms: one link per class; the ranking comes from the replays on chain ----------
+const ROOM = () => { const r = Q.get("room") || ""; return /^[a-z0-9-]{1,80}$/.test(r) ? r : ""; };
+const roomLink = (id) => location.origin + location.pathname + "?room=" + encodeURIComponent(id) + "#rooms";
+async function loadRooms() {
+  const view = $("room-view"), cap = $("room-cap"), wrap = $("room-tablewrap");
+  if (MOCK) { cap.textContent = "Rooms are read from the chain only (not in the sample data)."; $("room-make").hidden = true; return; }
+  const id = ROOM();
+  const banner = $("room-banner");
+  if (!id) {
+    wrap.hidden = true; if (banner) banner.hidden = true;
+    let l;
+    try { l = await api("/api/eco/rooms"); } catch (e) { cap.textContent = "Could not read the rooms: " + e.message; return; }
+    const rs = l.rooms || [];
+    view.innerHTML = rs.length ? '<ul class="roomlist">' + rs.slice(0, 8).map((r) => '<li><a href="?room=' + encodeURIComponent(r.id) + '#rooms">' + esc(r.name) + "</a> <small>" + fmt(r.entries) + " entr" + (r.entries === 1 ? "y" : "ies") + "</small></li>").join("") + "</ul>" : "";
+    cap.innerHTML = "On chain: <code>RoomsJSON</code> of " + esc(l.realm.replace(/^gno\.land\//, "")) + ', newest first. <a href="' + esc(l.page) + '">The rooms on gnoweb</a>, drawn by the realm.';
+    return;
+  }
+  let r;
+  try { r = await api("/api/eco/room?id=" + encodeURIComponent(id)); }
+  catch (e) { view.innerHTML = ""; wrap.hidden = true; cap.textContent = "Could not read the room " + id + ": " + e.message; return; }
+  const builder = /builder test/i.test(r.name);
+  view.innerHTML = '<h3 class="roomname">' + esc(r.name) + (builder ? '<span class="tag">entries by the builder and its test agents</span>' : "") + "</h3>" +
+    '<p class="roomlink">Share this link; programs released from it join this room: <code id="room-url">' + esc(roomLink(id)) + '</code> <button type="button" class="secondary" id="room-copy">Copy the link</button> <a href="./#rooms">All rooms</a></p>';
+  const cell = (w) => !w ? "not played yet" : w.extinctGen >= 0 ? "died out at gen " + fmt(w.extinctGen) : ord(w.rank) + " of " + w.of + ", " + pct(w.share);
+  let t = '<caption class="sr">' + esc(r.name) + ': entries ranked by their replays of 1980</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Clean world</th><th class="n">With 1% noise</th><th class="n">Mean share</th></tr></thead><tbody>';
+  for (const x of r.rows) {
+    t += '<tr class="' + (x.path === mineId() ? "acc" : "") + '"><td class="n">' + x.place + '</td><td><a href="' + esc(link(x.path)) + '" data-p="' + esc(x.path) + '">' + esc(x.name) + "</a>" + (x.path === mineId() ? '<span class="tag acc">yours</span>' : "") +
+      '</td><td class="n">' + cell(x.clean) + '</td><td class="n">' + cell(x.noisy) + (x.noisyReentry ? ' <small title="This entry came before the noisy world; its noisy replay is the builder\'s re-entry of the same code">(re-entry)</small>' : "") + '</td><td class="n">' + (x.mean == null ? "" : pct(x.mean)) + "</td></tr>";
+  }
+  $("room-table").innerHTML = t + "</tbody>";
+  wrap.hidden = !r.rows.length;
+  cap.innerHTML = (r.rows.length ? "" : "No entries yet: release a program from this page and it joins the room. ") + "Ranked by the mean of each entry's end shares in its two replays of 1980 (15 programs of 1980 and the entry, 1/16 each, 1,000 generations), read from the chain: ecology/v2's and noisy/replay's <code>BoardJSON</code>" +
+    (r.asOf ? " as of block " + fmt(r.asOf.height) : "") + ". An entry with one finished replay comes after those with two. " + (r.byServer ? "This room was made through this site, so this site may add entries to it. " : "This room was made with gnokey; only its creator or an entry's author can add entries. ") +
+    '<a href="' + esc(r.page) + '">The same table on gnoweb</a>, drawn by the rooms realm\'s own <code>Render</code>.';
+  $("room-copy").addEventListener("click", async () => { const b = $("room-copy"); try { await navigator.clipboard.writeText(roomLink(id)); b.textContent = "Link copied"; } catch { prompt("Copy this link:", roomLink(id)); } setTimeout(() => { b.textContent = "Copy the link"; }, 2000); });
+  if (banner) { banner.hidden = !r.byServer; banner.innerHTML = 'Releasing from this link adds your program to the room <b>' + esc(r.name) + '</b> (<a href="#rooms">its ranking</a>).'; }
+}
+$("room-make").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("room-name").value.trim(), out = $("room-out"), b = $("room-go");
+  if (name.length < 3) { out.className = "out bad"; out.textContent = "A room name has at least 3 characters."; return; }
+  b.disabled = true; out.className = "out"; out.textContent = "Making the room on chain (one transaction, about 5–10 s)…";
+  try {
+    const r = await api("/api/eco/rooms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+    history.pushState(null, "", "?room=" + encodeURIComponent(r.id) + "#rooms"); Q = new URLSearchParams(location.search);
+    out.textContent = "Made at block " + fmt(r.tx.height) + ". Share the link above; programs released from it join the room.";
+    $("room-name").value = "";
+    await loadRooms();
+  } catch (err) { out.className = "out bad"; out.textContent = err.message; }
+  finally { b.disabled = false; }
+});
+addEventListener("popstate", () => loadRooms());
+
 // ---------- entering: the job steps, as the server reports them ----------
 const EXPECT = ["check", "fund", "deploy", "live", "enter", "draw", "play", "replay", "ecology", "noisy-draw", "noisy-play", "noisy-replay", "noisy-ecology"];
 function txLink(h) {
@@ -1136,7 +1189,7 @@ async function followJob(job, path, expect, labels) {
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
       if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
-      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadNoisy(); loadNoisyPop();
+      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadRooms(); loadNoisy(); loadNoisyPop();
       if (path) go(path);
       return j;
     }
@@ -1147,7 +1200,7 @@ $("enter").addEventListener("click", async () => {
   if (BUSY) return;
   $("error").hidden = true; busy(true, "enter");
   try {
-    const r = await api("/api/eco/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
+    const r = await api("/api/eco/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, room: ROOM() || undefined }) });
     if (MOCK) MOCKJOBS.get(r.job).path = r.path;
     store("eco:job", JSON.stringify({ job: r.job, path: r.path, t: Date.now() }));
     loadQuota();
@@ -1323,7 +1376,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   await loadPop();
   route(false);
   showMismatch();
-  loadLeague(); loadProof(); loadQuota(); loadReplays(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
+  loadLeague(); loadProof(); loadQuota(); loadReplays(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
     busy(true, "enter");

@@ -218,6 +218,16 @@ if (ONLY && ONLY.has("replay")) {
   }
   log({ step: "eco:replay:state", ok: true, ...JSON.parse(qeval(ECO2 + ".StateJSON()")) });
 }
+// --only rooms: r/ecology/rooms (class rooms that rank their entries by the replays already on chain) and
+// its demo room of the builder's own test entries (they are labelled as builder tests in its name)
+if (ONLY && ONLY.has("rooms")) {
+  const RM = `gno.land/r/${ADMIN}/ecology/rooms`;
+  floor(); await deployPkg("rooms:addpkg", RM, path.join(ROOT, "gno/r", ADMIN, "ecology/rooms"));
+  const demo = "Builder tests (demo room)";
+  if (!/builder-tests-demo-room-1/.test(String(qeval(RM + ".RoomsJSON()")))) await tx("rooms:demo:create", "call", call(RM, "Create", demo), { deposit: 1_000_000 });
+  const paths = String(args["room-entries"] || "").split(",").filter(Boolean);
+  if (paths.length) await tx("rooms:demo:join:" + paths.length, "call", call(RM, "JoinMany", "builder-tests-demo-room-1", paths.join(",")), { deposit: 2_000_000 });
+}
 if (ONLY && ONLY.has("addecology")) { floor(); await deployPkg("extra:addpkg:addecology", `gno.land/r/${ADMIN}/addecology`, path.join(ROOT, "gno/r", ADMIN, "addecology")); }
 // --only noisy: the noisy world (r/noisy/league, r/noisy/ecology, r/noisy/replay), its founding,
 // the builder's re-entries of the clean league's entries (gno/r/ADMIN/noisy/e/*, in the clean league's

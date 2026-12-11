@@ -34,6 +34,26 @@ export function ecoApi(h) {
     return JSON.parse(s);
   };
   const qE = (e) => q(ECO, e), qL = (e) => q(LEAGUE, e), qR = (e) => q(ECO2, e);
+  // class rooms (r/ecology/rooms): a room stores only its name, creator and entry paths on chain; its ranking
+  // is read from the replays the chain already played (ecology/v2 and noisy/replay), here and in the realm
+  const ROOMS = process.env.ECO_ROOMS || `gno.land/r/${ADMIN}/ecology/rooms`;
+  const ROOM_ID = /^[a-z0-9-]{1,80}$/;
+  const ENTRY_PATH = /^gno\.land\/r\/g1[02-9ac-hj-np-z]{38}(\/[a-z0-9_]+)+$/;
+  const ROOMS_PER_IP = +process.env.ECO_ROOMS_PER_IP || 3, ROOMS_PER_DAY = +process.env.ECO_ROOMS_PER_DAY || 30, JOINS_PER_IP = +process.env.ECO_JOINS_PER_IP || 30;
+  const roomDay = { day: "", n: 0, ip: new Map(), joins: new Map() };
+  const roomQuota = (ip, kind) => {
+    const d = new Date().toISOString().slice(0, 10);
+    if (roomDay.day !== d) Object.assign(roomDay, { day: d, n: 0, ip: new Map(), joins: new Map() });
+    if (kind === "create") {
+      if (roomDay.n >= ROOMS_PER_DAY) throw Object.assign(new Error(`today's ${ROOMS_PER_DAY} new rooms are used up (testnet GNOT is limited); try again tomorrow (UTC), or call Create on ${ROOMS} with gnokey`), { code: 429 });
+      if ((roomDay.ip.get(ip) || 0) >= ROOMS_PER_IP) throw Object.assign(new Error(`you have made ${ROOMS_PER_IP} rooms today (UTC); call Create on ${ROOMS} with gnokey for more`), { code: 429 });
+      roomDay.n++; roomDay.ip.set(ip, (roomDay.ip.get(ip) || 0) + 1);
+    } else {
+      if ((roomDay.joins.get(ip) || 0) >= JOINS_PER_IP) throw Object.assign(new Error(`you have added ${JOINS_PER_IP} entries to rooms today (UTC); the entry's author can call Join on ${ROOMS} with gnokey`), { code: 429 });
+      roomDay.joins.set(ip, (roomDay.joins.get(ip) || 0) + 1);
+    }
+  };
+  const roomPanic = (e) => { const m = /(?:panic|Error): ?([^\n"]*(?:room|entry|entries|name)[^\n"]*)/i.exec(String(e.message || e)); return m ? m[1].trim() : null; };
   // ---- last-good snapshots of the chain reads the pages need (A1/A2, round 4)
   // Every read the home page makes is kept as the last answer that came back, with the block height read at
   // the same moment. A request gets the answer that is fresh enough at once; when it is older, a new read
@@ -561,6 +581,39 @@ export function ecoApi(h) {
       stepTimes.set(s.key, o);
     }
   }
+  // a room's entries ranked by the replays of 1980 already on chain: entries with a finished replay in both
+  // worlds first, by their mean final share, then those with one, then the rest (the same rule as the realm's
+  // Rank). The noisy column falls back to the builder's re-entry of the same code (noisy/e/<slug>).
+  function rankRoom(entries, clean, noisy) {
+    const find = (b, id) => (b && b.entries || []).find((e) => e.id === id && e.done);
+    const reentry = `gno.land/r/${ADMIN}/noisy/e/`;
+    const rows = entries.map((p, i) => {
+      const c = find(clean, p); let n = find(noisy, p), re = false;
+      if (!n) { n = find(noisy, reentry + p.slice(p.lastIndexOf("/") + 1)); re = !!n; }
+      const w = (e) => e ? { share: e.share, rank: e.rank, of: e.of, extinctGen: e.extinctGen, page: e.page } : null;
+      const row = { path: p, name: (c || n || {}).name || p.slice(p.lastIndexOf("/") + 1), clean: w(c), noisy: w(n), noisyReentry: re, joined: i };
+      const xs = [c, n].filter(Boolean).map((e) => e.share);
+      row.worlds = xs.length; row.mean = xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null;
+      return row;
+    });
+    rows.sort((a, b) => b.worlds - a.worlds || (b.mean ?? -1) - (a.mean ?? -1) || a.joined - b.joined);
+    rows.forEach((r, i) => { r.place = i + 1; });
+    return rows;
+  }
+  async function joinRoom(id, p, ip) {
+    if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key; the entry's author can call Join on " + ROOMS + " with gnokey"), { code: 503 });
+    const room = await read(() => q(ROOMS, "RoomJSON(" + JSON.stringify(id) + ")")).catch((e) => { throw /no room/.test(String(e.message)) ? Object.assign(new Error("there is no room " + id), { code: 404 }) : e; });
+    const treasury = await h.getTreasury();
+    if (room.creator !== treasury.addr) throw Object.assign(new Error("this room was made with gnokey by " + room.creator + ", so only its creator or the entry's author can add entries (Join on " + ROOMS + ")"), { code: 403 });
+    if (room.entries.includes(p)) return { id, entries: room.entries.length, already: true };
+    if (!(await h.isLive(p))) throw bad("there is no realm at " + p);
+    roomQuota(ip, "join");
+    let tx;
+    try { tx = await h.locked(treasury.name, () => h.call(treasury, "Join", [id, p], { pkg: ROOMS, max: 30_000_000, deposit: 1_000_000 })); }
+    catch (e) { throw Object.assign(new Error(roomPanic(e) || h.chainError(e)), { code: 502 }); }
+    for (const k of ["room:" + id, "rooms-list"]) { const x = snaps.get(k); if (x) x.t = 0; }
+    return { id, entries: room.entries.length + 1, tx: { hash: tx.hash, height: tx.height, gasUsed: tx.gasUsed } };
+  }
   async function enterJob(job, key, w, ip) {
     job.expect = expectS(); job.expectFrom = [...stepTimes.values()].some((o) => !o.seed) ? "the last releases on this server" : "the releases of 2026-12-11";
     Object.defineProperty(job, "onClean", { enumerable: false, value: async () => {
@@ -602,6 +655,11 @@ export function ecoApi(h) {
       h.step(job, "enter", { label: "Your realm calls Enter: it joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league)" });
       const tx2 = await h.locked(treasury.name, () => h.call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
       h.step(job, "enter", { status: "ok", tx: tx2 });
+      if (w.room) {
+        h.step(job, "room", { label: "Add it to the class room " + w.room + " (" + ROOMS + ".Join)" });
+        try { const j = await joinRoom(w.room, w.path, ip); h.step(job, "room", { status: "ok", room: w.room, entries: j.entries }); }
+        catch (e) { h.step(job, "room", { status: "failed", error: String(e.message || e) }); }
+      }
       await playAll(job);
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
@@ -686,6 +744,36 @@ export function ecoApi(h) {
     "GET /api/eco/league": async () => HOTREAD("eco-league"),
     "GET /api/eco/stuck": async () => snap("eco-stuck", 4000, () => read(async () => ({ stuck: await qL("StuckJSON()") }))),
     // the kept answers of the hot reads, for tools/eco-snap.mjs (baked into the image at deploy time)
+    // ---- class rooms
+    "GET /api/eco/rooms": async () => ({ rooms: await snap("rooms-list", 10_000, () => read(() => q(ROOMS, "RoomsJSON()"))), realm: ROOMS, page: h.gnoweb + "/r/" + ROOMS.replace(/^gno\.land\/r\//, "") }),
+    "GET /api/eco/room": async (req, res, url) => {
+      const id = url.searchParams.get("id") || "";
+      if (!ROOM_ID.test(id)) throw bad("bad room id");
+      const r = await snap("room:" + id, 5000, () => read(() => q(ROOMS, "RoomJSON(" + JSON.stringify(id) + ")")).catch((e) => { throw /no room/.test(String(e.message)) ? Object.assign(new Error("there is no room " + id), { code: 404 }) : e; }));
+      const [clean, noisy] = await Promise.all([HOTREAD("eco-replays"), NW.on ? HOTREAD("n-eco-replays") : null]);
+      const treasury = h.hasTreasury() ? await h.getTreasury() : null;
+      return { ...r, rows: rankRoom(r.entries, clean, noisy), byServer: !!treasury && r.creator === treasury.addr, realm: ROOMS, page: h.gnoweb + "/r/" + ROOMS.replace(/^gno\.land\/r\//, "") + ":" + id,
+        asOf: clean && clean.asOf || undefined };
+    },
+    "POST /api/eco/rooms": async (req) => {
+      const b = await h.body(req);
+      const name = typeof b.name === "string" ? b.name.trim() : "";
+      if (!/^[\p{L}\p{N} .,:;'()&/+-]{3,60}$/u.test(name)) throw bad("a room name has 3 to 60 letters, digits, spaces and . , : ; ' ( ) & / + -");
+      if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key; call Create on " + ROOMS + " with gnokey"), { code: 503 });
+      roomQuota(h.clientIp(req), "create");
+      const treasury = await h.getTreasury();
+      let tx;
+      try { tx = await h.locked(treasury.name, () => h.call(treasury, "Create", [name], { pkg: ROOMS, max: 30_000_000, deposit: 1_000_000 })); }
+      catch (e) { throw Object.assign(new Error(roomPanic(e) || h.chainError(e)), { code: 502 }); }
+      if (!tx.result) throw Object.assign(new Error("the room's transaction did not return its id"), { code: 502 });
+      return { id: tx.result, tx: { hash: tx.hash, height: tx.height, gasUsed: tx.gasUsed } };
+    },
+    "POST /api/eco/room/join": async (req) => {
+      const b = await h.body(req);
+      if (typeof b.id !== "string" || !ROOM_ID.test(b.id)) throw bad("bad room id");
+      if (typeof b.path !== "string" || !ENTRY_PATH.test(b.path)) throw bad("that is not an entry's realm path (gno.land/r/<address>/<name>)");
+      return joinRoom(b.id, b.path, h.clientIp(req));
+    },
     "GET /api/eco/snapshot": async () => { const o = {}; for (const k of HOT) if (snaps.has(k)) { const { v, at, height } = snaps.get(k); o[k] = { v, at, height }; } return o; },
     "GET /api/eco/forecast": async (req, res, url) => {
       const p = url.searchParams.get("path") || "", g = +(url.searchParams.get("gens") || 0);
@@ -743,7 +831,8 @@ export function ecoApi(h) {
       for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
       const job = { id: crypto.randomBytes(8).toString("hex"), kind: "eco-enter", path: w.path, name, steps: [], t0: Date.now(), done: false };
       h.jobs.set(job.id, job);
-      enterJob(job, key, { ...w, name, slug, body, dir }, ip);
+      const room = typeof b.room === "string" && ROOM_ID.test(b.room) ? b.room : "";
+      enterJob(job, key, { ...w, name, slug, body, dir, room }, ip);
       return { job: job.id, path: w.path, address: key.addr };
     },
     "POST /api/eco/play": async () => {
