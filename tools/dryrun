@@ -270,6 +270,8 @@ function run(args, timeoutMs, cpuMs = Infinity) {
   return new Promise((resolve) => {
     const env = { GOMAXPROCS: process.env.DRYRUN_GOMAXPROCS || "1", PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
     if (GNOROOT) env.GNOROOT = GNOROOT;
+    // a soft heap limit makes Go collect sooner, so a dry run fits a small machine
+    if (process.env.DRYRUN_GOMEMLIMIT) env.GOMEMLIMIT = process.env.DRYRUN_GOMEMLIMIT;
     let cmd = GNO, full = args;
     if (SANDBOX) {
       cmd = "/usr/bin/bwrap";
