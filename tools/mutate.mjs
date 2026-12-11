@@ -36,6 +36,8 @@ const inScope = new Array(lines.length).fill(false), fnOf = new Array(lines.leng
 for (let i = 0; i < lines.length; i++) {
   const m = /^func (?:\([^)]*\) )?(\w+)\(/.exec(lines[i]);
   if (!m || (FUNCS.size && !FUNCS.has(m[1]))) continue;
+  // a one-line function (func f() T { return x }) is that line alone
+  if (/\}\s*(\/\/.*)?$/.test(lines[i]) && lines[i].trimEnd().endsWith("}")) { inScope[i] = true; fnOf[i] = m[1]; continue; }
   let j = i + 1;
   for (; j < lines.length && lines[j] !== "}"; j++) { inScope[j] = true; fnOf[j] = m[1]; }
   i = j;

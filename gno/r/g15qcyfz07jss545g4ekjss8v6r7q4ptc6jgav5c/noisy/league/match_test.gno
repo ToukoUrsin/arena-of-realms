@@ -285,6 +285,20 @@ func TestPlayHistories(t *testing.T) {
 	if moveOf(rb[0]) != pd.D {
 		t.Fatal("Suspicious Tit for Tat opens with D")
 	}
+	// the same with the sides swapped
+	_, _, ra, rb = play(stft, alt, "hist", 0, 0, 1, n, true)
+	for k := 0; k < n; k++ {
+		w := byte('C')
+		if k%2 == 1 {
+			w = 'D'
+		}
+		if upper([]byte{rb[k]})[0] != w {
+			t.Fatalf("move %d of the alternating program (side 1) is %c", k, rb[k])
+		}
+	}
+	if moveOf(ra[0]) != pd.D {
+		t.Fatal("Suspicious Tit for Tat opens with D (side 0)")
+	}
 }
 
 // Stored rows grow without losing what they hold: a row reaches column j when j is written, entry i's own

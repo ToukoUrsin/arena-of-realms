@@ -1,0 +1,2767 @@
+{
+ "summary": {
+  "file": "p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator/replicator.gno",
+  "funcs": [],
+  "pkg": "./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
+  "gno": "v1.8.1",
+  "generated": 185,
+  "notViable": 19,
+  "viable": 166,
+  "killed": 160,
+  "timeouts": 5,
+  "survived": 6,
+  "score": 0.9639,
+  "testSeconds": 19.4,
+  "wallSeconds": 734,
+  "at": "2026-12-11T19:21:49.085Z"
+ },
+ "mutants": [
+  {
+   "id": 1,
+   "line": 32,
+   "func": "Equal",
+   "kind": "operator",
+   "from": "<=",
+   "to": "<",
+   "ms": 24456,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if n < 0 {"
+  },
+  {
+   "id": 2,
+   "line": 32,
+   "func": "Equal",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23962,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestEqualAndSum"
+   ],
+   "mutated": "if n <= 1 {"
+  },
+  {
+   "id": 3,
+   "line": 32,
+   "func": "Equal",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 23475,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitAndDrop",
+    "TestFounding1980Parity",
+    "TestEqualAndSum"
+   ],
+   "mutated": "if !(n <= 0) {"
+  },
+  {
+   "id": 4,
+   "line": 33,
+   "func": "Equal",
+   "kind": "statement",
+   "from": "panic(\"replicator: empty population\")",
+   "to": "(deleted)",
+   "ms": 23689,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 5,
+   "line": 36,
+   "func": "Equal",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 22904,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestFounding1980Parity",
+    "TestEqualAndSum",
+    "TestAdmitDrop"
+   ],
+   "mutated": "q, r := One*uint64(n), One%uint64(n)"
+  },
+  {
+   "id": 6,
+   "line": 36,
+   "func": "Equal",
+   "kind": "operator",
+   "from": "%",
+   "to": "*",
+   "ms": 23402,
+   "status": "killed",
+   "by": [
+    "TestFounding1980Parity",
+    "TestEqualAndSum"
+   ],
+   "mutated": "q, r := One/uint64(n), One*uint64(n)"
+  },
+  {
+   "id": 7,
+   "line": 38,
+   "func": "Equal",
+   "kind": "statement",
+   "from": "s[i] = q",
+   "to": "(deleted)",
+   "ms": 901,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.82s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 8,
+   "line": 39,
+   "func": "Equal",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 24176,
+   "status": "killed",
+   "by": [
+    "TestFounding1980Parity",
+    "TestEqualAndSum"
+   ],
+   "mutated": "if uint64(i) <= r {"
+  },
+  {
+   "id": 9,
+   "line": 39,
+   "func": "Equal",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 23713,
+   "status": "killed",
+   "by": [
+    "TestFounding1980Parity",
+    "TestEqualAndSum"
+   ],
+   "mutated": "if !(uint64(i) < r) {"
+  },
+  {
+   "id": 10,
+   "line": 40,
+   "func": "Equal",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 22617,
+   "status": "killed",
+   "by": [
+    "TestFounding1980Parity",
+    "TestEqualAndSum"
+   ],
+   "mutated": "s[i]--"
+  },
+  {
+   "id": 11,
+   "line": 40,
+   "func": "Equal",
+   "kind": "statement",
+   "from": "s[i]++",
+   "to": "(deleted)",
+   "ms": 22882,
+   "status": "killed",
+   "by": [
+    "TestFounding1980Parity",
+    "TestEqualAndSum"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 12,
+   "line": 49,
+   "func": "Check",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 22715,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestExampleHawkDove",
+    "TestParityPD4"
+   ],
+   "mutated": "if Sum(shares) == One {"
+  },
+  {
+   "id": 13,
+   "line": 49,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 22411,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestExampleHawkDove",
+    "TestParityPD4"
+   ],
+   "mutated": "if !(Sum(shares) != One) {"
+  },
+  {
+   "id": 14,
+   "line": 50,
+   "func": "Check",
+   "kind": "statement",
+   "from": "panic(\"replicator: shares do not sum to One\")",
+   "to": "(deleted)",
+   "ms": 22515,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 15,
+   "line": 52,
+   "func": "Check",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 23540,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestExampleHawkDove",
+    "TestParityPD4"
+   ],
+   "mutated": "if len(pay) == len(shares) {"
+  },
+  {
+   "id": 16,
+   "line": 52,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 22684,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestExampleHawkDove",
+    "TestParityPD4"
+   ],
+   "mutated": "if !(len(pay) != len(shares)) {"
+  },
+  {
+   "id": 17,
+   "line": 53,
+   "func": "Check",
+   "kind": "statement",
+   "from": "panic(\"replicator: payoff matrix does not match the populati",
+   "to": "(deleted)",
+   "ms": 22540,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 18,
+   "line": 56,
+   "func": "Check",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 23706,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestExampleHawkDove",
+    "TestParityPD4"
+   ],
+   "mutated": "if len(row) == len(shares) {"
+  },
+  {
+   "id": 19,
+   "line": 56,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 23393,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestExampleHawkDove",
+    "TestParityPD4"
+   ],
+   "mutated": "if !(len(row) != len(shares)) {"
+  },
+  {
+   "id": 20,
+   "line": 57,
+   "func": "Check",
+   "kind": "statement",
+   "from": "panic(\"replicator: payoff matrix is not square\")",
+   "to": "(deleted)",
+   "ms": 24317,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 21,
+   "line": 60,
+   "func": "Check",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 24204,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if p >= MaxPay {"
+  },
+  {
+   "id": 22,
+   "line": 60,
+   "func": "Check",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 23272,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestExampleHawkDove",
+    "TestParityPD4"
+   ],
+   "mutated": "if !(p > MaxPay) {"
+  },
+  {
+   "id": 23,
+   "line": 61,
+   "func": "Check",
+   "kind": "statement",
+   "from": "panic(\"replicator: payoff above MaxPay\")",
+   "to": "(deleted)",
+   "ms": 23810,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestCheckRejects"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 24,
+   "line": 71,
+   "func": "Sum",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2627,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestSettle",
+    "TestExampleHawkDove"
+   ],
+   "mutated": "t, c = bits.Add64(t, s, 1)"
+  },
+  {
+   "id": 25,
+   "line": 71,
+   "func": "Sum",
+   "kind": "statement",
+   "from": "t, c = bits.Add64(t, s, 0)",
+   "to": "(deleted)",
+   "ms": 764,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.63s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 26,
+   "line": 72,
+   "func": "Sum",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 2767,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestSettle",
+    "TestExampleHawkDove"
+   ],
+   "mutated": "if c == 0 {"
+  },
+  {
+   "id": 27,
+   "line": 72,
+   "func": "Sum",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 2766,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestSettle",
+    "TestExampleHawkDove"
+   ],
+   "mutated": "if c != 1 {"
+  },
+  {
+   "id": 28,
+   "line": 72,
+   "func": "Sum",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 2807,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestSettle",
+    "TestExampleHawkDove"
+   ],
+   "mutated": "if !(c != 0) {"
+  },
+  {
+   "id": 29,
+   "line": 73,
+   "func": "Sum",
+   "kind": "statement",
+   "from": "panic(\"replicator: share overflow\")",
+   "to": "(deleted)",
+   "ms": 24300,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 30,
+   "line": 87,
+   "func": "Fitness",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 12574,
+   "status": "killed",
+   "by": [
+    "TestFitnessOneUnit",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "if s == 0 {"
+  },
+  {
+   "id": 31,
+   "line": 87,
+   "func": "Fitness",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 28013,
+   "status": "killed",
+   "by": [
+    "TestFitnessOneUnit"
+   ],
+   "mutated": "if s != 1 {"
+  },
+  {
+   "id": 32,
+   "line": 87,
+   "func": "Fitness",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 13083,
+   "status": "killed",
+   "by": [
+    "TestFitnessOneUnit",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "if !(s != 0) {"
+  },
+  {
+   "id": 33,
+   "line": 88,
+   "func": "Fitness",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 25550,
+   "status": "killed",
+   "by": [
+    "TestFitnessOneUnit",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "x -= s * row[j]"
+  },
+  {
+   "id": 34,
+   "line": 88,
+   "func": "Fitness",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 4745,
+   "status": "killed",
+   "by": [
+    "TestFitnessOneUnit",
+    "TestStepZeroMean",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove"
+   ],
+   "mutated": "x += s / row[j]"
+  },
+  {
+   "id": 35,
+   "line": 88,
+   "func": "Fitness",
+   "kind": "statement",
+   "from": "x += s * row[j]",
+   "to": "(deleted)",
+   "ms": 795,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.70s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 36,
+   "line": 91,
+   "func": "Fitness",
+   "kind": "statement",
+   "from": "f[i] = x",
+   "to": "(deleted)",
+   "ms": 688,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.61s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 37,
+   "line": 108,
+   "func": "Step",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 24178,
+   "status": "killed",
+   "by": [
+    "TestStepCarryEdge"
+   ],
+   "mutated": "wlo, c = bits.Add64(wlo, lo, 1)"
+  },
+  {
+   "id": 38,
+   "line": 108,
+   "func": "Step",
+   "kind": "statement",
+   "from": "wlo, c = bits.Add64(wlo, lo, 0)",
+   "to": "(deleted)",
+   "ms": 656,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.57s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 39,
+   "line": 109,
+   "func": "Step",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 19699,
+   "status": "killed",
+   "by": [
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity",
+    "TestPropertyStepMatchesRule"
+   ],
+   "mutated": "whi -= hi + c"
+  },
+  {
+   "id": 40,
+   "line": 109,
+   "func": "Step",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 21125,
+   "status": "killed",
+   "by": [
+    "TestFounding1980Parity",
+    "TestPropertyStepMatchesRule",
+    "TestParityPD4",
+    "TestParityRPS3"
+   ],
+   "mutated": "whi += hi - c"
+  },
+  {
+   "id": 41,
+   "line": 109,
+   "func": "Step",
+   "kind": "statement",
+   "from": "whi += hi + c",
+   "to": "(deleted)",
+   "ms": 697,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.59s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 42,
+   "line": 111,
+   "func": "Step",
+   "kind": "operator",
+   "from": "<<",
+   "to": ">>",
+   "ms": 2102,
+   "status": "killed",
+   "by": [
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "mean := whi>>24 | wlo>>40 // (sum_k share_k f_k) / One, below 2^64"
+  },
+  {
+   "id": 43,
+   "line": 111,
+   "func": "Step",
+   "kind": "constant",
+   "from": "24",
+   "to": "25",
+   "ms": 8121,
+   "status": "killed",
+   "by": [
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "mean := whi<<25 | wlo>>40 // (sum_k share_k f_k) / One, below 2^64"
+  },
+  {
+   "id": 44,
+   "line": 111,
+   "func": "Step",
+   "kind": "operator",
+   "from": "|",
+   "to": "&",
+   "ms": 2134,
+   "status": "killed",
+   "by": [
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "mean := whi<<24 & wlo>>40 // (sum_k share_k f_k) / One, below 2^64"
+  },
+  {
+   "id": 45,
+   "line": 111,
+   "func": "Step",
+   "kind": "operator",
+   "from": ">>",
+   "to": "<<",
+   "ms": 19812,
+   "status": "killed",
+   "by": [
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity",
+    "TestPropertyStepMatchesRule"
+   ],
+   "mutated": "mean := whi<<24 | wlo<<40 // (sum_k share_k f_k) / One, below 2^64"
+  },
+  {
+   "id": 46,
+   "line": 111,
+   "func": "Step",
+   "kind": "constant",
+   "from": "40",
+   "to": "41",
+   "ms": 20737,
+   "status": "killed",
+   "by": [
+    "TestFounding1980Parity",
+    "TestPropertyStepMatchesRule",
+    "TestParityPD4"
+   ],
+   "mutated": "mean := whi<<24 | wlo>>41 // (sum_k share_k f_k) / One, below 2^64"
+  },
+  {
+   "id": 47,
+   "line": 112,
+   "func": "Step",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 16676,
+   "status": "killed",
+   "by": [
+    "TestStepZeroMean",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "if mean != 0 {"
+  },
+  {
+   "id": 48,
+   "line": 112,
+   "func": "Step",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23157,
+   "status": "killed",
+   "by": [
+    "TestStepZeroMean",
+    "TestStepCarryEdge"
+   ],
+   "mutated": "if mean == 1 {"
+  },
+  {
+   "id": 49,
+   "line": 112,
+   "func": "Step",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 16121,
+   "status": "killed",
+   "by": [
+    "TestStepZeroMean",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "if !(mean == 0) {"
+  },
+  {
+   "id": 50,
+   "line": 118,
+   "func": "Step",
+   "kind": "statement",
+   "from": "shares[i] = q",
+   "to": "(deleted)",
+   "ms": 714,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.63s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 51,
+   "line": 120,
+   "func": "Step",
+   "kind": "statement",
+   "from": "settle(shares)",
+   "to": "(deleted)",
+   "ms": 15396,
+   "status": "killed",
+   "by": [
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestFounding1980Parity",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 52,
+   "line": 125,
+   "func": "Run",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23106,
+   "status": "killed",
+   "by": [
+    "TestParityRPS3"
+   ],
+   "mutated": "for g := 1; g < gens; g++ {"
+  },
+  {
+   "id": 53,
+   "line": 125,
+   "func": "Run",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 23104,
+   "status": "killed",
+   "by": [
+    "TestParityRPS3"
+   ],
+   "mutated": "for g := 0; g <= gens; g++ {"
+  },
+  {
+   "id": 54,
+   "line": 125,
+   "func": "Run",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 240054,
+   "status": "killed (timeout)",
+   "mutated": "for g := 0; g < gens; g-- {"
+  },
+  {
+   "id": 55,
+   "line": 126,
+   "func": "Run",
+   "kind": "statement",
+   "from": "Step(shares, pay)",
+   "to": "(deleted)",
+   "ms": 21883,
+   "status": "killed",
+   "by": [
+    "TestExampleHawkDove",
+    "TestFounding1980Parity",
+    "TestParityPD4",
+    "TestParityRPS3"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 56,
+   "line": 134,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 18861,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "if e != 0 || e >= One {"
+  },
+  {
+   "id": 57,
+   "line": 134,
+   "func": "Admit",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 22408,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if e == 1 || e >= One {"
+  },
+  {
+   "id": 58,
+   "line": 134,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 22582,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if e == 0 && e >= One {"
+  },
+  {
+   "id": 59,
+   "line": 134,
+   "func": "Admit",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 22015,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if e == 0 || e > One {"
+  },
+  {
+   "id": 60,
+   "line": 134,
+   "func": "Admit",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 18069,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "if !(e == 0 || e >= One) {"
+  },
+  {
+   "id": 61,
+   "line": 135,
+   "func": "Admit",
+   "kind": "statement",
+   "from": "panic(\"replicator: a newcomer's share must be between 0 and ",
+   "to": "(deleted)",
+   "ms": 21977,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 62,
+   "line": 137,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 18418,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "out := make([]uint64, len(shares)-1)"
+  },
+  {
+   "id": 63,
+   "line": 137,
+   "func": "Admit",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 18509,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitEdges",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange"
+   ],
+   "mutated": "out := make([]uint64, len(shares)+0)"
+  },
+  {
+   "id": 64,
+   "line": 139,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 18791,
+   "status": "killed",
+   "by": [
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "hi, lo := bits.Mul64(s, One+e)"
+  },
+  {
+   "id": 65,
+   "line": 140,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "<<",
+   "to": ">>",
+   "ms": 22298,
+   "status": "killed",
+   "by": [
+    "TestAdmitDrop"
+   ],
+   "mutated": "out[i] = hi>>24 | lo>>40"
+  },
+  {
+   "id": 66,
+   "line": 140,
+   "func": "Admit",
+   "kind": "constant",
+   "from": "24",
+   "to": "25",
+   "ms": 20625,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "out[i] = hi<<25 | lo>>40"
+  },
+  {
+   "id": 67,
+   "line": 140,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "|",
+   "to": "&",
+   "ms": 22698,
+   "status": "killed",
+   "by": [
+    "TestAdmitDrop"
+   ],
+   "mutated": "out[i] = hi<<24 & lo>>40"
+  },
+  {
+   "id": 68,
+   "line": 140,
+   "func": "Admit",
+   "kind": "operator",
+   "from": ">>",
+   "to": "<<",
+   "ms": 19838,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "out[i] = hi<<24 | lo<<40"
+  },
+  {
+   "id": 69,
+   "line": 140,
+   "func": "Admit",
+   "kind": "constant",
+   "from": "40",
+   "to": "41",
+   "ms": 23401,
+   "status": "killed",
+   "by": [
+    "TestAdmitDrop"
+   ],
+   "mutated": "out[i] = hi<<24 | lo>>41"
+  },
+  {
+   "id": 70,
+   "line": 140,
+   "func": "Admit",
+   "kind": "statement",
+   "from": "out[i] = hi<<24 | lo>>40",
+   "to": "(deleted)",
+   "ms": 655,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.59s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 71,
+   "line": 142,
+   "func": "Admit",
+   "kind": "statement",
+   "from": "out[len(shares)] = e",
+   "to": "(deleted)",
+   "ms": 22891,
+   "status": "killed",
+   "by": [
+    "TestAdmitEdges",
+    "TestAdmitAndDrop",
+    "TestAdmitDrop"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 72,
+   "line": 145,
+   "func": "Admit",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 18824,
+   "status": "killed",
+   "by": [
+    "TestAdmitEdges",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "t -= s"
+  },
+  {
+   "id": 73,
+   "line": 145,
+   "func": "Admit",
+   "kind": "statement",
+   "from": "t += s",
+   "to": "(deleted)",
+   "ms": 653,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.58s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 74,
+   "line": 147,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 19496,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "if t == One && len(shares) > 0 {"
+  },
+  {
+   "id": 75,
+   "line": 147,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "&&",
+   "to": "||",
+   "ms": 23863,
+   "status": "killed",
+   "by": [
+    "TestAdmitEdges"
+   ],
+   "mutated": "if t != One || len(shares) > 0 {"
+  },
+  {
+   "id": 76,
+   "line": 147,
+   "func": "Admit",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 24270,
+   "status": "killed",
+   "by": [
+    "TestAdmitEdges"
+   ],
+   "mutated": "if t != One && len(shares) >= 0 {"
+  },
+  {
+   "id": 77,
+   "line": 147,
+   "func": "Admit",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 22834,
+   "status": "survived",
+   "note": "",
+   "mutated": "if t != One && len(shares) > 1 {",
+   "reason": "equivalent: with one program its share is One (Check), so One times (One-e) / One is exact and the sum is already One"
+  },
+  {
+   "id": 78,
+   "line": 147,
+   "func": "Admit",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 19740,
+   "status": "killed",
+   "by": [
+    "TestAdmitEdges",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "if !(t != One && len(shares) > 0) {"
+  },
+  {
+   "id": 79,
+   "line": 149,
+   "func": "Admit",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 20178,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "out[k] -= One - t"
+  },
+  {
+   "id": 80,
+   "line": 149,
+   "func": "Admit",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 20919,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "out[k] += One + t"
+  },
+  {
+   "id": 81,
+   "line": 149,
+   "func": "Admit",
+   "kind": "statement",
+   "from": "out[k] += One - t",
+   "to": "(deleted)",
+   "ms": 709,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.63s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 82,
+   "line": 157,
+   "func": "Drop",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 23467,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitDrop"
+   ],
+   "mutated": "rest := One + shares[k]"
+  },
+  {
+   "id": 83,
+   "line": 158,
+   "func": "Drop",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 19529,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "if rest != 0 {"
+  },
+  {
+   "id": 84,
+   "line": 158,
+   "func": "Drop",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 22614,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if rest == 1 {"
+  },
+  {
+   "id": 85,
+   "line": 158,
+   "func": "Drop",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 19202,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "if !(rest == 0) {"
+  },
+  {
+   "id": 86,
+   "line": 159,
+   "func": "Drop",
+   "kind": "statement",
+   "from": "panic(\"replicator: cannot drop the whole population\")",
+   "to": "(deleted)",
+   "ms": 23014,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 87,
+   "line": 161,
+   "func": "Drop",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 19029,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "shares[k] = 1"
+  },
+  {
+   "id": 88,
+   "line": 161,
+   "func": "Drop",
+   "kind": "statement",
+   "from": "shares[k] = 0",
+   "to": "(deleted)",
+   "ms": 19856,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 89,
+   "line": 165,
+   "func": "Drop",
+   "kind": "statement",
+   "from": "shares[i] = q",
+   "to": "(deleted)",
+   "ms": 698,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.62s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 90,
+   "line": 167,
+   "func": "Drop",
+   "kind": "statement",
+   "from": "settle(shares)",
+   "to": "(deleted)",
+   "ms": 20158,
+   "status": "killed",
+   "by": [
+    "TestAdmitAndDrop",
+    "TestPropertySumAndRange",
+    "TestAdmitDrop"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 91,
+   "line": 175,
+   "func": "settle",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 2794,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestSettle",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove"
+   ],
+   "mutated": "t -= s"
+  },
+  {
+   "id": 92,
+   "line": 175,
+   "func": "settle",
+   "kind": "statement",
+   "from": "t += s",
+   "to": "(deleted)",
+   "ms": 639,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.55s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 93,
+   "line": 177,
+   "func": "settle",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 16465,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestAdmitAndDrop"
+   ],
+   "mutated": "if t != One {"
+  },
+  {
+   "id": 94,
+   "line": 177,
+   "func": "settle",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 15939,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestStepCarryEdge",
+    "TestExampleHawkDove",
+    "TestAdmitAndDrop"
+   ],
+   "mutated": "if !(t == One) {"
+  },
+  {
+   "id": 95,
+   "line": 181,
+   "func": "settle",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 23167,
+   "status": "survived",
+   "note": "",
+   "mutated": "if t <= One {",
+   "reason": "equivalent: t == One returned just above, so t <= One and t < One agree"
+  },
+  {
+   "id": 96,
+   "line": 181,
+   "func": "settle",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 23376,
+   "status": "survived",
+   "note": "",
+   "mutated": "if !(t < One) {",
+   "reason": "equivalent: when t < One, shares[k] -= t - One wraps to shares[k] + (One - t), the same number"
+  },
+  {
+   "id": 97,
+   "line": 182,
+   "func": "settle",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 16107,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestExampleHawkDove",
+    "TestAdmitAndDrop",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "shares[k] -= One - t"
+  },
+  {
+   "id": 98,
+   "line": 182,
+   "func": "settle",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 2832,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestExampleHawkDove",
+    "TestAdmitAndDrop",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "shares[k] += One + t"
+  },
+  {
+   "id": 99,
+   "line": 182,
+   "func": "settle",
+   "kind": "statement",
+   "from": "shares[k] += One - t",
+   "to": "(deleted)",
+   "ms": 15648,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestExampleHawkDove",
+    "TestAdmitAndDrop",
+    "TestFounding1980Parity"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 100,
+   "line": 184,
+   "func": "settle",
+   "kind": "assignment",
+   "from": "-=",
+   "to": "+=",
+   "ms": 23093,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestStepCarryEdge"
+   ],
+   "mutated": "shares[k] += t - One"
+  },
+  {
+   "id": 101,
+   "line": 184,
+   "func": "settle",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 23114,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestStepCarryEdge"
+   ],
+   "mutated": "shares[k] -= t + One"
+  },
+  {
+   "id": 102,
+   "line": 184,
+   "func": "settle",
+   "kind": "statement",
+   "from": "shares[k] -= t - One",
+   "to": "(deleted)",
+   "ms": 22411,
+   "status": "killed",
+   "by": [
+    "TestSettle",
+    "TestStepCarryEdge"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 103,
+   "line": 190,
+   "func": "Largest",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23129,
+   "status": "killed",
+   "by": [
+    "TestLargestTies"
+   ],
+   "mutated": "k := 1"
+  },
+  {
+   "id": 104,
+   "line": 192,
+   "func": "Largest",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 23193,
+   "status": "killed",
+   "by": [
+    "TestLargestTies"
+   ],
+   "mutated": "if s >= shares[k] {"
+  },
+  {
+   "id": 105,
+   "line": 192,
+   "func": "Largest",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 3426,
+   "status": "killed",
+   "by": [
+    "TestLargestTies",
+    "TestSettle",
+    "TestStepCarryEdge",
+    "TestAdmitAndDrop"
+   ],
+   "mutated": "if !(s > shares[k]) {"
+  },
+  {
+   "id": 106,
+   "line": 193,
+   "func": "Largest",
+   "kind": "statement",
+   "from": "k = i",
+   "to": "(deleted)",
+   "ms": 723,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.63s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 107,
+   "line": 202,
+   "func": "PerMove",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 22777,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if points <= 0 || moves <= 0 {"
+  },
+  {
+   "id": 108,
+   "line": 202,
+   "func": "PerMove",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23399,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if points < 1 || moves <= 0 {"
+  },
+  {
+   "id": 109,
+   "line": 202,
+   "func": "PerMove",
+   "kind": "operator",
+   "from": "||",
+   "to": "&&",
+   "ms": 22655,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if points < 0 && moves <= 0 {"
+  },
+  {
+   "id": 110,
+   "line": 202,
+   "func": "PerMove",
+   "kind": "operator",
+   "from": "<=",
+   "to": "<",
+   "ms": 22640,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if points < 0 || moves < 0 {"
+  },
+  {
+   "id": 111,
+   "line": 202,
+   "func": "PerMove",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 21670,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if points < 0 || moves <= 1 {"
+  },
+  {
+   "id": 112,
+   "line": 202,
+   "func": "PerMove",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 22569,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if !(points < 0 || moves <= 0) {"
+  },
+  {
+   "id": 113,
+   "line": 203,
+   "func": "PerMove",
+   "kind": "statement",
+   "from": "panic(\"replicator: bad points or moves\")",
+   "to": "(deleted)",
+   "ms": 21663,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 114,
+   "line": 206,
+   "func": "PerMove",
+   "kind": "operator",
+   "from": ">=",
+   "to": ">",
+   "ms": 22618,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if hi > uint64(moves) {"
+  },
+  {
+   "id": 115,
+   "line": 206,
+   "func": "PerMove",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 22322,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if !(hi >= uint64(moves)) {"
+  },
+  {
+   "id": 116,
+   "line": 207,
+   "func": "PerMove",
+   "kind": "statement",
+   "from": "panic(\"replicator: payoff too large\")",
+   "to": "(deleted)",
+   "ms": 22449,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 117,
+   "line": 210,
+   "func": "PerMove",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 22089,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "if q >= MaxPay {"
+  },
+  {
+   "id": 118,
+   "line": 210,
+   "func": "PerMove",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 22275,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if !(q > MaxPay) {"
+  },
+  {
+   "id": 119,
+   "line": 211,
+   "func": "PerMove",
+   "kind": "statement",
+   "from": "panic(\"replicator: payoff above MaxPay\")",
+   "to": "(deleted)",
+   "ms": 21162,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 120,
+   "line": 219,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 21776,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if share >= One {"
+  },
+  {
+   "id": 121,
+   "line": 219,
+   "func": "Fixed",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 21496,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if !(share > One) {"
+  },
+  {
+   "id": 122,
+   "line": 220,
+   "func": "Fixed",
+   "kind": "statement",
+   "from": "panic(\"replicator: share above One\")",
+   "to": "(deleted)",
+   "ms": 22849,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 123,
+   "line": 222,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 22518,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "scale := uint64(0)"
+  },
+  {
+   "id": 124,
+   "line": 223,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 22312,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "for d := 1; d < digits; d++ {"
+  },
+  {
+   "id": 125,
+   "line": 223,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 22725,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "for d := 0; d <= digits; d++ {"
+  },
+  {
+   "id": 126,
+   "line": 223,
+   "func": "Fixed",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 240025,
+   "status": "killed (timeout)",
+   "mutated": "for d := 0; d < digits; d-- {"
+  },
+  {
+   "id": 127,
+   "line": 224,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 23122,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "scale *= 11"
+  },
+  {
+   "id": 128,
+   "line": 224,
+   "func": "Fixed",
+   "kind": "statement",
+   "from": "scale *= 10",
+   "to": "(deleted)",
+   "ms": 22654,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 129,
+   "line": 228,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 22894,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "lo, c = bits.Add64(lo, One*2, 0)"
+  },
+  {
+   "id": 130,
+   "line": 228,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 22858,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "lo, c = bits.Add64(lo, One/3, 0)"
+  },
+  {
+   "id": 131,
+   "line": 228,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23054,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "lo, c = bits.Add64(lo, One/2, 1)"
+  },
+  {
+   "id": 132,
+   "line": 228,
+   "func": "Fixed",
+   "kind": "statement",
+   "from": "lo, c = bits.Add64(lo, One/2, 0)",
+   "to": "(deleted)",
+   "ms": 23159,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 133,
+   "line": 229,
+   "func": "Fixed",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 23252,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "hi -= c"
+  },
+  {
+   "id": 134,
+   "line": 229,
+   "func": "Fixed",
+   "kind": "statement",
+   "from": "hi += c",
+   "to": "(deleted)",
+   "ms": 653,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.59s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 135,
+   "line": 230,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "<<",
+   "to": ">>",
+   "ms": 22502,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "x := hi>>24 | lo>>40"
+  },
+  {
+   "id": 136,
+   "line": 230,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "24",
+   "to": "25",
+   "ms": 22846,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "x := hi<<25 | lo>>40"
+  },
+  {
+   "id": 137,
+   "line": 230,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "|",
+   "to": "&",
+   "ms": 22570,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "x := hi<<24 & lo>>40"
+  },
+  {
+   "id": 138,
+   "line": 230,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": ">>",
+   "to": "<<",
+   "ms": 22615,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "x := hi<<24 | lo<<40"
+  },
+  {
+   "id": 139,
+   "line": 230,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "40",
+   "to": "41",
+   "ms": 22691,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "x := hi<<24 | lo>>41"
+  },
+  {
+   "id": 140,
+   "line": 231,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "%",
+   "to": "*",
+   "ms": 23105,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "s := strconv.FormatUint(x*scale, 10)"
+  },
+  {
+   "id": 141,
+   "line": 231,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 23043,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "s := strconv.FormatUint(x%scale, 11)"
+  },
+  {
+   "id": 142,
+   "line": 232,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 22210,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "for len(s) <= digits {"
+  },
+  {
+   "id": 143,
+   "line": 233,
+   "func": "Fixed",
+   "kind": "statement",
+   "from": "s = \"0\" + s",
+   "to": "(deleted)",
+   "ms": 240083,
+   "status": "killed (timeout)",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 144,
+   "line": 235,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 22062,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if digits != 0 {"
+  },
+  {
+   "id": 145,
+   "line": 235,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 22056,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "if digits == 1 {"
+  },
+  {
+   "id": 146,
+   "line": 235,
+   "func": "Fixed",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 21839,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if !(digits == 0) {"
+  },
+  {
+   "id": 147,
+   "line": 236,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 22507,
+   "status": "survived",
+   "note": "",
+   "mutated": "return strconv.FormatUint(x, 11)",
+   "reason": "equivalent: with 0 digits the rounded share is 0 or 1, written the same in base 10 and 11"
+  },
+  {
+   "id": 148,
+   "line": 238,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 22384,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "return strconv.FormatUint(x*scale, 10) + \".\" + s"
+  },
+  {
+   "id": 149,
+   "line": 238,
+   "func": "Fixed",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 22112,
+   "status": "survived",
+   "note": "",
+   "mutated": "return strconv.FormatUint(x/scale, 11) + \".\" + s",
+   "reason": "equivalent: the whole part of a share is 0 or 1, written the same in base 10 and 11"
+  },
+  {
+   "id": 150,
+   "line": 238,
+   "func": "Fixed",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 680,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.60s | FAIL",
+   "mutated": "return strconv.FormatUint(x/scale, 10) - \".\" + s"
+  },
+  {
+   "id": 151,
+   "line": 244,
+   "func": "Percent",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 22379,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if share >= One {"
+  },
+  {
+   "id": 152,
+   "line": 244,
+   "func": "Percent",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 22073,
+   "status": "killed",
+   "by": [
+    "TestGuards",
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if !(share > One) {"
+  },
+  {
+   "id": 153,
+   "line": 245,
+   "func": "Percent",
+   "kind": "statement",
+   "from": "panic(\"replicator: share above One\")",
+   "to": "(deleted)",
+   "ms": 22270,
+   "status": "killed",
+   "by": [
+    "TestGuards"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 154,
+   "line": 247,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "100",
+   "to": "101",
+   "ms": 22994,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "scale := uint64(101)"
+  },
+  {
+   "id": 155,
+   "line": 248,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 22549,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "for d := 1; d < digits; d++ {"
+  },
+  {
+   "id": 156,
+   "line": 248,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 21746,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "for d := 0; d <= digits; d++ {"
+  },
+  {
+   "id": 157,
+   "line": 248,
+   "func": "Percent",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 240059,
+   "status": "killed (timeout)",
+   "mutated": "for d := 0; d < digits; d-- {"
+  },
+  {
+   "id": 158,
+   "line": 249,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 23689,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "scale *= 11"
+  },
+  {
+   "id": 159,
+   "line": 249,
+   "func": "Percent",
+   "kind": "statement",
+   "from": "scale *= 10",
+   "to": "(deleted)",
+   "ms": 23463,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 160,
+   "line": 253,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 23268,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "lo, c = bits.Add64(lo, One*2, 0)"
+  },
+  {
+   "id": 161,
+   "line": 253,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 23152,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "lo, c = bits.Add64(lo, One/3, 0)"
+  },
+  {
+   "id": 162,
+   "line": 253,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23427,
+   "status": "survived",
+   "note": "",
+   "mutated": "lo, c = bits.Add64(lo, One/2, 1)",
+   "reason": "equivalent: the carry-in changes the rounding only when x * 10^(d+2) mod 2^40 is 2^39 - 1, an odd number, but 10^(d+2) is a multiple of 4"
+  },
+  {
+   "id": 163,
+   "line": 253,
+   "func": "Percent",
+   "kind": "statement",
+   "from": "lo, c = bits.Add64(lo, One/2, 0)",
+   "to": "(deleted)",
+   "ms": 22761,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 164,
+   "line": 254,
+   "func": "Percent",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 22491,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "hi -= c"
+  },
+  {
+   "id": 165,
+   "line": 254,
+   "func": "Percent",
+   "kind": "statement",
+   "from": "hi += c",
+   "to": "(deleted)",
+   "ms": 655,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.56s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 166,
+   "line": 255,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "<<",
+   "to": ">>",
+   "ms": 22950,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "x := hi>>24 | lo>>40"
+  },
+  {
+   "id": 167,
+   "line": 255,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "24",
+   "to": "25",
+   "ms": 23161,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors"
+   ],
+   "mutated": "x := hi<<25 | lo>>40"
+  },
+  {
+   "id": 168,
+   "line": 255,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "|",
+   "to": "&",
+   "ms": 23055,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "x := hi<<24 & lo>>40"
+  },
+  {
+   "id": 169,
+   "line": 255,
+   "func": "Percent",
+   "kind": "operator",
+   "from": ">>",
+   "to": "<<",
+   "ms": 22851,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "x := hi<<24 | lo<<40"
+  },
+  {
+   "id": 170,
+   "line": 255,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "40",
+   "to": "41",
+   "ms": 23341,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "x := hi<<24 | lo>>41"
+  },
+  {
+   "id": 171,
+   "line": 256,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 23114,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if digits != 0 {"
+  },
+  {
+   "id": 172,
+   "line": 256,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 23756,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if digits == 1 {"
+  },
+  {
+   "id": 173,
+   "line": 256,
+   "func": "Percent",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 23454,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "if !(digits == 0) {"
+  },
+  {
+   "id": 174,
+   "line": 257,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 22903,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "return strconv.FormatUint(x, 11) + \"%\""
+  },
+  {
+   "id": 175,
+   "line": 257,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 706,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.59s | FAIL",
+   "mutated": "return strconv.FormatUint(x, 10) - \"%\""
+  },
+  {
+   "id": 176,
+   "line": 259,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 23580,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "div := scale * 100"
+  },
+  {
+   "id": 177,
+   "line": 259,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "100",
+   "to": "101",
+   "ms": 22217,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "div := scale / 101"
+  },
+  {
+   "id": 178,
+   "line": 260,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "%",
+   "to": "*",
+   "ms": 22452,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "s := strconv.FormatUint(x*div, 10)"
+  },
+  {
+   "id": 179,
+   "line": 260,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 22072,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "s := strconv.FormatUint(x%div, 11)"
+  },
+  {
+   "id": 180,
+   "line": 261,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 24010,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "for len(s) <= digits {"
+  },
+  {
+   "id": 181,
+   "line": 262,
+   "func": "Percent",
+   "kind": "statement",
+   "from": "s = \"0\" + s",
+   "to": "(deleted)",
+   "ms": 240073,
+   "status": "killed (timeout)",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 182,
+   "line": 264,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "/",
+   "to": "*",
+   "ms": 24494,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "return strconv.FormatUint(x*div, 10) + \".\" + s + \"%\""
+  },
+  {
+   "id": 183,
+   "line": 264,
+   "func": "Percent",
+   "kind": "constant",
+   "from": "10",
+   "to": "11",
+   "ms": 24312,
+   "status": "killed",
+   "by": [
+    "TestFixedPercentVectors",
+    "TestExampleHawkDove",
+    "TestPerMoveAndFormat"
+   ],
+   "mutated": "return strconv.FormatUint(x/div, 11) + \".\" + s + \"%\""
+  },
+  {
+   "id": 184,
+   "line": 264,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 683,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.58s | FAIL",
+   "mutated": "return strconv.FormatUint(x/div, 10) - \".\" + s + \"%\""
+  },
+  {
+   "id": 185,
+   "line": 264,
+   "func": "Percent",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 635,
+   "status": "not viable",
+   "note": "FAIL    ./p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator \t0.52s | FAIL",
+   "mutated": "return strconv.FormatUint(x/div, 10) + \".\" + s - \"%\""
+  }
+ ]
+}

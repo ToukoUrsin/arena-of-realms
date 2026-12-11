@@ -48,6 +48,10 @@ Axelrod (1984, pp. 182–183) reran his first round with a 1% chance of misperce
 
 With `gnokey`: deploy a realm whose `Enter(cur realm)` calls `ecoleague.Enter`, then call `Play` on `ecoleague/v1` and `ecology/v1` with your own testnet GNOT. Details: [docs/ecology-api.md](docs/ecology-api.md).
 
+## Class rooms
+
+Anyone can make a room (for example "ECON 101 week 5") on the app's Rooms section and share its link; every program released from that link joins the room. The room is a realm, [`ecology/rooms`](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms), that stores only the room's name and its entries' paths and ranks them by the replays of 1980 the chain has already played for them, in the clean world and the noisy one, so it adds no simulation gas. Demo room of our builder tests: [builder-tests-demo-room-1](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms:builder-tests-demo-room-1).
+
 ## Measured
 
 | | |
@@ -58,7 +62,11 @@ With `gnokey`: deploy a realm whose `Enter(cur realm)` calls `ecoleague.Enter`, 
 | `ecology/v2` `Play`: one entry's 1,000 generations | 1 tx; 1.23B to 1.27B gas on Onyx (6 logged); filetest: 1.24B for 999 generations |
 | noisy realms, gas per tx (cap 3B) | league `Play` ≤ 1.07B; ecology `Play` ≤ 820M; replay 1.09B–1.34B |
 | VM cost of the replicator | ~1.25M gas per generation of 16 programs |
-| tests (on gno 1.8.1) | replicator 9, ecology 10, ecology/v2 3, rps 3, filetests eco1-eco11 (eco10-11: gas) |
+| tests (on gno 1.8.1) | replicator 21 (9 + 4 property + 8 boundary), noisy league 12, ecoleague 7, rooms 2 + filetest, ecology 10, ecology/v2 3, rps 3, filetests eco1-eco11 (eco10-11: gas) |
+| mutation testing (tools/mutate.mjs; survivors' reasons in docs/mutation/) | p/replicator 160 of 166 mutants killed; noisy league match code 132 of 138; clean league match code 77 of 82; the 17 survivors are equivalent |
+| property tests of p/replicator | 30 random populations of 2 to 30 programs: shares sum to exactly 2^40 units, none above it; extinction never reverses; program order changes nothing; Step equals a schoolbook 128-bit rule |
+| gas of a Step that skips extinct programs (measured, not deployed) | 1,000 generations of the founding 15: 1,061,372,400 → 572,003,685 gas (46% less), same shares to the unit |
+| two releases at once on the one shared-cpu-1x machine (live, 2026-12-11) | release 200 s (ETA 401 s), clean result after 90 s; the second check refused in 2.2 s with when to retry; home reads p50 475 ms, max 1.6 s, all 200 |
 
 ## Limits
 

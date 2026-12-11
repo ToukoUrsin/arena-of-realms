@@ -1,0 +1,39 @@
+{
+ "at": "2026-12-11T19:38:16.753Z",
+ "gno": "v1.8.1",
+ "mutation": [
+  {
+   "name": "p/replicator (every function)",
+   "file": "p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator/replicator.gno",
+   "killed": 160,
+   "viable": 166,
+   "notViable": 19,
+   "survived": 6,
+   "equivalent": 6,
+   "score": 0.9639
+  },
+  {
+   "name": "the noisy league's match code",
+   "file": "r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/league/league.gno",
+   "killed": 132,
+   "viable": 138,
+   "notViable": 16,
+   "survived": 6,
+   "equivalent": 6,
+   "score": 0.9565
+  },
+  {
+   "name": "the clean league's match code",
+   "file": "r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1/ecoleague.gno",
+   "killed": 77,
+   "viable": 82,
+   "notViable": 6,
+   "survived": 5,
+   "equivalent": 5,
+   "score": 0.939
+  }
+ ],
+ "properties": "Property tests of p/replicator, each on 30 random populations of 2 to 30 programs (random shares and payoffs from a fixed SplitMix64 stream): through 150 generations, Admit and Drop the shares add up to exactly One (2^40 units) and none is above One (a negative share would wrap above it); over 300 generations a program that has died out never comes back; shuffling the programs' order shuffles the result to the unit (a case stops early if two programs tie for the largest share, which gets the rounding remainder; at most 7 of 30 may); Step equals the rule computed apart with schoolbook 128-bit arithmetic. Fixed and Percent match 378 vectors computed apart with JavaScript BigInt, and every guard panics with its own message at its edge.",
+ "gas": "Gas: replicator.Step skips nothing; a variant that skips the programs that died out (share 0) and multiplies each share by its fitness once uses 572,003,685 gas instead of 1,061,372,400 for the founding population's 1,000 generations (gno test, 46% less) and ends on the same shares to the unit. It is measured in gno/tests/zgas_replicator only: the deployed p/replicator cannot be changed, and using it would mean new ecology realms.",
+ "survivorsNote": "each one was read and is equivalent (no accepted input gives a different result): the reason is written next to it"
+}

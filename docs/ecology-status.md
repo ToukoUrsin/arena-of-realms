@@ -1,7 +1,7 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 17:55 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 19:39 UTC.
 
 ## On chain (onyx-1)
 
@@ -16,6 +16,7 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 | noisy shared population | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology` | 1,782,146 | live, generation 13,000 |
 | noisy replay of 1980 per entry | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/replay` | 1,782,156 | live, 12 runs |
 | builder's re-entries of the 11 clean entries | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/*` | 1,782,234 to 1,782,458 | entered (noisy league only) |
+| class rooms (room -> entry paths, ranked by the replays) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms` | 1,788,232 | live; demo room at 1,788,246 |
 | how-to: p/replicator in your own realm | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology` | 1,782,598 | live after 29 s |
 | demo entry "Tit for Two Tats" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t` | 1,772,495 | entered |
 | demo entry "Always Defect" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld` | 1,772,515 | entered, extinct at generation 2,020 |
@@ -33,6 +34,95 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
    ("not enough gnot for storage"). ecoleague needs about 8.4 GNOT; tools/deploy-eco.mjs now caps at 40.
 2. init runs in the approver's enable transaction. rps/v1 first ran 400 generations in init; the approver
    marked it "passed" but never enabled it. Resubmitted with no generations in init; it went live.
+
+## Round 4 (2026-12-11, deployed 19:10 UTC)
+
+### A. Reliability
+
+- **Reads fall back.** Every chain read tries the RPCs in turn (rpc.onyx.testnets.gno.land, rpc.apollo-validator.eu/gnoland-onyx,
+  gno-onyx-rpc.bonynode.online). The reads the home page makes are kept as the last good answer
+  with its block height: in memory, on disk (`$TMPDIR/eco-snap.json`) and as a copy baked into the image
+  (`ref/eco-state/snap.json`, written by `tools/eco-snap.mjs`). When the chain does not answer within
+  1.5 s (3 s for other reads) the page gets that copy labelled "as of block N" instead of an error. A read error never says
+  "the chain did not accept the transaction".
+- **Transactions fail over too (fixed during the A5 test).** In the first test the server moved its
+  transactions back to rpc.onyx.testnets.gno.land as soon as its /status answered again, and gnokey's
+  simulate then timed out there ("context deadline exceeded"): one release stopped at its play step.
+  Now a transport error before the node has the transaction (simulate, connection refused, 502/503/504)
+  marks that RPC bad for 120 s and the same step goes on through the next one; the message, if every RPC
+  fails, is "the chain's RPC nodes did not answer in time".
+- **First paint.** The charts come from those copies. Chrome, first load while two releases ran:
+  charts drawn at 1.88 s (history 15 ms, state 732 ms).
+- **Checks.** A passed check is kept by its code and the league's state, so a release right after a
+  forecast does not run it again (live: "passed 1 s ago ... not run again", 0 s). Checks run one at a time
+  with the place in line shown, and a check that would not finish in time is refused before it starts,
+  with the reason and when to come back (live: 2.2 s, "1 check is ahead of yours ... runs at 1/16 of a
+  core until it earns it back ... try again in about 6 minutes"). Just after a deploy the machine's burst
+  allowance is low, so this refusal comes sooner then.
+- **Release progress.** The page lists the 13 steps with an ETA (the sum of measured step times, 401 s)
+  and shows the clean result as soon as it is on chain, before the noisy steps.
+
+**A5 test (tools/loadtest-eco.mjs: two visitors check, then release at once, while the home page's six
+reads are timed every 20 s; a third browser, Chrome, loads the page).**
+
+| | run 1, 18:53 UTC (before the fix) | run 2, 19:14 UTC (after) |
+|---|---|---|
+| check A / B | 16.7 s / 31.8 s (waited behind A) | refused in 2.2 s (one ahead, burst spent) / 15.7 s |
+| release reuses the check | yes, 0 s, both | yes, 0 s |
+| release A | stopped at "play" after 148 s (the RPC bug above; the entry was still played by B's job) | not started |
+| release B, whole job | 234 s (ETA 401 s) | 200 s (ETA 401 s) |
+| clean result shown | 160 s into the job | 90 s into the job |
+| home reads (all HTTP 200) | 78: p50 216 ms, p90 1,265 ms, max 1,575 ms | 66: p50 475 ms, p90 1,554 ms, max 1,597 ms |
+
+### B. Small fixes
+
+An extinct program reads "died out at gen N"; the editor opens with a neutral template; chart end
+labels are spread so they do not overlap; `/api/eco/config` "video" comes from `VIDEO_URL` (fly.eco.toml
+or a Fly secret), empty for now.
+
+### C. Class rooms
+
+`gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms` (added at block 1,788,232, 19.4M gas; live after 42 s) stores only a room's name and its
+entries' paths. `Render(id)` ranks the entries by the replays of 1980 the chain has already played for
+them (ecology/v2 and noisy/replay, `BoardJSON`), so a room adds no simulation gas: rendering the demo
+room took 1.0 s. `Create` (4.65M gas), `Join` and `JoinMany` (12 entries, 17.3M gas). Demo room
+"Builder tests (demo room)" (`builder-tests-demo-room-1`, block 1,788,246): our 12 builder entries,
+labelled builder tests. In the app: Rooms section, `?room=ID` links, programs released from a room link
+join it (one more transaction by the treasury); `GET /api/eco/rooms`, `GET /api/eco/room?id=`,
+`POST /api/eco/rooms`, `POST /api/eco/room/join`; limits 3 rooms per visitor and 30 a day. Tests:
+rooms_test.gno (2) and filetest tests/zrooms (Create, Join, JoinMany, RoomJSON, RoomsJSON).
+
+### D. Rigour
+
+Mutation testing (`tools/mutate.mjs`, on drun, gno 1.8.1): every mutant of the named functions (a
+relational, arithmetic, bitwise or logical operator swapped, an assignment changed, a constant moved by
+one, a condition negated, a statement deleted), one at a time, against the package's tests. A mutant that
+does not compile is not counted; one that runs past the time limit counts as killed. Results and every
+survivor's reason: `docs/mutation/*.json` (`tools/rigour.mjs` stops if a survivor has none).
+
+| code | killed before the new tests | killed now | survivors |
+|---|---|---|---|
+| p/replicator, every function | 113 of 166 | **160 of 166** | 6, all equivalent |
+| noisy/league match code (play, misread, seeds, cells, ...) | 109 of 146 * | **132 of 138** | 6, all equivalent |
+| ecoleague/v1 match code | 61 of 90 * | **77 of 82** | 5, all equivalent |
+
+\* The first run also counted Advance (the script took the lines after the one-line `word` function as
+its body); Advance is a crossing function for stuck games, outside the match code, and has no package test.
+
+New tests: p/replicator property_test.gno (4 properties, 30 random populations of 2 to 30 programs each:
+shares sum to exactly One = 2^40 units and none above One through Step, Admit and Drop; extinction never
+reverses over 300 generations; reordering the programs reorders the result to the unit; Step equals the
+rule in schoolbook 128-bit arithmetic) and boundary_test.gno (every guard's message at its edge, 378
+Fixed/Percent vectors from JavaScript BigInt, Step's zero mean and carry edge); noisy/league
+match_test.gno (12: SplitMix64 reference vectors, 9,000 misread draws against BigInt, the 1% rate, seeds
+per side, histories, stored cells) and ecoleague/v1 match_test.gno (7). Replicator suite 19.4 s, noisy
+league 5.8 s, ecoleague 2.5 s.
+
+Gas: `tests/zgas_replicator`: the founding population (15 programs) for 1,000 generations costs
+1,061,372,400 gas with the deployed `replicator.Step` and 572,003,685 (46% less) with a Step that skips
+the programs that died out (7 of the 15 here) and multiplies each share by its fitness once; both end on
+the shares the realm stored, to the unit. Measured only: the deployed p/replicator cannot change, and
+using the faster Step would mean new ecology realms.
 
 ## Noisy world (round 3, 2026-12-11)
 
@@ -286,4 +376,4 @@ tavern 224.78 GNOT (34.2 spent on the ecology deploy and demo entries); tavern-t
 ## Left
 
 - Stretch (1987 GA): not started.
-- ecoleague/v1 has no package tests of its own; the filetests eco1 to eco8 cover it.
+- Advance (noisy/league and ecoleague/v1, for stuck games) has no package test; it is outside the mutation runs.

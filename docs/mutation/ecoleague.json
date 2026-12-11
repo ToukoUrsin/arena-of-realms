@@ -1,0 +1,1289 @@
+{
+ "summary": {
+  "file": "r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1/ecoleague.gno",
+  "funcs": [
+   "play",
+   "norm",
+   "letters",
+   "moveOf",
+   "Len",
+   "playerSeed",
+   "scoreOf",
+   "record",
+   "set",
+   "cell",
+   "hash",
+   "word"
+  ],
+  "pkg": "./r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
+  "gno": "v1.8.1",
+  "generated": 88,
+  "notViable": 6,
+  "viable": 82,
+  "killed": 77,
+  "timeouts": 1,
+  "survived": 5,
+  "score": 0.939,
+  "testSeconds": 2.5,
+  "wallSeconds": 139,
+  "at": "2026-12-11T19:38:16.753Z"
+ },
+ "mutants": [
+  {
+   "id": 1,
+   "line": 206,
+   "func": "record",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 3640,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "if len(cells[i]) <= 3*(i+1) {"
+  },
+  {
+   "id": 2,
+   "line": 206,
+   "func": "record",
+   "kind": "constant",
+   "from": "3",
+   "to": "4",
+   "ms": 4137,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "if len(cells[i]) < 4*(i+1) {"
+  },
+  {
+   "id": 3,
+   "line": 206,
+   "func": "record",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 3639,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if len(cells[i]) < 3/(i+1) {"
+  },
+  {
+   "id": 4,
+   "line": 206,
+   "func": "record",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 4081,
+   "status": "survived",
+   "note": "",
+   "mutated": "if len(cells[i]) < 3*(i-1) {",
+   "reason": "equivalent: a row is first made by the entry's first result, when it is empty, and both make it 3*(i+1) bytes"
+  },
+  {
+   "id": 5,
+   "line": 206,
+   "func": "record",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 3927,
+   "status": "survived",
+   "note": "",
+   "mutated": "if len(cells[i]) < 3*(i+0) {",
+   "reason": "equivalent: as for 4"
+  },
+  {
+   "id": 6,
+   "line": 206,
+   "func": "record",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 3999,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if !(len(cells[i]) < 3*(i+1)) {"
+  },
+  {
+   "id": 7,
+   "line": 207,
+   "func": "record",
+   "kind": "constant",
+   "from": "3",
+   "to": "4",
+   "ms": 3904,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "cells[i] = make([]byte, 4*(i+1))"
+  },
+  {
+   "id": 8,
+   "line": 207,
+   "func": "record",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 4032,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "cells[i] = make([]byte, 3/(i+1))"
+  },
+  {
+   "id": 9,
+   "line": 207,
+   "func": "record",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3923,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "cells[i] = make([]byte, 3*(i-1))"
+  },
+  {
+   "id": 10,
+   "line": 207,
+   "func": "record",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 3480,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "cells[i] = make([]byte, 3*(i+0))"
+  },
+  {
+   "id": 11,
+   "line": 207,
+   "func": "record",
+   "kind": "statement",
+   "from": "cells[i] = make([]byte, 3*(i+1))",
+   "to": "(deleted)",
+   "ms": 3860,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 12,
+   "line": 209,
+   "func": "record",
+   "kind": "statement",
+   "from": "set(i, j, bi, n)",
+   "to": "(deleted)",
+   "ms": 4049,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 13,
+   "line": 210,
+   "func": "record",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 3971,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "if j == i {"
+  },
+  {
+   "id": 14,
+   "line": 210,
+   "func": "record",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 3658,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "if !(j != i) {"
+  },
+  {
+   "id": 15,
+   "line": 211,
+   "func": "record",
+   "kind": "statement",
+   "from": "set(j, i, aj, n)",
+   "to": "(deleted)",
+   "ms": 4049,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 16,
+   "line": 213,
+   "func": "record",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 3587,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "matches--"
+  },
+  {
+   "id": 17,
+   "line": 213,
+   "func": "record",
+   "kind": "statement",
+   "from": "matches++",
+   "to": "(deleted)",
+   "ms": 3725,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 18,
+   "line": 217,
+   "func": "set",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 3612,
+   "status": "survived",
+   "note": "",
+   "mutated": "if len(cells[i]) <= 3*(j+1) {",
+   "reason": "equivalent: the row's bytes are only grown (or regrown with the same contents) at a different moment; every stored result reads the same"
+  },
+  {
+   "id": 19,
+   "line": 217,
+   "func": "set",
+   "kind": "constant",
+   "from": "3",
+   "to": "4",
+   "ms": 3605,
+   "status": "survived",
+   "note": "",
+   "mutated": "if len(cells[i]) < 4*(j+1) {",
+   "reason": "equivalent: the row's bytes are only grown (or regrown with the same contents) at a different moment; every stored result reads the same"
+  },
+  {
+   "id": 20,
+   "line": 217,
+   "func": "set",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 3217,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if len(cells[i]) < 3/(j+1) {"
+  },
+  {
+   "id": 21,
+   "line": 217,
+   "func": "set",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3529,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if len(cells[i]) < 3*(j-1) {"
+  },
+  {
+   "id": 22,
+   "line": 217,
+   "func": "set",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 3681,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if len(cells[i]) < 3*(j+0) {"
+  },
+  {
+   "id": 23,
+   "line": 217,
+   "func": "set",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 3464,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "if !(len(cells[i]) < 3*(j+1)) {"
+  },
+  {
+   "id": 24,
+   "line": 218,
+   "func": "set",
+   "kind": "constant",
+   "from": "3",
+   "to": "4",
+   "ms": 3505,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "c := make([]byte, 4*(j+1))"
+  },
+  {
+   "id": 25,
+   "line": 218,
+   "func": "set",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 3900,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c := make([]byte, 3/(j+1))"
+  },
+  {
+   "id": 26,
+   "line": 218,
+   "func": "set",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 4217,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c := make([]byte, 3*(j-1))"
+  },
+  {
+   "id": 27,
+   "line": 218,
+   "func": "set",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 4158,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c := make([]byte, 3*(j+0))"
+  },
+  {
+   "id": 28,
+   "line": 219,
+   "func": "set",
+   "kind": "statement",
+   "from": "copy(c, cells[i])",
+   "to": "(deleted)",
+   "ms": 4136,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 29,
+   "line": 220,
+   "func": "set",
+   "kind": "statement",
+   "from": "cells[i] = c",
+   "to": "(deleted)",
+   "ms": 4211,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 30,
+   "line": 222,
+   "func": "set",
+   "kind": "constant",
+   "from": "3",
+   "to": "4",
+   "ms": 4006,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c := cells[i][4*j:]"
+  },
+  {
+   "id": 31,
+   "line": 222,
+   "func": "set",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 3924,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c := cells[i][3/j:]"
+  },
+  {
+   "id": 32,
+   "line": 223,
+   "func": "set",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 4083,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "c[1], c[1], c[2] = byte(p>>8), byte(p), byte(n)"
+  },
+  {
+   "id": 33,
+   "line": 223,
+   "func": "set",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 3752,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c[0], c[0], c[2] = byte(p>>8), byte(p), byte(n)"
+  },
+  {
+   "id": 34,
+   "line": 223,
+   "func": "set",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 3758,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c[0], c[1], c[3] = byte(p>>8), byte(p), byte(n)"
+  },
+  {
+   "id": 35,
+   "line": 223,
+   "func": "set",
+   "kind": "operator",
+   "from": ">>",
+   "to": "<<",
+   "ms": 3757,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "c[0], c[1], c[2] = byte(p<<8), byte(p), byte(n)"
+  },
+  {
+   "id": 36,
+   "line": 223,
+   "func": "set",
+   "kind": "constant",
+   "from": "8",
+   "to": "9",
+   "ms": 3668,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "c[0], c[1], c[2] = byte(p>>9), byte(p), byte(n)"
+  },
+  {
+   "id": 37,
+   "line": 223,
+   "func": "set",
+   "kind": "statement",
+   "from": "c[0], c[1], c[2] = byte(p>>8), byte(p), byte(n)",
+   "to": "(deleted)",
+   "ms": 3159,
+   "status": "not viable",
+   "note": "FAIL    ./r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1 \t3.07s | FAIL",
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 38,
+   "line": 265,
+   "func": "play",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 4008,
+   "status": "killed",
+   "by": [
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "a := sa.NewPlayer(Told, playerSeed(seed, j, i, 1))"
+  },
+  {
+   "id": 39,
+   "line": 266,
+   "func": "play",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 3949,
+   "status": "killed",
+   "by": [
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "b := sb.NewPlayer(Told, playerSeed(seed, j, i, 0))"
+  },
+  {
+   "id": 40,
+   "line": 267,
+   "func": "play",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 3528,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "ha := make([]pd.Move, 1, n)"
+  },
+  {
+   "id": 41,
+   "line": 268,
+   "func": "play",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 3471,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "hb := make([]pd.Move, 1, n)"
+  },
+  {
+   "id": 42,
+   "line": 270,
+   "func": "play",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 3621,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "for t := 1; t < n; t++ {"
+  },
+  {
+   "id": 43,
+   "line": 270,
+   "func": "play",
+   "kind": "operator",
+   "from": "<",
+   "to": "<=",
+   "ms": 3345,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "for t := 0; t <= n; t++ {"
+  },
+  {
+   "id": 44,
+   "line": 270,
+   "func": "play",
+   "kind": "assignment",
+   "from": "++",
+   "to": "--",
+   "ms": 120083,
+   "status": "killed (timeout)",
+   "mutated": "for t := 0; t < n; t-- {"
+  },
+  {
+   "id": 45,
+   "line": 273,
+   "func": "play",
+   "kind": "statement",
+   "from": "ha = append(ha, ma)",
+   "to": "(deleted)",
+   "ms": 3831,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 46,
+   "line": 274,
+   "func": "play",
+   "kind": "statement",
+   "from": "hb = append(hb, mb)",
+   "to": "(deleted)",
+   "ms": 3534,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 47,
+   "line": 275,
+   "func": "play",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 3689,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "pa -= int64(pd.Score(ma, mb))"
+  },
+  {
+   "id": 48,
+   "line": 275,
+   "func": "play",
+   "kind": "statement",
+   "from": "pa += int64(pd.Score(ma, mb))",
+   "to": "(deleted)",
+   "ms": 3902,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 49,
+   "line": 276,
+   "func": "play",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 3970,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "pb -= int64(pd.Score(mb, ma))"
+  },
+  {
+   "id": 50,
+   "line": 276,
+   "func": "play",
+   "kind": "statement",
+   "from": "pb += int64(pd.Score(mb, ma))",
+   "to": "(deleted)",
+   "ms": 3742,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 51,
+   "line": 278,
+   "func": "play",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 4016,
+   "status": "killed",
+   "by": [
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "if !(!rec) {"
+  },
+  {
+   "id": 52,
+   "line": 285,
+   "func": "norm",
+   "kind": "operator",
+   "from": "!=",
+   "to": "==",
+   "ms": 3657,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "if m == pd.C {"
+  },
+  {
+   "id": 53,
+   "line": 285,
+   "func": "norm",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 4088,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches",
+    "TestPlayPlayerSeeds"
+   ],
+   "mutated": "if !(m != pd.C) {"
+  },
+  {
+   "id": 54,
+   "line": 295,
+   "func": "letters",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 4223,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "if m != pd.D {"
+  },
+  {
+   "id": 55,
+   "line": 295,
+   "func": "letters",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 4461,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "if !(m == pd.D) {"
+  },
+  {
+   "id": 56,
+   "line": 303,
+   "func": "moveOf",
+   "kind": "operator",
+   "from": "==",
+   "to": "!=",
+   "ms": 4002,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "if c != 'D' {"
+  },
+  {
+   "id": 57,
+   "line": 303,
+   "func": "moveOf",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 4248,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "if !(c == 'D') {"
+  },
+  {
+   "id": 58,
+   "line": 311,
+   "func": "Len",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3312,
+   "status": "not viable",
+   "note": "FAIL    ./r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1 \t3.16s | FAIL",
+   "mutated": "x := word(hash(seed - \"|len|\" + strconv.Itoa(j) + \"|\" + strconv.Itoa(i)))"
+  },
+  {
+   "id": 59,
+   "line": 311,
+   "func": "Len",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3329,
+   "status": "not viable",
+   "note": "FAIL    ./r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1 \t3.21s | FAIL",
+   "mutated": "x := word(hash(seed + \"|len|\" + strconv.Itoa(j) - \"|\" + strconv.Itoa(i)))"
+  },
+  {
+   "id": 60,
+   "line": 312,
+   "func": "Len",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 4402,
+   "status": "killed",
+   "by": [
+    "TestLenRange"
+   ],
+   "mutated": "return MinLen - int(x%uint64(MaxLen-MinLen+1))"
+  },
+  {
+   "id": 61,
+   "line": 312,
+   "func": "Len",
+   "kind": "operator",
+   "from": "%",
+   "to": "*",
+   "ms": 3938,
+   "status": "killed",
+   "by": [
+    "TestLenRange"
+   ],
+   "mutated": "return MinLen + int(x*uint64(MaxLen-MinLen+1))"
+  },
+  {
+   "id": 62,
+   "line": 312,
+   "func": "Len",
+   "kind": "operator",
+   "from": "-",
+   "to": "+",
+   "ms": 4131,
+   "status": "killed",
+   "by": [
+    "TestLenRange"
+   ],
+   "mutated": "return MinLen + int(x%uint64(MaxLen+MinLen+1))"
+  },
+  {
+   "id": 63,
+   "line": 312,
+   "func": "Len",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3773,
+   "status": "killed",
+   "by": [
+    "TestLenRange"
+   ],
+   "mutated": "return MinLen + int(x%uint64(MaxLen-MinLen-1))"
+  },
+  {
+   "id": 64,
+   "line": 312,
+   "func": "Len",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 4253,
+   "status": "killed",
+   "by": [
+    "TestLenRange"
+   ],
+   "mutated": "return MinLen + int(x%uint64(MaxLen-MinLen+0))"
+  },
+  {
+   "id": 65,
+   "line": 316,
+   "func": "playerSeed",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3534,
+   "status": "not viable",
+   "note": "FAIL    ./r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1 \t3.41s | FAIL",
+   "mutated": "return word(hash(seed - \"|player|\" + strconv.Itoa(j) + \"|\" + strconv.Itoa(i) + \"|\" + strconv.Itoa(side)))"
+  },
+  {
+   "id": 66,
+   "line": 316,
+   "func": "playerSeed",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3802,
+   "status": "not viable",
+   "note": "FAIL    ./r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1 \t3.57s | FAIL",
+   "mutated": "return word(hash(seed + \"|player|\" + strconv.Itoa(j) - \"|\" + strconv.Itoa(i) + \"|\" + strconv.Itoa(side)))"
+  },
+  {
+   "id": 67,
+   "line": 316,
+   "func": "playerSeed",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 3032,
+   "status": "not viable",
+   "note": "FAIL    ./r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1 \t2.91s | FAIL",
+   "mutated": "return word(hash(seed + \"|player|\" + strconv.Itoa(j) + \"|\" + strconv.Itoa(i) - \"|\" + strconv.Itoa(side)))"
+  },
+  {
+   "id": 68,
+   "line": 324,
+   "func": "word",
+   "kind": "constant",
+   "from": "8",
+   "to": "9",
+   "ms": 4232,
+   "status": "survived",
+   "note": "",
+   "mutated": "func word(h string) uint64 { return binary.BigEndian.Uint64([]byte(h[:9])) }",
+   "reason": "equivalent: binary.BigEndian.Uint64 reads the first 8 bytes of the 32-byte hash either way"
+  },
+  {
+   "id": 69,
+   "line": 452,
+   "func": "scoreOf",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 3832,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "a -= int64(pd.Score(x, y))"
+  },
+  {
+   "id": 70,
+   "line": 452,
+   "func": "scoreOf",
+   "kind": "statement",
+   "from": "a += int64(pd.Score(x, y))",
+   "to": "(deleted)",
+   "ms": 4050,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 71,
+   "line": 453,
+   "func": "scoreOf",
+   "kind": "assignment",
+   "from": "+=",
+   "to": "-=",
+   "ms": 4038,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "b -= int64(pd.Score(y, x))"
+  },
+  {
+   "id": 72,
+   "line": 453,
+   "func": "scoreOf",
+   "kind": "statement",
+   "from": "b += int64(pd.Score(y, x))",
+   "to": "(deleted)",
+   "ms": 4028,
+   "status": "killed",
+   "by": [
+    "TestMoveHelpers",
+    "TestPlayKnownMatches"
+   ],
+   "mutated": "_ = 0"
+  },
+  {
+   "id": 73,
+   "line": 510,
+   "func": "cell",
+   "kind": "constant",
+   "from": "3",
+   "to": "4",
+   "ms": 3821,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "if 4*(j+1) > len(cells[i]) {"
+  },
+  {
+   "id": 74,
+   "line": 510,
+   "func": "cell",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 3656,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if 3/(j+1) > len(cells[i]) {"
+  },
+  {
+   "id": 75,
+   "line": 510,
+   "func": "cell",
+   "kind": "operator",
+   "from": "+",
+   "to": "-",
+   "ms": 4096,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if 3*(j-1) > len(cells[i]) {"
+  },
+  {
+   "id": 76,
+   "line": 510,
+   "func": "cell",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 4124,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "if 3*(j+0) > len(cells[i]) {"
+  },
+  {
+   "id": 77,
+   "line": 510,
+   "func": "cell",
+   "kind": "operator",
+   "from": ">",
+   "to": ">=",
+   "ms": 4029,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "if 3*(j+1) >= len(cells[i]) {"
+  },
+  {
+   "id": 78,
+   "line": 510,
+   "func": "cell",
+   "kind": "condition",
+   "from": "if",
+   "to": "if !",
+   "ms": 3887,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "if !(3*(j+1) > len(cells[i])) {"
+  },
+  {
+   "id": 79,
+   "line": 511,
+   "func": "cell",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 4205,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "return 1, 0"
+  },
+  {
+   "id": 80,
+   "line": 511,
+   "func": "cell",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 4532,
+   "status": "killed",
+   "by": [
+    "TestCellsGrow"
+   ],
+   "mutated": "return 0, 1"
+  },
+  {
+   "id": 81,
+   "line": 513,
+   "func": "cell",
+   "kind": "constant",
+   "from": "3",
+   "to": "4",
+   "ms": 4064,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c := cells[i][4*j:]"
+  },
+  {
+   "id": 82,
+   "line": 513,
+   "func": "cell",
+   "kind": "operator",
+   "from": "*",
+   "to": "/",
+   "ms": 4177,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "c := cells[i][3/j:]"
+  },
+  {
+   "id": 83,
+   "line": 514,
+   "func": "cell",
+   "kind": "constant",
+   "from": "0",
+   "to": "1",
+   "ms": 4147,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "return int64(c[1])<<8 | int64(c[1]), int(c[2])"
+  },
+  {
+   "id": 84,
+   "line": 514,
+   "func": "cell",
+   "kind": "operator",
+   "from": "<<",
+   "to": ">>",
+   "ms": 4251,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "return int64(c[0])>>8 | int64(c[1]), int(c[2])"
+  },
+  {
+   "id": 85,
+   "line": 514,
+   "func": "cell",
+   "kind": "constant",
+   "from": "8",
+   "to": "9",
+   "ms": 4188,
+   "status": "killed",
+   "by": [
+    "TestCells"
+   ],
+   "mutated": "return int64(c[0])<<9 | int64(c[1]), int(c[2])"
+  },
+  {
+   "id": 86,
+   "line": 514,
+   "func": "cell",
+   "kind": "operator",
+   "from": "|",
+   "to": "&",
+   "ms": 4095,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "return int64(c[0])<<8 & int64(c[1]), int(c[2])"
+  },
+  {
+   "id": 87,
+   "line": 514,
+   "func": "cell",
+   "kind": "constant",
+   "from": "1",
+   "to": "0",
+   "ms": 3748,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "return int64(c[0])<<8 | int64(c[0]), int(c[2])"
+  },
+  {
+   "id": 88,
+   "line": 514,
+   "func": "cell",
+   "kind": "constant",
+   "from": "2",
+   "to": "3",
+   "ms": 3914,
+   "status": "killed",
+   "by": [
+    "TestCells",
+    "TestCellsGrow"
+   ],
+   "mutated": "return int64(c[0])<<8 | int64(c[1]), int(c[3])"
+  }
+ ]
+}
