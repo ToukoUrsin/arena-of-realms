@@ -69,6 +69,71 @@ the gno child it stays under 320 MB with the same result.
 - The daily caps (4 entries, 12 GNOT, 2 per visitor) are kept in memory and start again when the idle
   machine stops.
 
+## Dry-run outage, 2026-12-11 05:16 to 07:20 UTC (fixed)
+
+**Symptom.** From about 05:16 UTC every POST /api/eco/check answered `stage: "busy"` ("the type check
+took over 90 s") or took over 2 minutes, even with no other visitor. The Fly log showed a gno child
+killed about every 90 s.
+
+**Root cause: the shared vCPU's CPU quota, not memory, the RPC or a lock.** A `shared-cpu-1x` Fly
+machine may use 6.25% of a core (5 ms per 80 ms) and bursts above that only from a balance it earns
+while idle (Fly docs, "CPU performance": the initial balance is 5 s, the cap 500 s). One check used
+about 14.4 s of processor time on that machine (measured there: `gno lint` 8.7 s, `gno test` 5.7 s).
+Back-to-back checks (the writer retries, tests, visitors) used up the balance, and from then on each
+check ran at the 6.25% baseline: 5.7 s of processor time took 84 s (measured on the machine at about 07:05 UTC: lint 9 s,
+test 84 s; a pure busy loop got 0.63 s of CPU and 7.33 s of steal in 8 s). Every check timed out,
+the next queued one started at once, and the balance never came back.
+Two smaller faults, found on the way: `swap_size_mb` sat under `[[vm]]` in fly.eco.toml, where Fly
+ignores it, so the machine had no swap (MemFree fell to 11 MB during a check); and every check
+needed a live Onyx RPC read of the population, so it failed whenever the RPC was down.
+
+**Fixes (commit 941e5cc, deployed).**
+1. The type check runs in a small workspace: the strategy, the real `pd` and a stub league with the
+   same `Enter` signature. The strategy can use only `pd` and its own code, so the errors are the
+   same. On drun: 4.95 s down to 0.36 s of processor time.
+2. The league imports `r/second` (and through it `r/arena`) only for Forecast of an old open-field
+   program, never reached for a program that has entered the league, as the dry-run program has.
+   ecodry now uses a stub `second` (its two functions panic) unless an entry imports second or arena.
+   On drun a filetest that only imports r/arena used 2.2 s; the whole `gno test` used 3.9 s. The league and ecology code is still the
+   deployed code; `tools/ecodry-check.mjs` still gives `same: true` (byte-equal to the realm's own
+   Forecast, run on drun).
+3. Results are cached in memory by (name, body, chain state); a repeat returns in under a second
+   (`cached: true`). Only results that depend on nothing else are kept (ok, compile, input, a crash).
+4. After the first read, a check waits at most 8 s for a fresh copy of the population; if the RPC is
+   slow it uses the last copy and says so (`chain.staleSince`). The server reads it once after boot.
+5. `swap_size_mb = 1024` is now a top-level key (the machine shows SwapTotal 1048572 kB), and the gno
+   child's GOMEMLIMIT is 300MiB (peak 321 MB on drun, 4.4 s of processor time; 250MiB: 263 MB, 5.0 s).
+   The commit message says "5 times less processor time"; that was wrong. On the Fly machine it is
+   about 2.5 times less (14.4 s before, at most 6.2 s now); on drun about 2 times less (about 9.3 s: type check 5.0, test 3.9, node; now 4.4 to 5.0 s).
+
+**Measured live after the deploy** (https://hk-gnome-tavern-eco.fly.dev, 07:24 to 07:40 UTC; wall = time
+of the whole HTTP request, ecodry = the dry run's own time):
+
+| strategy | wall | ecodry | result |
+|---|---|---|---|
+| Tit for Tat (first request after a deploy restart; includes the restart and the first chain read) | 70.2 s | 5.8 s | ok, share 1%, 831 generations (capped) |
+| Always Defect | 5.8 s | 5.1 s | ok, extinct at generation 20, taker Tit for Tat |
+| 3-line Gno ("Three Back": copy their move from 4 moves ago) | 5.8 s | 5.1 s | ok, share 1% |
+| compile error (`retun`) | 1.0 s | 0.35 s | "line 4, column 7: expected ';', found theirs" |
+| plain words via /api/write eco:true ("Cooperate first. If they defected in either of the last two moves, defect") | 15.9 s | 5.1 s | model wrote it in 6.9 s, check ok first try, share 1% |
+| Tit for Tat again | 0.9 s | (cached) | same result |
+| Grudger, cold start (machine stopped, this request woke it) | 11.0 s | 6.2 s | ok, share 1% |
+| 4 different programs back to back | 5.6 to 6.2 s each | 5.3 to 5.9 s | all ok |
+
+The 70 s first request was a one-off: the Fly log shows the machine restarting at 07:23:31
+("Restarting system") while that request was open. The cold start without a restart took 11.0 s.
+
+**At 25 programs (an estimate, not measured).** The replicator part is capped by ForecastBudget
+(300,000 / (n+1)^2 generations), so its work stays the same. What grows is one match per member and
+loading one small realm per entry. On drun the whole Forecast (19 matches and the replicator) was 1.1 s
+of 3.9 s. So 7 more members add well under 1 s on drun, about 1.5 s at most on the Fly machine:
+about 7 to 8 s.
+
+**Limit that stays.** Each check still needs about 5 to 6 s of processor time, and the machine earns
+0.0625 s of it per idle second. More than about one check every 90 s for a long time (beyond the
+balance of up to 500 s) brings back the 6.25% baseline, and then a check takes about 90 s. The cache
+and the four-deep queue limit the damage. What would remove the limit costs money: a performance vCPU.
+
 ## Balances (2026-12-11 04:45 UTC)
 
 tavern 224.78 GNOT (34.2 spent on the ecology deploy and demo entries); tavern-treasury 35.71 GNOT
