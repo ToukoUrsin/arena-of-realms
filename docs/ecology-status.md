@@ -51,6 +51,18 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
   The app now falls back to other public onyx-1 nodes (GNO_RPC_FALLBACK: apollo-validator, bonynode) while
   it is down; bonynode refuses large queries (HistoryJSON(2) times out), so apollo is first.
 
+## Input check r3 fixes (2026-12-11, deployed ~11:30 UTC)
+
+- The "matches end earlier than 200 moves" note is only for rules about the end of the match: the writer prompt says
+  so, and app/writer.mjs dropEndNote() removes it when the request has no end-of-match wording (any language).
+- Grim triggers ("if their last 3 were all D, go grim") scan the whole history (prompt example).
+- Out-of-game refusals give the real reason and the nearest strategy (reading code: "sees only the moves so far";
+  Detective).
+- Slow writes: the model answered in 1-4 s; the dry run took 62 s against 7 s CPU. The shared-cpu-1x machine
+  runs out of burst credit after a run of checks. Not fixed without a bigger machine; GET /api/eco/pace, the check
+  step label and the forecast status now say how long the last check took when it was over 25 s.
+- Rerun of the 9 failing inputs on the live site, 60 s apart: all correct, 10 to 16 s each.
+
 ## Parity with Python axelrod
 
 `ref/ecology_parity.json`: axelrod 4.14.0 `Ecosystem` on the chain's own founding matrix (MatrixJSON at
