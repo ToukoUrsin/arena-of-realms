@@ -10,6 +10,7 @@
 //     --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 \
 //     --log gno/deploy-log.jsonl --budget 27 [--only addpkg,found,demo]
 //
+// --only claims deploys p/claimcheck, r/checked/ecology and r/checked/hashchain;
 // --only noisy deploys and plays the noisy world (see below); --only addecology deploys
 // r/addecology (the how-to realm: p/replicator in a game of your own); --floor N stops
 // before the key's balance falls under N GNOT.
@@ -227,6 +228,13 @@ if (ONLY && ONLY.has("rooms")) {
   if (!/builder-tests-demo-room-1/.test(String(qeval(RM + ".RoomsJSON()")))) await tx("rooms:demo:create", "call", call(RM, "Create", demo), { deposit: 1_000_000 });
   const paths = String(args["room-entries"] || "").split(",").filter(Boolean);
   if (paths.length) await tx("rooms:demo:join:" + paths.length, "call", call(RM, "JoinMany", "builder-tests-demo-room-1", paths.join(",")), { deposit: 2_000_000 });
+}
+// --only claims: p/claimcheck (optimistic checking of any step function), r/checked/ecology (the
+// ecology's runs as claims) and r/checked/hashchain (a second user of the package)
+if (ONLY && ONLY.has("claims")) {
+  for (const [name, pkg] of [["claimcheck", `gno.land/p/${ADMIN}/claimcheck`], ["ecology", `gno.land/r/${ADMIN}/checked/ecology`], ["hashchain", `gno.land/r/${ADMIN}/checked/hashchain`]]) {
+    floor(); await deployPkg("claims:addpkg:" + name, pkg, path.join(ROOT, "gno", pkg.replace(/^gno\.land\//, "")));
+  }
 }
 if (ONLY && ONLY.has("addecology")) { floor(); await deployPkg("extra:addpkg:addecology", `gno.land/r/${ADMIN}/addecology`, path.join(ROOT, "gno/r", ADMIN, "addecology")); }
 // --only noisy: the noisy world (r/noisy/league, r/noisy/ecology, r/noisy/replay), its founding,
