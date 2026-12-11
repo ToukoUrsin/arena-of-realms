@@ -765,6 +765,20 @@
      "what": "the builder's deliberately wrong test claim (claim 0) struck by the watcher's challenge of one interval; claim 1, built on it, void in the same transaction",
      "strikeTxs": 1
     }
+   },
+   "coinsRead": {
+    "capturedUTC": "2026-12-11 23:12",
+    "source": "Onyx RPC abci_query vm/qeval gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology.HistoryJSON(10) (film-eco/src/eco/noisy_history_read17.json); latest block 1792733 by /status just before and just after the query",
+    "what": "the film's coin stacks for the noisy world (film-eco/src/eco/noisy_history_s2.json): each stack is one program's share from the realm's own history; every record read here for generations 0 to 4,000 equals the film's",
+    "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology",
+    "height": 1792733,
+    "generations": [
+     0,
+     4000
+    ],
+    "recordsChecked": 41,
+    "recordsEqual": 41,
+    "unit": 65535
    }
   }
  },
