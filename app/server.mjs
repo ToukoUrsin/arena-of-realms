@@ -33,8 +33,15 @@ const PUBLIC = path.join(path.dirname(new URL(import.meta.url).pathname), "publi
 const PW = crypto.randomBytes(18).toString("hex"); // keybase password, this boot only
 
 // ---------- chain reads ----------
+// the RPC sometimes drops a connection ("fetch failed"): retry network errors, never chain answers
+async function rpcFetch(url, opts) {
+  for (let i = 0; ; i++) {
+    try { return await fetch(url, { ...opts, signal: AbortSignal.timeout(30_000) }); }
+    catch (e) { if (i >= 3) throw e; await new Promise((r) => setTimeout(r, 1500 * (i + 1))); }
+  }
+}
 async function abci(p, data = "") {
-  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
+  const r = await rpcFetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: p, data: Buffer.from(data).toString("base64") } }) });
   const j = await r.json();
   const rb = j.result?.response?.ResponseBase;
@@ -467,7 +474,7 @@ const GAS_ADVICE = "it does too much work on every move. For counts over the who
 const PATH_RE = /^gno\.land\/r\/g1[0-9a-z]{38}\/[a-z][a-z0-9_]{0,30}$/;
 const RESERVE = +process.env.TREASURY_RESERVE || 6_000_000; // keep this much for demos; refuse new entries below it
 async function height() {
-  const r = await fetch(RPC.replace(/\/$/, "") + "/status"); const j = await r.json();
+  const r = await rpcFetch(RPC.replace(/\/$/, "") + "/status"); const j = await r.json();
   return +j.result.sync_info.latest_block_height;
 }
 // Two dry runs at a time, the rest wait. Each dry run limits itself by processor time, not wall
