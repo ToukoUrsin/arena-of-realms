@@ -117,6 +117,18 @@ n.ecology = await (async () => {
   const foundShares = found.ids.map((id, i) => [id, found.shares[i] / found.one]).sort((a, b) => b[1] - a[1]);
   const deadAt = (gens) => legends.filter((p) => p.extinctGen >= 0 && p.extinctGen <= gens).map((p) => ({ id: p.id, extinctGen: p.extinctGen, taker: p.taker })).sort((a, b) => a.extinctGen - b.extinctGen);
   const demos = eco.filter((l) => /^eco:demo:[a-z0-9]+:result$/.test(l.step));
+  // the dry run's length for a new program: Forecast caps generations at ForecastBudget / (n+1)^2 (n: programs now)
+  const fbudget = +(/const ForecastBudget = (\d+)/.exec(fs.readFileSync(path.join(ROOT, "gno/r/" + ECO.replace(/^gno\.land\/r\//, "") + "/query.gno"), "utf8")) || [])[1] || null;
+  const fgens = fbudget ? Math.min(st.runGens, Math.floor(fbudget / ((st.programs.length + 1) ** 2))) : null;
+  // entries the builder made through the guest path, as the page labels them (BUILDER_TESTS in app/public/app.js)
+  const bt = /const BUILDER_TESTS = new Set\(\[([\s\S]*?)\]\)/.exec(fs.readFileSync(path.join(ROOT, "app/public/app.js"), "utf8"));
+  const builderTests = bt ? [...bt[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
+  // the newest entry, as the chain has it now
+  const last = st.programs.filter((p) => !p.legend).sort((a, b) => b.startGen - a.startGen || b.k - a.k)[0];
+  // no-wallet entries per UTC day: ECO_DAILY_ENTRIES in fly.eco.toml, else app/eco.mjs's default
+  const dailyEnv = /ECO_DAILY_ENTRIES\s*=\s*"?(\d+)/.exec(fs.readFileSync(path.join(ROOT, "fly.eco.toml"), "utf8"));
+  const dailyDef = /ECO_DAILY_ENTRIES \|\| (\d+)/.exec(fs.readFileSync(path.join(ROOT, "app/eco.mjs"), "utf8"));
+  const guestEntriesPerDay = +(dailyEnv || dailyDef || [])[1] || null;
   // the population at generation 3,000 from the realm's own history (one record every 10 generations, units of 1/65535),
   // as shares and as 1,000 counters (largest remainder), the film's unit
   const hist = await qeval("HistoryJSON(1)", ECO);
@@ -126,7 +138,9 @@ n.ecology = await (async () => {
     const x = s.map((v) => (v / tot) * 1000), c = x.map(Math.floor);
     let left = 1000 - c.reduce((a, b) => a + b, 0);
     for (const i of x.map((v, i) => [v - c[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, i]) => i)) { if (left-- <= 0) break; c[i]++; }
-    return { gen: 3000, unit: hist.unit, programs: hist.ids.map((id, i) => ({ id, name: hist.names[i], share: Math.round(s[i] * 1e4) / 1e4, counters: c[i] })) };
+    // only the programs that had entered by generation 3,000
+    const inAt = (id) => { const p = st.programs.find((q) => q.id === id); return !p || p.legend || p.startGen <= 3000; };
+    return { gen: 3000, unit: hist.unit, programs: hist.ids.map((id, i) => ({ id, name: hist.names[i], share: Math.round(s[i] * 1e4) / 1e4, counters: c[i] })).filter((p) => inAt(p.id)) };
   })() : null;
   return {
     realm: ECO, deployed: true, parity,
@@ -141,6 +155,10 @@ n.ecology = await (async () => {
     nowLeader: byShare[0] ? { id: byShare[0].id, share: Math.round(byShare[0].share * 1e4) / 1e4 } : null,
     ecologyTxs: plays.length, ecologyGasPerTx: plays.length ? { min: Math.min(...plays.map((l) => l.gasUsed)), max: Math.max(...plays.map((l) => l.gasUsed)), mean: Math.round(plays.reduce((s, l) => s + l.gasUsed, 0) / plays.length) } : null,
     leagueTxs: leaguePlays.length, leagueGasMax: leaguePlays.length ? Math.max(...leaguePlays.map((l) => l.gasUsed)) : null,
+    forecastBudget: fbudget, forecastGens: fgens, guestEntriesPerDay,
+    latestEntry: last ? { id: last.id, name: last.name, author: last.author, enteredGen: last.startGen, enteredHeight: last.enteredHeight,
+      entryShare: Math.round(last.startShare * 1e4) / 1e4, shareNow: Math.round(last.share * 1e4) / 1e4, atGen: st.gen,
+      extinctGen: last.extinctGen, builderDemo: last.ours || builderTests.includes(last.id) } : null,
     entries: demos.map((l) => ({ id: l.path, ours: true, entryToResultSeconds: l.seconds, share: l.share, extinctGen: l.extinctGen, taker: l.taker || "" })),
   };
 })();

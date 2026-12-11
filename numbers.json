@@ -67,7 +67,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 37,
+ "challengers": 38,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -366,14 +366,14 @@
     "status": "live"
    }
   },
-  "generations": 4000,
-  "populationSize": 18,
-  "alive": 10,
+  "generations": 6000,
+  "populationSize": 20,
+  "alive": 12,
   "every": 10,
   "entryShare": 0.01,
   "extinctBelow": 0.000001,
   "budget": 160000,
-  "maxGensPerPlay": 493,
+  "maxGensPerPlay": 400,
   "founding": {
    "programs": 15,
    "gens": 1000,
@@ -420,7 +420,7 @@
   },
   "nowLeader": {
    "id": "1980/tft",
-   "share": 0.1478
+   "share": 0.1449
   },
   "ecologyTxs": 6,
   "ecologyGasPerTx": {
@@ -430,6 +430,21 @@
   },
   "leagueTxs": 42,
   "leagueGasMax": 263798204,
+  "forecastBudget": 300000,
+  "forecastGens": 680,
+  "guestEntriesPerDay": 4,
+  "latestEntry": {
+   "id": "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
+   "name": "Two-Betrayal Forgiver",
+   "author": "g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj",
+   "enteredGen": 5000,
+   "enteredHeight": 1777327,
+   "entryShare": 0.01,
+   "shareNow": 0.01,
+   "atGen": 6000,
+   "extinctGen": -1,
+   "builderDemo": true
+  },
   "entries": [
    {
     "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t",
