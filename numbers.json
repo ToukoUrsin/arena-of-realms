@@ -246,18 +246,18 @@
     "status": "live"
    },
    "rps": {
-    "addHeight": 1772053,
-    "status": "inert"
+    "addHeight": 1772645,
+    "status": "live"
    }
   },
-  "generations": 3000,
-  "populationSize": 17,
-  "alive": 9,
+  "generations": 4000,
+  "populationSize": 18,
+  "alive": 10,
   "every": 10,
   "entryShare": 0.01,
   "extinctBelow": 0.000001,
   "budget": 160000,
-  "maxGensPerPlay": 553,
+  "maxGensPerPlay": 493,
   "founding": {
    "programs": 15,
    "gens": 1000,
@@ -304,7 +304,7 @@
   },
   "nowLeader": {
    "id": "1980/tft",
-   "share": 0.1493
+   "share": 0.1478
   },
   "ecologyTxs": 6,
   "ecologyGasPerTx": {

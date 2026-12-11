@@ -203,8 +203,11 @@ deployed yet, `tools/ecodry` (and `POST /api/eco/check`) runs the realms' own co
 current state; `tools/ecodry-check.mjs` checks its output is byte-equal to the realm's Forecast.
 
 **Limits.** New packages on Onyx wait for the chain's package approver (gpao) before they can be
-called: 30 seconds to a few minutes in our runs. The no-wallet path is custodial and capped at 4
-entries a day (2 per visitor); our tests of it entered "Generous Tit for Tat" from a guest key, which
+called: 30 seconds to a few minutes in our runs. The no-wallet path is custodial: the server funds a guest key from its
+treasury, at most 4 entries and 12 GNOT a UTC day, 2 entries per visitor. These counters live in the
+server's memory, so they start again when the idle machine stops; the treasury balance is the hard
+limit. The Onyx RPC sometimes times out or answers 502 for minutes; the server retries, then says so.
+Our tests of the no-wallet path entered "Generous Tit for Tat" from a guest key, which
 the league shows as not ours. The dry run accepts only entries whose `Enter` is the wrapper's
 `Enter(cur realm)` with no other imports.
 

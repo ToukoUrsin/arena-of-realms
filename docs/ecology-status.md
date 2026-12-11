@@ -51,6 +51,30 @@ https://hk-gnome-tavern-eco.fly.dev (fly.eco.toml: shared-cpu-1x, 512 MB, stops 
 treasury tavern-treasury). The eco dry run needed 420-600 MB of resident memory; with GOMEMLIMIT=250MiB on
 the gno child it stays under 320 MB with the same result.
 
+## Guest path (no wallet) on the deployed app
+
+- Entered "Generous Tit for Tat" from a guest key through https://hk-gnome-tavern-eco.fly.dev:
+  `gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724`, entered at block 1,772,999,
+  drawn at 1,773,001, league Play at 1,773,030 (165.7M gas), ecology Play from 1,773,031 (744M gas); the
+  run finished on a later Play. It is in the population with share 0.01. It is a builder's test entry: the
+  league labels it not ours because the guest key is not in the builders list.
+- A second guest entry ("Tit for Tat with a grudge") failed during an Onyx RPC outage (on and off from
+  about 04:00 UTC on 2026-12-11: connection timeouts and HTTP 502). Its realm path
+  `.../g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882` was taken but nothing was played.
+  Today's no-wallet quota is used up (GET /api/eco/quota: left 0), so it was not retried.
+- Server fixes from these runs: wait one block after the league's draw before its Play; retry an ecology
+  Play that fails without a panic (twice); retry RPC network errors and HTTP 5xx three times, then answer
+  503 "the Onyx RPC is not answering"; GET /api/eco/quota for the front end.
+- The forecast is capped: `ForecastBudget / (n+1)^2` generations, 925 at 18 programs (`capped: true`).
+- The daily caps (4 entries, 12 GNOT, 2 per visitor) are kept in memory and start again when the idle
+  machine stops.
+
+## Balances (2026-12-11 04:45 UTC)
+
+tavern 224.78 GNOT (34.2 spent on the ecology deploy and demo entries); tavern-treasury 35.71 GNOT
+(the app's guest path spent 4.2). arena-treasury (the submitted app's) was not used.
+
 ## Left
 
 - Stretch (1987 GA): not started.
+- ecoleague/v1 has no package tests of its own; the filetests eco1 to eco8 cover it.

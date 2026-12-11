@@ -13,11 +13,18 @@ const RPC = process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443";
 const ARENA = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena";
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
 const SECOND = ARENA.replace(/\/arena$/, "/second");
+class ChainError extends Error {}
+// the Onyx RPC sometimes times out or answers 502 HTML for a while: retry those, not the chain's own errors
 async function qeval(expr, pkg = ARENA) {
-  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
+  for (let i = 1; ; i++) {
+    try { return await qeval1(expr, pkg); } catch (e) { if (e instanceof ChainError || i >= 4) throw e; await new Promise((ok) => setTimeout(ok, 3000 * i)); }
+  }
+}
+async function qeval1(expr, pkg) {
+  const r = await fetch(RPC, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: Buffer.from(pkg + "." + expr).toString("base64") } }) });
   const rb = (await r.json()).result.response.ResponseBase;
-  if (rb.Error) throw new Error(rb.Log);
+  if (rb.Error) throw new ChainError(rb.Log);
   const s = Buffer.from(rb.Data, "base64").toString();
   const m = /^\("((?:[^"\\]|\\.)*)" string\)/.exec(s.trim());
   return JSON.parse(JSON.parse('"' + m[1] + '"'));
@@ -82,7 +89,13 @@ const n = {
   field: board.legends.length + 1,
 };
 async function pkgStatus(p) {
-  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" },
+  // the Onyx RPC sometimes answers 502 HTML for a while: try a few times
+  for (let i = 1; ; i++) {
+    try { return await pkgStatus1(p); } catch (e) { if (i >= 4) throw e; await new Promise((ok) => setTimeout(ok, 3000 * i)); }
+  }
+}
+async function pkgStatus1(p) {
+  const r = await fetch(RPC, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qpkgmeta_json", data: Buffer.from(p).toString("base64") } }) });
   const rb = (await r.json()).result.response.ResponseBase;
   return rb.Error ? "unknown" : JSON.parse(Buffer.from(rb.Data, "base64").toString()).status;
