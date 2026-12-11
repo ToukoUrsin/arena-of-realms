@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=55">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -63,19 +63,19 @@
 
   <section class="hero" id="hero" aria-labelledby="headline">
     <p class="now" id="noisy-now">The noisy world, on gno.land</p>
-    <h1 id="headline">The noisy world: each move a program sees of its opponent is misread with probability 1%.</h1>
-    <p class="lede" id="noisy-lede">Axelrod (1984, pp. 182–183) reran his first round with 1% misperception: now and then a program sees a cooperation as a defection, or a defection as a cooperation. Here a second league plays every pair five games under that noise, on chain, and a shared noisy population and each entry's own noisy replay of 1980 evolve from its payoffs. <span id="noisy-facts"></span></p>
+    <h1 id="headline">One misread move in a hundred, two forgiving newcomers, and the 1980 winner dies out.</h1>
+    <p class="lede" id="noisy-lede">Axelrod reran his first round with 1% of moves misperceived, and Tit for Tat won again (<i>The Evolution of Cooperation</i>, 1984, pp. 182–183). It wins here too: after the noisy founding run on chain (blocks 1,782,230 and 1,782,232) it holds 72.54%. Later work (Molander 1985; Nowak &amp; Sigmund 1992) showed that one misread locks two Tit for Tats into an echo of retaliation, and that a more generous program can then take over. On chain: Tit for Two Tats entered at 1% at generation 1,000 (block 1,782,250) and held 57.74% a thousand generations later, with Tit for Tat down to 21.38%. Generous Tit for Tat entered at 1% at generation 3,000 (block 1,782,289) and held 98.22% at generation 4,000; Tit for Tat died out at generation 3,979 (blocks 1,782,289 to 1,782,291).</p>
     <p class="noisy-links" id="noisy-links"></p>
+    <div class="npop" id="noisy-pop" hidden>
+      <h2 id="npop-title">The shared noisy population, on chain</h2>
+      <div class="chart" id="npop-chart"></div>
+      <p class="cap" id="npop-cap"></p>
+      <p class="cap" id="noisy-facts"></p>
+    </div>
     <div class="clean">
       <p class="now" id="now" aria-live="polite">Reading the population from the chain…</p>
       <p class="lede" id="lede"></p>
     </div>
-  </section>
-
-  <section class="npop" id="noisy-pop" aria-labelledby="npop-title" hidden>
-    <h2 id="npop-title">The shared noisy population, on chain</h2>
-    <div class="chart" id="npop-chart"></div>
-    <p class="cap" id="npop-cap"></p>
   </section>
 
   <section class="pop" id="population" aria-labelledby="pop-title">
@@ -228,6 +228,6 @@
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=53" type="module"></script>
+<script src="app.js?v=55" type="module"></script>
 </body>
 </html>

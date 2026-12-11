@@ -36,7 +36,11 @@ Onyx runs the inert code-submission policy: a new package stays parked until the
 
 ## Noisy world (round 3, 2026-12-11)
 
-- Sources: Axelrod 1984 pp. 182-183 (first round rerun with 1% misperception), Molander 1985, Nowak & Sigmund 1992.
+- Sources: Axelrod 1984 pp. 182-183 (first round rerun with 1% misperception: Tit for Tat won again), Molander 1985
+  and Nowak & Sigmund 1992 (one misread locks two Tit for Tats into an echo; a more generous program can take over).
+- Home hero (2026-12-11): the finding first ("One misread move in a hundred, two forgiving newcomers, and the 1980
+  winner dies out."), a dated lede (blocks from the chain, shares from numbers.json), the noisy chart under it, the
+  clean world second. The deployed noisy realms' Render text makes no claim that Tit for Tat lost Axelrod's rerun.
   Noise = 100/10,000 per move a player sees of its opponent; 5 games per pair; game lengths and misreads come from
   sha256 of the joiner's seed (drawn after entry, revealed by `Seed(i)`). v1/v2 untouched: the clean world.
 - Deploy (tools/deploy-eco.mjs --only noisy, log steps `noisy:*`): addpkg gas league 54.7M, ecology 44.7M, replay

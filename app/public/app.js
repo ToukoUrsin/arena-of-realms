@@ -600,7 +600,7 @@ function renderNow() {
 }
 // ---------- the noisy world, which the hero leads with ----------
 // A second league where every move a program sees of its opponent is misread with probability 1% (Axelrod 1984,
-// pp. 182-183, reran his first round with 1% misperception), five games per pair; a shared noisy population and each
+// pp. 182-183, reran his first round with 1% misperception, and Tit for Tat won again), five games per pair; a shared noisy population and each
 // entry's own noisy replay of 1980 run on its payoffs. The static text in index.html is true by construction; figures
 // appear only from the server's /api/eco/noisy/state and /api/eco/noisy/replays, and nothing breaks when they 404 or 503.
 async function loadNoisy() {
@@ -611,10 +611,7 @@ async function loadNoisy() {
   const runs = (rp?.entries || []).filter((e) => e && e.done !== false && e.tft && typeof e.tft.share === "number");
   if (runs.length) {
     const dead = runs.filter((e) => e.tft.extinctGen >= 0 || e.tft.share < 1e-6).length;
-    if (dead * 2 > runs.length) $("headline").textContent = "In the noisy world, Tit for Tat dies out in " + fmt(dead) + " of " + fmt(runs.length) + " entries' replays of 1980.";
-    else facts.push("Tit for Tat dies out in " + fmt(dead) + " of the " + fmt(runs.length) + " noisy replays of 1980 that have finished.");
-    const best = [...runs].sort((a, b) => b.share - a.share)[0];
-    if (best && best.rank && best.of) facts.push("The best entry in its own noisy replay, " + esc(best.name) + ", ends " + ord(best.rank) + " of " + best.of + " with " + pct(best.share) + ".");
+    if (dead) facts.push("In " + fmt(dead) + " of the " + fmt(runs.length) + " entries' noisy replays of 1980 that have finished, Tit for Tat dies out.");
   }
   if (st?.gen && st.programs?.length) {
     const ps = st.programs, lead = [...ps].sort((a, b) => b.share - a.share)[0];
