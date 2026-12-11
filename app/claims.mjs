@@ -102,8 +102,10 @@ export function claimsApi(h) {
   }
 
   // ---- the watcher
-  async function watchOne(c) {
-    if (c.status !== "open" || verdict.has(c.id)) return;
+  // watchOne: recompute claim c and challenge it if it is wrong and still open; force recomputes a settled
+  // claim too (the poster builds only on a parent it has recomputed, also after a restart)
+  async function watchOne(c, force = false) {
+    if (verdict.has(c.id) || (c.status !== "open" && !(force && live(c)))) return;
     const claimed = await leaves(c);
     if (!claimed) return; // the indexer has not seen the post yet: next round
     let hr;
@@ -111,6 +113,7 @@ export function claimsApi(h) {
     const bad = C.firstWrong(hr.leaves, claimed);
     if (bad === -1) { verdict.set(c.id, { result: "right", at: new Date().toISOString() }); return; }
     verdict.set(c.id, { result: "wrong", interval: bad, at: new Date().toISOString() });
+    if (c.status !== "open") { note({ what: "watcher found a wrong claim after its window", id: c.id, topic: c.topic, interval: bad }); return; }
     note({ what: "watcher found a wrong claim", id: c.id, topic: c.topic, interval: bad });
     try { await challenge(c, bad, hr, claimed, "watcher"); }
     catch (e) { verdict.delete(c.id); note({ what: "watcher", id: c.id, interval: bad, error: String(e.message || e).slice(0, 300) }); }
@@ -169,7 +172,7 @@ export function claimsApi(h) {
     }
     for (let guard = 0; guard < 60; guard++) {
       const { seq, parent } = popTip(world);
-      if (parent) await watchOne(parent);
+      if (parent) await watchOne(parent, true);
       if (parent && verdict.get(parent.id)?.result !== "right") break; // not recomputed yet, or wrong: next round
       const par = parent && { seq: parent.seq, members: parent.members, next: parent.seq === 0 ? C.LEGENDS : parent.league + 1, base: parent.base, steps: parent.steps, final: Buffer.from(parent.final, "hex") };
       const run = C.population(L, par);
@@ -266,7 +269,7 @@ export function claimsApi(h) {
     struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
     members: c.members.length, watcher: verdict.get(c.id) || null });
   return {
-    tick, post, replayJSON, programOf, refresh, state: st,
+    tick, post, replayJSON, programOf, refresh, state: st, log,
     _probe: async (c) => { const lv = await leaves(c), hr = await honest(c); return { leaves: lv && lv.length, firstWrong: lv ? C.firstWrong(hr.leaves, lv) : null }; },
     handlers: {
       "GET /api/eco/claims": async () => {

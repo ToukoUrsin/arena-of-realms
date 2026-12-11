@@ -325,7 +325,8 @@ export function ecoApi(h) {
     const mine = h.claims.state.claims.slice(before).filter((c) => c.world === world);
     if (job) for (const [k] of steps) {
       const c = mine.find((x) => (k === W.key("replay") ? x.kind === "replay" : x.kind === "population"));
-      h.step(job, k, c ? { status: "ok", claim: c.id, posted: c.posted, until: c.until } : { status: "ok" });
+      const lg = c && h.claims.log.find((x) => x.what === "post" && x.height === c.posted && x.world === world && x.kind === c.kind);
+      h.step(job, k, c ? { status: "ok", claim: c.id, posted: c.posted, until: c.until, tx: lg ? { height: lg.height, gasUsed: lg.gasUsed, hash: lg.hash } : undefined } : { status: "ok" });
     }
   }
   function playAll(job) {

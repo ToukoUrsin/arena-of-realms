@@ -39,8 +39,10 @@ The chain now checks runs instead of re-running them. New packages, all deployed
   1,791,000 (21,719,332 gas, agreed). Tool: `tools/hashchain-demo.mjs`.
 - Gas per release, measured: the release of Third Strike Forgiver (blocks 1,789,917 to 1,790,000), 29 txs, 14.73B gas
   = league matches 3.29B (ecoleague 0.47B, noisy league 2.83B) + Enter 0.03B + replays and populations 11.42B
-  (ecology/v1 4.03B, noisy/ecology 4.94B, v2 1.27B, noisy/replay 1.18B). Now: league 3.29B + Enter + 4 posts
-  (PostReplay at most 58.0M, PostPopulation at most 106.3M with 33 programs) = about 3.65B in 13 txs.
+  (ecology/v1 4.03B, noisy/ecology 4.94B, v2 1.27B, noisy/replay 1.18B). After, measured on a live release through
+  the app (builder test entry "Builder claims test Pavlov", blocks 1,791,513 to 1,791,581): 13 txs, 3.06B gas = Enter
+  26.4M + league matches 2.69B (ecoleague 0.34B, noisy league 2.35B) + PostReplay 64.7M and 65.1M + PostPopulation
+  108.1M and 108.4M (34 programs). The poster built both population claims only after re-computing their parents.
   Check: 70.0M (25 generations of 15 programs) to 169.7M (25 generations of 33). Release (returns every bond that is due): 5.6M to 7.1M gas; the first at block 1,791,093.
 - Tests (gno 1.8.1, drun): claimcheck 12 unit + 2 property (300 random one-wrong-step runs: exactly the interval with the
   bug strikes; random Merkle trees of 1 to 70 leaves), filetests eco14_checked (replay claims equal ecology/v2 for 16 of

@@ -41,6 +41,7 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756", // the live test of the noisy world, 2026-12-11
   "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b", // the builder's load test (two releases at once), 2026-12-11
   "gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df", "gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71", // the builder's load test (two releases at once), 2026-12-11
+  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8", // the builder's live test of a release with claims (round 5), 2026-12-11
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
@@ -1198,6 +1199,7 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if ((s.key === "fund" || s.key === "connect") && s.address) sub.push("address " + esc(s.address));
     // the forecast's headline here is the same sentence as in the forecast panel; the replay's is the realm's own
     if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline) + "<br>The " + s.replay.seeds + " forecast seeds depend only on your code, so the same code gets the same forecast; the league draws its real seed after entry.");
+    if (s.claim != null) sub.push('claim ' + s.claim + ' in <a href="#claims">checked/ecology</a>, open to challenge until block ' + fmt(s.until));
     if (s.key === "replay" && j.replay) sub.push("on chain: <b>" + esc(j.replay.headline) + "</b>");
     if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
     // the clean world's result, on chain, as soon as it is there (the noisy world's steps run after it)
