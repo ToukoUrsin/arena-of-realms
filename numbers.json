@@ -685,98 +685,18 @@
     }
    },
    "claimsPage": {
-    "capturedUTC": "2026-12-11 22:09",
-    "source": "https://hk-gnome-tavern-eco.fly.dev/ #claims (film-eco/src/screen/steps-cl16.json, headless Chrome); data /api/eco/claims (film-eco/src/screen/claims-api-16.json, fetched 22:09:18 UTC at block 1791678)",
+    "capturedUTC": "2026-12-11 22:28",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/ #claims (film-eco/src/screen/steps-cl16b.json, headless Chrome); data /api/eco/claims (film-eco/src/screen/claims-api-16b.json, fetched 22:28:01 UTC at block 1791987)",
     "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
-    "shownHeight": 1791684,
+    "shownHeight": 1791994,
     "claims": 80,
-    "open": 4,
-    "final": 74,
+    "open": 0,
+    "final": 78,
     "struck": 1,
     "void": 1,
     "checksLeftToday": 40,
     "windowBlocks": 300,
     "rowsShown": [
-     {
-      "id": 79,
-      "kind": "population",
-      "world": "noisy",
-      "seq": 19,
-      "name": "Builder claims test Pavlov",
-      "status": "open",
-      "note": "",
-      "posted": 1791581,
-      "until": 1791881,
-      "generations": [
-       19000,
-       20000
-      ],
-      "steps": 1000,
-      "every": 25,
-      "intervals": 40,
-      "bondGNOT": 1,
-      "blocksLeftShown": 197
-     },
-     {
-      "id": 78,
-      "kind": "population",
-      "world": "clean",
-      "seq": 19,
-      "name": "Builder claims test Pavlov",
-      "status": "open",
-      "note": "",
-      "posted": 1791579,
-      "until": 1791879,
-      "generations": [
-       19000,
-       20000
-      ],
-      "steps": 1000,
-      "every": 25,
-      "intervals": 40,
-      "bondGNOT": 1,
-      "blocksLeftShown": 195
-     },
-     {
-      "id": 77,
-      "kind": "replay",
-      "world": "noisy",
-      "seq": -1,
-      "name": "Builder claims test Pavlov",
-      "status": "open",
-      "note": "",
-      "posted": 1791526,
-      "until": 1791826,
-      "generations": [
-       0,
-       1000
-      ],
-      "steps": 1000,
-      "every": 50,
-      "intervals": 20,
-      "bondGNOT": 1,
-      "blocksLeftShown": 142
-     },
-     {
-      "id": 2,
-      "kind": "replay",
-      "world": "clean",
-      "seq": -1,
-      "name": "Tit for Two Tats",
-      "status": "final",
-      "note": "",
-      "posted": 1790810,
-      "until": 1791110,
-      "generations": [
-       0,
-       1000
-      ],
-      "steps": 1000,
-      "every": 50,
-      "intervals": 20,
-      "bondGNOT": 1,
-      "released": 1791118
-     },
      {
       "id": 1,
       "kind": "population",
@@ -825,6 +745,22 @@
       "blocksAfterPosted": 19
      }
     ],
+    "sectionText": {
+     "windowBlocks": 300,
+     "windowMinutesAbout": 18,
+     "checkpointEvery": {
+      "replays": 50,
+      "population": 25
+     },
+     "bondGNOT": 1
+    },
+    "checkForm": {
+     "claimDefault": 79,
+     "intervals": [
+      0,
+      39
+     ]
+    },
     "claimcheckLive": {
      "what": "the builder's deliberately wrong test claim (claim 0) struck by the watcher's challenge of one interval; claim 1, built on it, void in the same transaction",
      "strikeTxs": 1
