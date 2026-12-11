@@ -31,6 +31,7 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
   "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
   "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7", // the live test of the per-entry replay, 2026-12-11
+  "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c", // entered by the film's capture agent, 2026-12-11
   "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b", // entered by a test-judge agent the builder ran
   "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780", // entered by a test-judge agent the builder ran
   "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd", // entered by a test-judge agent the builder ran
