@@ -338,7 +338,7 @@ export function ecoApi(h) {
   // ---- the guest entry
   async function enterJob(job, key, w, ip) {
     try {
-      h.step(job, "check", { label: "Type-check, then the league's and the ecology's own code on their state from the chain (off chain): the forecast" });
+      h.step(job, "check", { label: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast" });
       const r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body });
       if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
       h.step(job, "check", { status: "ok", replay: brief(r.replay), forecast: r.forecast || undefined });

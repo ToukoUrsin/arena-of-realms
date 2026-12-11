@@ -29,6 +29,7 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
   "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
+  "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7", // the live test of the per-entry replay, 2026-12-11
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
@@ -136,7 +137,7 @@ const BY = { 1: "Anatol Rapoport", 2: "T. Nicolaus Tideman and Paula Chieruzzi",
 const LEG = ["#9fb4c4", "#cdbd9c", "#a9bfa8", "#d4b6a8", "#b7aecb", "#a0bfbe", "#d8c590", "#c0a9b7", "#b9c79f", "#c8aa9b", "#a3b2bb", "#d1c2aa", "#acb8a1", "#c6b2c2", "#b8b8ab"];
 const ENT = ["#c9c1b2", "#bdb4a4", "#d3cbbb"];
 const ACC = "#b4690e", HOT = "#6f6558";
-const ELABELS = { check: "Type-check, then the league's and the ecology's own code on their state from the chain (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls ecoleague.Enter: it joins the league's queue", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", replay: "Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, 1,000 generations", ecology: "The shared population runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched" };
+const ELABELS = { check: "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast", fund: "Fund your guest address with testnet GNOT", deploy: "Deploy your strategy as a realm under your address", live: "Wait for Onyx's code approvers to enable the package", enter: "Your realm calls ecoleague.Enter: it joins the league's queue", draw: "The league draws the next program's seed (a transaction that runs no program's code)", play: "The league plays the joining program's matches", replay: "Your replay of 1980 on chain: the 15 programs of 1980 and yours from equal shares, 1,000 generations", ecology: "The shared population runs the generations after the entry", unstick: "A match cannot be played in one transaction: record its moves so the side at fault can be benched" };
 const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forecast off chain, under your address", deploy: "Deploy your strategy as a realm (sign in Adena)", live: "Wait for Onyx to enable the new package", enter: "Your realm calls ecoleague.Enter (sign in Adena)", draw: ELABELS.draw, play: ELABELS.play, replay: ELABELS.replay, ecology: ELABELS.ecology };
 
 let CFG = { gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1" };
