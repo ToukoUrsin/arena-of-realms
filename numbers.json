@@ -462,6 +462,38 @@
     "extinctGen": 2020,
     "taker": "1980/tft"
    }
-  ]
+  ],
+  "filmSession": {
+   "capturedUTC": "2026-12-11 07:49-07:56",
+   "source": "https://hk-gnome-tavern-eco.fly.dev/ (film-eco/src/screen/steps-rel2.json, headless Chrome)",
+   "program": "Two-Betrayal Forgiver",
+   "forecastGens": 750,
+   "forecastPrograms": 19,
+   "forecastEntryShare": 0.01,
+   "forecastShare": 0.01,
+   "enteredGen": 5000,
+   "pageGen": 6000,
+   "shareAtPage": 0.01,
+   "chartTicks": {
+    "sharePct": [
+     0,
+     0.5,
+     1,
+     1.5
+    ],
+    "forecastGens": [
+     0,
+     10,
+     100,
+     750
+    ],
+    "pageGens": [
+     5000,
+     5010,
+     5100,
+     6000
+    ]
+   }
+  }
  }
 }

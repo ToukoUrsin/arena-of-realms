@@ -160,6 +160,14 @@ n.ecology = await (async () => {
       entryShare: Math.round(last.startShare * 1e4) / 1e4, shareNow: Math.round(last.share * 1e4) / 1e4, atGen: st.gen,
       extinctGen: last.extinctGen, builderDemo: last.ours || builderTests.includes(last.id) } : null,
     entries: demos.map((l) => ({ id: l.path, ours: true, entryToResultSeconds: l.seconds, share: l.share, extinctGen: l.extinctGen, taker: l.taker || "" })),
+    // what the film's in-world screen shows: one live session on the no-wallet front end, captured (not re-read from the chain)
+    filmSession: {
+      capturedUTC: "2026-12-11 07:49-07:56", source: "https://hk-gnome-tavern-eco.fly.dev/ (film-eco/src/screen/steps-rel2.json, headless Chrome)",
+      program: "Two-Betrayal Forgiver", forecastGens: 750, forecastPrograms: 19, forecastEntryShare: 0.01, forecastShare: 0.01,
+      enteredGen: 5000, pageGen: 6000, shareAtPage: 0.01,
+      // axis labels of the two charts on screen; labels, not claims
+      chartTicks: { sharePct: [0, 0.5, 1, 1.5], forecastGens: [0, 10, 100, 750], pageGens: [5000, 5010, 5100, 6000] },
+    },
   };
 })();
 const out = JSON.stringify(n, null, 1) + "\n";
