@@ -5,6 +5,7 @@ import http from "node:http";
 import { execFile } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import zlib from "node:zlib";
 import os from "node:os";
 import path from "node:path";
 import { wrap, slugify, normalizeBody, paramMismatch, WrapError } from "../tools/wrap.mjs";
@@ -1144,6 +1145,25 @@ const card = cardApi({ result: (id) => daily.result(id), live: async () => markO
   where: (id) => handlers["GET /api/eco/where"]({ headers: {}, socket: {} }, null, new URL("http://x/?path=" + encodeURIComponent(id))) });
 const mcp = mcpApi({ handlers, jobs, origin: originOf, mark: markOurs });
 const INDEX = path.join(PUBLIC, "index.html");
+// text responses go gzipped when the browser accepts it (a phone's first view: HTML, CSS and scripts in fewer bytes);
+// static files are kept in memory with their gzip
+const fileCache = new Map(), zipCache = new Map();
+function sendZipped(req, res, code, headers, buf, key) {
+  const zip = /\bgzip\b/.test(req.headers["accept-encoding"] || "") && buf.length > 1024 && /text|javascript|json|svg/.test(headers["content-type"] || "");
+  if (!zip) { res.writeHead(code, { ...headers, "content-length": buf.length }); return res.end(buf); }
+  let z = key && zipCache.get(key);
+  if (!z) { z = zlib.gzipSync(buf, { level: 6 }); if (key) zipCache.set(key, z); }
+  res.writeHead(code, { ...headers, "content-encoding": "gzip", vary: "accept-encoding", "content-length": z.length });
+  res.end(z);
+}
+function bakeStrike(html) {
+  const snap = strike.snapshot() || (NUMBERS.strike ? { height: NUMBERS.strike.height, tally: NUMBERS.strike.tally } : null);
+  if (!snap || !snap.tally) return html;
+  const t = snap.tally, fmt = (x) => (x == null ? "–" : Number(x).toLocaleString("en"));
+  return html.replace('<b id="t-lies">–</b>', '<b id="t-lies">' + fmt(t.lies) + "</b>").replace('<b id="t-struck">–</b>', '<b id="t-struck">' + fmt(t.struck) + "</b>")
+    .replace('<b id="t-median">–</b>', '<b id="t-median">' + fmt(t.medianBlocksToStrike) + "</b>").replace('<b id="t-addrs">–</b>', '<b id="t-addrs">' + fmt(t.strikers) + "</b>")
+    .replace('<p class="cap sc-who" id="sc-who"></p>', '<p class="cap sc-who" id="sc-who">Tally at block ' + fmt(snap.height) + ", read from the chain; reading newer blocks…</p>");
+}
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
@@ -1161,11 +1181,14 @@ http.createServer(async (req, res) => {
       const m = await card.meta(url, originOf(req)).catch(() => null);
       let html = fs.readFileSync(INDEX, "utf8");
       if (m) { html = html.replace(/(<meta name="description"[^>]*>)/, (x) => x + "\n" + m.tags); if (url.searchParams.get("p") || url.searchParams.get("r")) html = html.replace(/<title>[^<]*<\/title>/, () => "<title>" + m.title.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</title>"); }
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
-      return res.end(html);
+      // the strike console's tally, baked in from the server's last chain read (else numbers.json), labelled with its block,
+      // so a phone's first view has the numbers before the page's own read lands (app/public/strike.js replaces them)
+      if (f === INDEX && !url.searchParams.get("p")) html = bakeStrike(html);
+      return sendZipped(req, res, 200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }, Buffer.from(html));
     }
-    res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", "cache-control": f.endsWith(".html") ? "no-cache" : "public, max-age=300" });
-    fs.createReadStream(f).pipe(res);
+    const st = fs.statSync(f), key = f + ":" + st.mtimeMs;
+    if (!fileCache.has(key)) fileCache.set(key, fs.readFileSync(f));
+    return sendZipped(req, res, 200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", "cache-control": f.endsWith(".html") ? "no-cache" : "public, max-age=300" }, fileCache.get(key), key);
   } catch (e) {
     const code = typeof e.code === "number" ? e.code : 0;
     if (!code) console.error(new Date().toISOString(), req.method, url.pathname, String(e.message || e).slice(0, 600));

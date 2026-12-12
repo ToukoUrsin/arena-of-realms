@@ -227,6 +227,7 @@ export function strikeApi(h) {
     watcher: "npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY" };
   return {
     tick, state: st,
+    snapshot: () => (st.height ? { height: st.height, tally: tally() } : null),
     handlers: {
       "GET /api/strike": async (req, res) => {
         await Promise.race([fresh(), new Promise((r) => setTimeout(r, 6000))]).catch(() => {});
