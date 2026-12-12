@@ -1,7 +1,44 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-11 22:30 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 01:30 UTC.
+
+## Faster forecast and release (12 December 2026, deployed 01:09 UTC, app v=69)
+
+All numbers measured on the app's own machine (shared-cpu-1x, 512 MB; size unchanged) or live on Onyx.
+
+- **Forecast, native.** The forecast's matches run as Go compiled from the same Gno sources (`tools/native`:
+  the program, the 15 programs of 1980, `pd`, Gno's `math` and `math/rand`); type check and gas estimate stay on GnoVM;
+  maps, `cap()` and writes to a history fall back to the GnoVM filetest. Parity (`ref/native-parity.json`): 70 of 70
+  programs give the same result in every match of 8 clean and 4 noisy seeds (31 league entries on Onyx, the 26 of our test
+  agents' 30 inputs that give a program (the other 4 are refusals or an empty box), 13 edge cases of ours).
+- **Forecast processor time** (whole-machine /proc/stat before and after one `/api/eco/check`): 1.63, 1.43, 1.52 CPU-s;
+  1.6 to 1.7 s wall; first check after a boot 3.9 s. Before: about 10.4 to 10.8 CPU-s on GnoVM (our test agents saw
+  15 to 27 CPU-s per check and waits of 160 to 464 s behind the machine's CPU limit).
+- **Release** reuses the check that already ran for the same code (no second forecast). Sequential no-wallet releases
+  (check, then release): click to clean replay claim 59.1 s and 56.0 s, all steps 80.5 s and 81.5 s; of each, about 35 s
+  is Onyx's package approver. In Chrome (Forecast 1.8 s, then Release): clean claim 96 at block 1,794,514 about 50 s after
+  the click. A release from another IP 2.5 min later: 60.1 s, all steps 90 s. Before: 209 s click to clean claim.
+- **Two at once** (same second, from one other machine, both forecast first): both succeeded; clean result 89.1 s and
+  87.1 s, all steps 128.4 s and 126.3 s (their league Play took 24.4 s in 4 txs, both claims posted in one batch).
+  Home reads at the same time, all 200: `/` p50 68 ms (max 100), `/api/eco/state` 169 (198), `/api/eco/live` 71 (918),
+  `/api/eco/claims` 76 (106).
+- **Jobs and counters on disk.** Jobs, the no-wallet quota (12 a day, 3 per visitor) and the daily budget are written every 3 s
+  to `/tmp/arena-state/state.json` and read back when the server process restarts; a job that was running then ends with
+  what of it reached the chain. The machine has no volume: a deploy or machine restart starts them over, and `/api/job`
+  then says when the server started. A lost job in our test agents' run ("no such job") came from such a restart.
+- **Daily budget** 100 GNOT; claim bonds still held count as the treasury's own (they return after the 300-block window).
+  Measured: about 7.6 GNOT of fees and storage deposits per release, plus 4 GNOT of bonds returned later.
+- **First view**: what this is, the strategy box with Forecast and Release, the live shared population (`GET /api/eco/live`,
+  from the latest population claims) and a "Use p/claimcheck in your realm" block. Claims table: the 5 latest plus the
+  struck claim 0, with "show all".
+- **`r/addclaimcheck`**: 14 code lines that use `p/claimcheck` on a running sum; its test strikes only the wrong
+  interval. Deployed at block 1,794,260 (7.69M gas).
+- **Program page** shows the program's claim ids with links to checked/ecology and its share in each world; no raw API
+  hints. `/api/eco/where` finds programs that live in claims.
+- **Writer** keeps the user's chosen name and every part of the rule (listed under the result, parts not done are named);
+  a note whenever the words mention the last round, the final move or the end of the match (matches end at 100 to 199
+  moves, unknown to the program); AI names cut at a word, at most 40 characters.
 
 ## Numbers for the submission (2026-12-11 22:30 UTC, `numbers.json` `claims`, from `ref/claims/submission.json`)
 
@@ -90,6 +127,7 @@ The chain now checks runs instead of re-running them. New packages, all deployed
 | builder's re-entries of the 11 clean entries | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/*` | 1,782,234 to 1,782,458 | entered (noisy league only) |
 | class rooms (room -> entry paths, ranked by the replays) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/rooms` | 1,788,232 | live; demo room at 1,788,246 |
 | how-to: p/replicator in your own realm | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology` | 1,782,598 | live after 29 s |
+| how-to: p/claimcheck in your own realm | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck` | 1,794,260 | live |
 | demo entry "Tit for Two Tats" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t` | 1,772,495 | entered |
 | demo entry "Always Defect" (ours) | `gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld` | 1,772,515 | entered, extinct at generation 2,020 |
 

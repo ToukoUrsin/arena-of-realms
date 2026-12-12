@@ -10,6 +10,7 @@ In 1984 Robert Axelrod stopped reading his tournament as a league table and ran 
 - The noisy world: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology (and `noisy/league`, `noisy/replay`)
 - The runs as claims the chain checks on challenge (since 11 December 2026): https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology (package `p/claimcheck`)
 - Add an ecology to your own realm in ten lines: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addecology
+- Use `p/claimcheck` in your own realm in 14 lines (with its test): https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
 ## What the chain found
@@ -55,7 +56,7 @@ Gas per release (one entry, both worlds), measured on Onyx: before, the release 
 - **`ecology/v1`** reads the league through typed calls, runs at most 160,000 / n² generations per `Play` (anyone may call it), keeps history every 10 generations and draws its own stacked-area SVG.
 - **`ecology/v2`** replays 1980 for every league entry (`Play`, anyone may call it, runs one entry's 1,000 generations) and draws a ranked board and an SVG per entry.
 - **The VM guards state.** A strategy that writes the opponent's history (`theirs[i] = C`) is refused by the Gno VM: `cannot directly modify readonly tainted object`. No check of ours does that.
-- **Forecast, free.** For code not yet deployed, the app plays it with the league's own code under 8 forecast seeds (4 noisy) and runs the same replays off chain, clean and noisy (`tools/ecodry`). Nothing is stored.
+- **Forecast, free.** For code not yet deployed, the app type-checks it on GnoVM, then plays its matches under 8 forecast seeds (4 noisy) and runs the same replays off chain, clean and noisy (`tools/ecodry`). Since 12 December 2026 the forecast's matches run natively: the same Gno sources (the program, the 15 programs of 1980, `pd`, Gno's `math` and `math/rand`) compiled as Go with the Go toolchain in the image (`tools/native`); the type check and a gas estimate (one 199-move match) stay on GnoVM, and programs that use maps, `cap()` or write to a history still run on GnoVM. The chain still runs the real Gno. On 70 programs (31 league entries on Onyx, the 26 of our test agents' 30 inputs that give a program, 13 edge cases of ours) the native forecast equals the GnoVM forecast in every match of all 12 seeds: [ref/native-parity.json](ref/native-parity.json). Nothing is stored.
 
 ## Try it
 
@@ -84,7 +85,9 @@ Anyone can make a room (for example "ECON 101 week 5") on the app's Rooms sectio
 | property tests of p/replicator | 30 random populations of 2 to 30 programs: shares sum to exactly 2^40 units, none above it; extinction never reverses; program order changes nothing; Step equals a schoolbook 128-bit rule |
 | gas of a Step that skips extinct programs (measured, not deployed) | 1,000 generations of the founding 15: 1,061,372,400 → 572,003,685 gas (46% less), same shares to the unit |
 | claims (11 December 2026, Onyx) | post: 39.7M to 65.1M gas a replay, 61.2M to 108.4M a population run; a whole release 3.06B gas in 13 txs (was 14.73B in 29); challenge 21.7M (100 hashes) to 169.7M; release 5.6M to 7.1M |
-| two releases at once on the one shared-cpu-1x machine (live, 2026-12-11) | release 200 s (ETA 401 s), clean result after 90 s; the second check refused in 2.2 s with when to retry; home reads p50 475 ms, max 1.6 s, all 200 |
+| forecast processor time on the app's machine (shared-cpu-1x, 512 MB; whole-machine /proc/stat around one check, 12 December 2026) | 1.43 to 1.63 CPU-s, 1.6 to 1.7 s wall (first check after a boot 3.9 s); GnoVM forecast: about 10 CPU-s (median 10.0 s vs native 1.18 s in ref/native-parity.json) |
+| no-wallet release, click to clean result (live, 12 December 2026) | two in a row: 59.1 s and 56.0 s (forecast reused, not re-run; about 35 s of each is Onyx's package approver); in the browser 50 s; all steps done 80 to 90 s |
+| two releases at once on the one shared-cpu-1x machine (live, 12 December 2026, both forecast first) | both done: clean result after 89.1 s and 87.1 s, all steps 128.4 s and 126.3 s; home reads during it p50 68 to 169 ms by endpoint, max 0.92 s, all 200 (11 December: 200 s, second check refused) |
 
 ## Limits
 
@@ -92,7 +95,7 @@ Anyone can make a room (for example "ECON 101 week 5") on the app's Rooms sectio
 - A validator who reads a node's store and also enters could grind its seed.
 - The noisy forecast spreads widely over its 4 seeds (one misread can flip a replay); it is labelled simulated.
 - The forecast is a range over 8 forecast seeds; the chain's replay, with the seed drawn after entry, can land outside it.
-- The no-wallet path is custodial and capped per day (counters in memory); Onyx's RPC sometimes stalls for minutes and the app says so.
+- The no-wallet path is custodial and capped per day (12 entries, 3 per visitor). Jobs and counters are kept on disk across a restart of the server process; the machine has no volume, so a deploy or machine restart starts them over. Onyx's RPC sometimes stalls for minutes and the app says so.
 - New packages wait for Onyx's package approver before they can be called.
 
 More: [docs/ecology.md](docs/ecology.md) (rule, seeds, benching, gas), [docs/arena-v1.md](docs/arena-v1.md) (the first version: the 1980 tournament as a league table, still live at https://hk-gnome-tavern.fly.dev).
