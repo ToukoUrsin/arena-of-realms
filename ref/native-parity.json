@@ -1,0 +1,2181 @@
+{
+ "checked": "2026-12-12T00:09:00.916Z",
+ "chain": {
+  "clean": {
+   "members": 35,
+   "done": 35
+  },
+  "noisy": {
+   "members": 35,
+   "done": 35
+  }
+ },
+ "seeds": {
+  "clean": 8,
+  "noisy": 4
+ },
+ "programs": 70,
+ "same": 70,
+ "differ": 0,
+ "cpuMsMedian": {
+  "native": 1180,
+  "gnovm": 10000,
+  "note": "processor time of tools/ecodry's child processes for programs both runs played (native: type check, compile, link, matches, gas estimate; GnoVM: type check and the filetest), not counting the replay in JavaScript, on the machine this ran on (a 16-vCPU Fly machine) with 8 checks at a time"
+ },
+ "rows": [
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t",
+   "from": "league entry on Onyx",
+   "name": "Tit for Two Tats",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1500,
+    "native": {
+     "used": true,
+     "cpuMs": 230,
+     "steps": {
+      "compile": 80,
+      "link": 130,
+      "fc": 20
+     },
+     "ms": 248,
+     "gasCpuMs": 640
+    },
+    "gas": 7781137
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10810,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4498913646
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld",
+   "from": "league entry on Onyx",
+   "name": "Always Defect",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1480,
+    "native": {
+     "used": true,
+     "cpuMs": 250,
+     "steps": {
+      "compile": 100,
+      "link": 140,
+      "fc": 10
+     },
+     "ms": 268,
+     "gasCpuMs": 590
+    },
+    "gas": 6406400
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9130,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 3915275201
+   }
+  },
+  {
+   "label": "entry g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
+   "from": "league entry on Onyx",
+   "name": "Generous Tit for Tat",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1380,
+    "native": {
+     "used": true,
+     "cpuMs": 220,
+     "steps": {
+      "compile": 110,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 249,
+     "gasCpuMs": 550
+    },
+    "gas": 7783804
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9700,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4334755183
+   }
+  },
+  {
+   "label": "entry g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
+   "from": "league entry on Onyx",
+   "name": "Two-Betrayal Strike",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1200,
+    "native": {
+     "used": true,
+     "cpuMs": 230,
+     "steps": {
+      "compile": 110,
+      "link": 110,
+      "fc": 10
+     },
+     "ms": 255,
+     "gasCpuMs": 520
+    },
+    "gas": 7781137
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9700,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4576679817
+   }
+  },
+  {
+   "label": "entry g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
+   "from": "league entry on Onyx",
+   "name": "Two-Betrayal Forgiver",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1260,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 90,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 218,
+     "gasCpuMs": 600
+    },
+    "gas": 8475949
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10000,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4677161266
+   }
+  },
+  {
+   "label": "entry g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd",
+   "from": "league entry on Onyx",
+   "name": "Quarter Test",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1270,
+    "native": {
+     "used": true,
+     "cpuMs": 240,
+     "steps": {
+      "compile": 120,
+      "link": 100,
+      "fc": 20
+     },
+     "ms": 257,
+     "gasCpuMs": 550
+    },
+    "gas": 17212761
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 12410,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6137404994
+   }
+  },
+  {
+   "label": "entry g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b",
+   "from": "league entry on Onyx",
+   "name": "Three-Strike Copy",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1340,
+    "native": {
+     "used": true,
+     "cpuMs": 230,
+     "steps": {
+      "compile": 110,
+      "link": 110,
+      "fc": 10
+     },
+     "ms": 255,
+     "gasCpuMs": 650
+    },
+    "gas": 82002659
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 16940,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 10142930984
+   }
+  },
+  {
+   "label": "entry g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7",
+   "from": "league entry on Onyx",
+   "name": "Patient Echo",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1390,
+    "native": {
+     "used": true,
+     "cpuMs": 200,
+     "steps": {
+      "compile": 90,
+      "link": 90,
+      "fc": 20
+     },
+     "ms": 214,
+     "gasCpuMs": 670
+    },
+    "gas": 7781137
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9710,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4545198374
+   }
+  },
+  {
+   "label": "entry g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c",
+   "from": "league entry on Onyx",
+   "name": "Forgiving Copycat",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1320,
+    "native": {
+     "used": true,
+     "cpuMs": 240,
+     "steps": {
+      "compile": 110,
+      "link": 120,
+      "fc": 10
+     },
+     "ms": 254,
+     "gasCpuMs": 660
+    },
+    "gas": 7781137
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9140,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4506265421
+   }
+  },
+  {
+   "label": "entry g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a",
+   "from": "league entry on Onyx",
+   "name": "Grudge Score",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1150,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 70,
+      "link": 110,
+      "fc": 10
+     },
+     "ms": 201,
+     "gasCpuMs": 490
+    },
+    "gas": 22948862
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 13260,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6849334319
+   }
+  },
+  {
+   "label": "entry g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c",
+   "from": "league entry on Onyx",
+   "name": "Probe Apology Cycle",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1250,
+    "native": {
+     "used": true,
+     "cpuMs": 170,
+     "steps": {
+      "compile": 70,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 183,
+     "gasCpuMs": 470
+    },
+    "gas": 9951287
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9560,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4999150869
+   }
+  },
+  {
+   "label": "entry g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "from": "league entry on Onyx",
+   "name": "Odd Grudge",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1120,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 80,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 194,
+     "gasCpuMs": 430
+    },
+    "gas": 13781914
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10250,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5786420763
+   }
+  },
+  {
+   "label": "entry g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "from": "league entry on Onyx",
+   "name": "Nice Tester",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1070,
+    "native": {
+     "used": true,
+     "cpuMs": 170,
+     "steps": {
+      "compile": 80,
+      "link": 90,
+      "fc": 0
+     },
+     "ms": 183,
+     "gasCpuMs": 460
+    },
+    "gas": 19976637
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10710,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6767612772
+   }
+  },
+  {
+   "label": "entry g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b",
+   "from": "league entry on Onyx",
+   "name": "Builder load test A",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1170,
+    "native": {
+     "used": true,
+     "cpuMs": 250,
+     "steps": {
+      "compile": 90,
+      "link": 140,
+      "fc": 20
+     },
+     "ms": 251,
+     "gasCpuMs": 440
+    },
+    "gas": 15333131
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 11240,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5609670819
+   }
+  },
+  {
+   "label": "entry g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df",
+   "from": "league entry on Onyx",
+   "name": "Builder load test B",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1230,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 185,
+     "gasCpuMs": 610
+    },
+    "gas": 7832097
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8770,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4364171606
+   }
+  },
+  {
+   "label": "entry g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71",
+   "from": "league entry on Onyx",
+   "name": "Builder load test B",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1180,
+    "native": {
+     "used": true,
+     "cpuMs": 200,
+     "steps": {
+      "compile": 90,
+      "link": 90,
+      "fc": 20
+     },
+     "ms": 192,
+     "gasCpuMs": 400
+    },
+    "gas": 7832097
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9490,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4364171606
+   }
+  },
+  {
+   "label": "entry g1qz3ewahjlld9azzj2qp23ahh9lhzt0gm4fflsf/mutualdefectionbreakerb178",
+   "from": "league entry on Onyx",
+   "name": "Mutual Defection Breaker",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1060,
+    "native": {
+     "used": true,
+     "cpuMs": 200,
+     "steps": {
+      "compile": 90,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 206,
+     "gasCpuMs": 450
+    },
+    "gas": 9604753
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9630,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4807330368
+   }
+  },
+  {
+   "label": "entry g1ppqntzpas78z5d88r90zfrwmjasp2mezgqlw3j/thirdstrikeforgiverf901",
+   "from": "league entry on Onyx",
+   "name": "Third Strike Forgiver",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1130,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 80,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 185,
+     "gasCpuMs": 490
+    },
+    "gas": 18663158
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 11360,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6163791525
+   }
+  },
+  {
+   "label": "entry g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8",
+   "from": "league entry on Onyx",
+   "name": "Builder claims test Pavlov",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1090,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 80,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 184,
+     "gasCpuMs": 470
+    },
+    "gas": 7639630
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9590,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4466150510
+   }
+  },
+  {
+   "label": "entry g1tz8qelayq07a9myn2xdqsyx8k0nsf27whv7g3s/grudgemeterj5c2b",
+   "from": "league entry on Onyx",
+   "name": "Grudge Meter J",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1240,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 20
+     },
+     "ms": 200,
+     "gasCpuMs": 570
+    },
+    "gas": 74196558
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 21090,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 13349627862
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/ecotf2t",
+   "from": "league entry on Onyx",
+   "name": "Tit for Two Tats",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1140,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 90,
+      "link": 100,
+      "fc": 0
+     },
+     "ms": 193,
+     "gasCpuMs": 460
+    },
+    "gas": 7781281
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9310,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4499177497
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/ecoalld",
+   "from": "league entry on Onyx",
+   "name": "Always Defect",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1070,
+    "native": {
+     "used": true,
+     "cpuMs": 170,
+     "steps": {
+      "compile": 70,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 169,
+     "gasCpuMs": 460
+    },
+    "gas": 6406544
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8740,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 3915539068
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/generoustitfortatb724",
+   "from": "league entry on Onyx",
+   "name": "Generous Tit for Tat",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1350,
+    "native": {
+     "used": true,
+     "cpuMs": 260,
+     "steps": {
+      "compile": 110,
+      "link": 140,
+      "fc": 10
+     },
+     "ms": 270,
+     "gasCpuMs": 470
+    },
+    "gas": 7783948
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9370,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4335019054
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/twobetrayalstrike4780",
+   "from": "league entry on Onyx",
+   "name": "Two-Betrayal Strike",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1100,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 80,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 200,
+     "gasCpuMs": 480
+    },
+    "gas": 7781281
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9940,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4576943660
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/twobetrayalforgiver8fa3",
+   "from": "league entry on Onyx",
+   "name": "Two-Betrayal Forgiver",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1060,
+    "native": {
+     "used": true,
+     "cpuMs": 210,
+     "steps": {
+      "compile": 70,
+      "link": 130,
+      "fc": 10
+     },
+     "ms": 226,
+     "gasCpuMs": 450
+    },
+    "gas": 8476093
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10300,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4677425116
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/quartertestbbcd",
+   "from": "league entry on Onyx",
+   "name": "Quarter Test",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1360,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 20
+     },
+     "ms": 192,
+     "gasCpuMs": 510
+    },
+    "gas": 17212959
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 12260,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6137668894
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/threestrikecopy020b",
+   "from": "league entry on Onyx",
+   "name": "Three-Strike Copy",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1450,
+    "native": {
+     "used": true,
+     "cpuMs": 230,
+     "steps": {
+      "compile": 80,
+      "link": 130,
+      "fc": 20
+     },
+     "ms": 240,
+     "gasCpuMs": 800
+    },
+    "gas": 82002803
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 16810,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 10143194832
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/patientechodfb7",
+   "from": "league entry on Onyx",
+   "name": "Patient Echo",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1330,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 199,
+     "gasCpuMs": 690
+    },
+    "gas": 7781281
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9840,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4545462234
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/forgivingcopycat0b3c",
+   "from": "league entry on Onyx",
+   "name": "Forgiving Copycat",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1220,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 80,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 200,
+     "gasCpuMs": 530
+    },
+    "gas": 7781281
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9660,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4506529263
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/grudgescorec79a",
+   "from": "league entry on Onyx",
+   "name": "Grudge Score",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1140,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 90,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 194,
+     "gasCpuMs": 500
+    },
+    "gas": 22949060
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 13350,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6849598223
+   }
+  },
+  {
+   "label": "entry g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/e/probeapologycyclef97c",
+   "from": "league entry on Onyx",
+   "name": "Probe Apology Cycle",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1100,
+    "native": {
+     "used": true,
+     "cpuMs": 200,
+     "steps": {
+      "compile": 80,
+      "link": 110,
+      "fc": 10
+     },
+     "ms": 205,
+     "gasCpuMs": 450
+    },
+    "gas": 9951287
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10100,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4999150869
+   }
+  },
+  {
+   "label": "test input 1",
+   "from": "test input 1 of our test agents' 30, the body our AI writer wrote",
+   "name": "Tit for Tat",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1090,
+    "native": {
+     "used": true,
+     "cpuMs": 170,
+     "steps": {
+      "compile": 80,
+      "link": 80,
+      "fc": 10
+     },
+     "ms": 179,
+     "gasCpuMs": 470
+    },
+    "gas": 8192788
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9290,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4324235613
+   }
+  },
+  {
+   "label": "test input 2",
+   "from": "test input 2 of our test agents' 30, the body our AI writer wrote",
+   "name": "GTFT 10 Forgiveness",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1380,
+    "native": {
+     "used": true,
+     "cpuMs": 250,
+     "steps": {
+      "compile": 100,
+      "link": 140,
+      "fc": 10
+     },
+     "ms": 258,
+     "gasCpuMs": 680
+    },
+    "gas": 8723306
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10180,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5247946608
+   }
+  },
+  {
+   "label": "test input 3",
+   "from": "test input 3 of our test agents' 30, the body our AI writer wrote",
+   "name": "Pavlov 3-or-5 WSLS",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1150,
+    "native": {
+     "used": true,
+     "cpuMs": 210,
+     "steps": {
+      "compile": 70,
+      "link": 140,
+      "fc": 0
+     },
+     "ms": 228,
+     "gasCpuMs": 500
+    },
+    "gas": 10312981
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9920,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5210171334
+   }
+  },
+  {
+   "label": "test input 4",
+   "from": "test input 4 of our test agents' 30, the body our AI writer wrote",
+   "name": "Grim Trigger",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1220,
+    "native": {
+     "used": true,
+     "cpuMs": 200,
+     "steps": {
+      "compile": 90,
+      "link": 90,
+      "fc": 20
+     },
+     "ms": 207,
+     "gasCpuMs": 530
+    },
+    "gas": 45516542
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 12890,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6237580548
+   }
+  },
+  {
+   "label": "test input 5",
+   "from": "test input 5 of our test agents' 30, the body our AI writer wrote",
+   "name": "Joss",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1130,
+    "native": {
+     "used": true,
+     "cpuMs": 210,
+     "steps": {
+      "compile": 70,
+      "link": 130,
+      "fc": 10
+     },
+     "ms": 209,
+     "gasCpuMs": 480
+    },
+    "gas": 10020762
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10200,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5256850245
+   }
+  },
+  {
+   "label": "test input 6",
+   "from": "test input 6 of our test agents' 30, the body our AI writer wrote",
+   "name": "Random 50-50",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1150,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 20
+     },
+     "ms": 191,
+     "gasCpuMs": 500
+    },
+    "gas": 20396435
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 13020,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6964451395
+   }
+  },
+  {
+   "label": "test input 7",
+   "from": "test input 7 of our test agents' 30, the body our AI writer wrote",
+   "name": "Last Three Majority",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1140,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 80,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 179,
+     "gasCpuMs": 520
+    },
+    "gas": 11762747
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10050,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5066103995
+   }
+  },
+  {
+   "label": "test input 8",
+   "from": "test input 8 of our test agents' 30, the body our AI writer wrote",
+   "name": "Five-Round Majority",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1290,
+    "native": {
+     "used": true,
+     "cpuMs": 260,
+     "steps": {
+      "compile": 110,
+      "link": 140,
+      "fc": 10
+     },
+     "ms": 267,
+     "gasCpuMs": 490
+    },
+    "gas": 21090821
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 13490,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6881352104
+   }
+  },
+  {
+   "label": "test input 9",
+   "from": "test input 9 of our test agents' 30, the body our AI writer wrote",
+   "name": "tf2t",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1240,
+    "native": {
+     "used": true,
+     "cpuMs": 210,
+     "steps": {
+      "compile": 70,
+      "link": 130,
+      "fc": 10
+     },
+     "ms": 222,
+     "gasCpuMs": 460
+    },
+    "gas": 8774986
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9530,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4701730378
+   }
+  },
+  {
+   "label": "test input 10",
+   "from": "test input 10 of our test agents' 30, the body our AI writer wrote",
+   "name": "Drei-Züge-Mehrheit",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1090,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 80,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 201,
+     "gasCpuMs": 460
+    },
+    "gas": 9679271
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10000,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4644160794
+   }
+  },
+  {
+   "label": "test input 11",
+   "from": "test input 11 of our test agents' 30, the body our AI writer wrote",
+   "name": "Ojo por ojo con perdón periódico",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1130,
+    "native": {
+     "used": true,
+     "cpuMs": 210,
+     "steps": {
+      "compile": 90,
+      "link": 110,
+      "fc": 10
+     },
+     "ms": 218,
+     "gasCpuMs": 470
+    },
+    "gas": 13568884
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10940,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5708380067
+   }
+  },
+  {
+   "label": "test input 12",
+   "from": "test input 12 of our test agents' 30, the body our AI writer wrote",
+   "name": "Kaksi peräkkäistä",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1310,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 90,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 200,
+     "gasCpuMs": 630
+    },
+    "gas": 196240823
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 22500,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 23708134531
+   }
+  },
+  {
+   "label": "test input 13",
+   "from": "test input 13 of our test agents' 30, the body our AI writer wrote",
+   "name": "Two-Move Retaliation",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1380,
+    "native": {
+     "used": true,
+     "cpuMs": 200,
+     "steps": {
+      "compile": 70,
+      "link": 120,
+      "fc": 10
+     },
+     "ms": 213,
+     "gasCpuMs": 670
+    },
+    "gas": 11688586
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9660,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4572325689
+   }
+  },
+  {
+   "label": "test input 14",
+   "from": "test input 14 of our test agents' 30, body written by us from its words (the writer did not run on it)",
+   "name": "Input 14",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1270,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 80,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 200,
+     "gasCpuMs": 620
+    },
+    "gas": 8787746
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9340,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4245085572
+   }
+  },
+  {
+   "label": "test input 15",
+   "from": "test input 15 of our test agents' 30, body written by us from its words (the writer did not run on it)",
+   "name": "Input 15",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1180,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 186,
+     "gasCpuMs": 560
+    },
+    "gas": 6406544
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8950,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 3913974131
+   }
+  },
+  {
+   "label": "test input 16",
+   "from": "test input 16 of our test agents' 30, body written by us from its words (the writer did not run on it)",
+   "name": "Input 16",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1100,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 80,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 193,
+     "gasCpuMs": 470
+    },
+    "gas": 7441495
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9710,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4715750304
+   }
+  },
+  {
+   "label": "test input 17",
+   "from": "test input 17 of our test agents' 30, the body our AI writer wrote",
+   "name": "Cooperate Until Last Round",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1230,
+    "native": {
+     "used": true,
+     "cpuMs": 170,
+     "steps": {
+      "compile": 70,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 188,
+     "gasCpuMs": 450
+    },
+    "gas": 6850779
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8750,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4425112226
+   }
+  },
+  {
+   "label": "test input 18",
+   "from": "test input 18 of our test agents' 30, body written by us from its words (the writer did not run on it)",
+   "name": "Input 18",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1140,
+    "native": {
+     "used": true,
+     "cpuMs": 200,
+     "steps": {
+      "compile": 70,
+      "link": 110,
+      "fc": 20
+     },
+     "ms": 206,
+     "gasCpuMs": 460
+    },
+    "gas": 8691412
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8620,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4415045880
+   }
+  },
+  {
+   "label": "test input 23",
+   "from": "test input 23 of our test agents' 30, the body our AI writer wrote",
+   "name": "Patient Olive Branch",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1130,
+    "native": {
+     "used": true,
+     "cpuMs": 230,
+     "steps": {
+      "compile": 90,
+      "link": 130,
+      "fc": 10
+     },
+     "ms": 234,
+     "gasCpuMs": 480
+    },
+    "gas": 19240702
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 11350,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6543064775
+   }
+  },
+  {
+   "label": "test input 24",
+   "from": "test input 24 of our test agents' 30, the body our AI writer wrote",
+   "name": "Always Cooperate",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1060,
+    "native": {
+     "used": true,
+     "cpuMs": 160,
+     "steps": {
+      "compile": 60,
+      "link": 80,
+      "fc": 20
+     },
+     "ms": 168,
+     "gasCpuMs": 410
+    },
+    "gas": 5457513
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8750,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4133700333
+   }
+  },
+  {
+   "label": "test input 25",
+   "from": "test input 25 of our test agents' 30, body written by us from its words (the writer did not run on it)",
+   "name": "Input 25",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 970,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 176,
+     "gasCpuMs": 420
+    },
+    "gas": 9141819
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8320,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4299120622
+   }
+  },
+  {
+   "label": "test input 26",
+   "from": "test input 26 of our test agents' 30, body written by us from its words (the writer did not run on it)",
+   "name": "Input 26",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1060,
+    "native": {
+     "used": true,
+     "cpuMs": 220,
+     "steps": {
+      "compile": 110,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 218,
+     "gasCpuMs": 430
+    },
+    "gas": 7285206
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8970,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4602398497
+   }
+  },
+  {
+   "label": "test input 27",
+   "from": "test input 27 of our test agents' 30, body written by us from its words (the writer did not run on it)",
+   "name": "Input 27",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1090,
+    "native": {
+     "used": true,
+     "cpuMs": 160,
+     "steps": {
+      "compile": 70,
+      "link": 80,
+      "fc": 10
+     },
+     "ms": 170,
+     "gasCpuMs": 500
+    },
+    "gas": 13745391
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10990,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 5837389984
+   }
+  },
+  {
+   "label": "test input 28",
+   "from": "test input 28 of our test agents' 30, Gno code as typed",
+   "name": "Input 28",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1080,
+    "native": {
+     "used": true,
+     "cpuMs": 170,
+     "steps": {
+      "compile": 70,
+      "link": 90,
+      "fc": 10
+     },
+     "ms": 167,
+     "gasCpuMs": 430
+    },
+    "gas": 8192788
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 8960,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4333115289
+   }
+  },
+  {
+   "label": "test input 29",
+   "from": "test input 29 of our test agents' 30, Gno code as typed",
+   "name": "Input 29",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1030,
+    "native": {
+     "used": true,
+     "cpuMs": 160,
+     "steps": {
+      "compile": 70,
+      "link": 80,
+      "fc": 10
+     },
+     "ms": 173,
+     "gasCpuMs": 420
+    },
+    "gas": 8735690
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9710,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4500672421
+   }
+  },
+  {
+   "label": "test input 30",
+   "from": "test input 30 of our test agents' 30, Gno code as typed",
+   "name": "Input 30",
+   "same": true,
+   "what": "both refused at input",
+   "native": {
+    "ok": false,
+    "stage": "input",
+    "error": "line 2: bracket never closed"
+   },
+   "gnovm": {
+    "ok": false,
+    "stage": "input",
+    "error": "line 2: bracket never closed"
+   }
+  },
+  {
+   "label": "edge: crash on move 1",
+   "from": "edge case written by us",
+   "name": "Edge crash on move ",
+   "same": true,
+   "what": "both refused at run (line 1 native, not named GnoVM)",
+   "native": {
+    "ok": false,
+    "stage": "run",
+    "line": 1,
+    "cpuMs": 620,
+    "error": "strategy crashed: index out of range [0] with length 0\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].\n"
+   },
+   "gnovm": {
+    "ok": false,
+    "stage": "run",
+    "line": null,
+    "cpuMs": 3740,
+    "error": "strategy crashed: runtime error: slice index out of bounds: 0 (len=0) \nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs["
+   }
+  },
+  {
+   "label": "edge: crash in long matches",
+   "from": "edge case written by us",
+   "name": "Edge crash in long matches",
+   "same": true,
+   "what": "both refused at run (line 3 native, not named GnoVM)",
+   "native": {
+    "ok": false,
+    "stage": "run",
+    "line": 3,
+    "cpuMs": 620,
+    "error": "strategy crashed: index out of range [1] with length 0\nmine and theirs are empty on the first move: check len(theirs) > 0 before reading theirs[len(theirs)-1].\n"
+   },
+   "gnovm": {
+    "ok": false,
+    "stage": "run",
+    "line": null,
+    "cpuMs": 3330,
+    "error": "strategy crashed: runtime error: nil slice index (out of bounds) \nOn chain a crash fails the league's Play transaction; after 300 blocks anyone may bench the pr"
+   }
+  },
+  {
+   "label": "edge: map (runs on GnoVM)",
+   "from": "edge case written by us",
+   "name": "Edge map runs on GnoVM",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 10360,
+    "native": {
+     "used": false,
+     "why": "the program uses a map, and Go and Gno iterate maps in different orders"
+    },
+    "gas": 4468574446
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 10200,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4468574446
+   }
+  },
+  {
+   "label": "edge: writes a history (runs on GnoVM)",
+   "from": "edge case written by us",
+   "name": "Edge writes a history runs on GnoVM",
+   "same": true,
+   "what": "both refused at run (line not named native, not named GnoVM)",
+   "native": {
+    "ok": false,
+    "stage": "run",
+    "line": null,
+    "cpuMs": 3330,
+    "error": "The Gno VM refused the write. mine and theirs belong to the league realm (ecoleague), and another realm's code may only read them. The VM's own message: strateg"
+   },
+   "gnovm": {
+    "ok": false,
+    "stage": "run",
+    "line": null,
+    "cpuMs": 3400,
+    "error": "The Gno VM refused the write. mine and theirs belong to the league realm (ecoleague), and another realm's code may only read them. The VM's own message: strateg"
+   }
+  },
+  {
+   "label": "edge: append to a history",
+   "from": "edge case written by us",
+   "name": "Edge append to a history",
+   "same": true,
+   "what": "both refused at run (line not named native, not named GnoVM)",
+   "native": {
+    "ok": false,
+    "stage": "run",
+    "line": null,
+    "cpuMs": 3640,
+    "error": "The Gno VM refused the write. mine and theirs belong to the league realm (ecoleague), and another realm's code may only read them. The VM's own message: strateg"
+   },
+   "gnovm": {
+    "ok": false,
+    "stage": "run",
+    "line": null,
+    "cpuMs": 3770,
+    "error": "The Gno VM refused the write. mine and theirs belong to the league realm (ecoleague), and another realm's code may only read them. The VM's own message: strateg"
+   }
+  },
+  {
+   "label": "edge: chi-square test",
+   "from": "edge case written by us",
+   "name": "Edge chisquare test",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1280,
+    "native": {
+     "used": true,
+     "cpuMs": 260,
+     "steps": {
+      "compile": 110,
+      "link": 130,
+      "fc": 20
+     },
+     "ms": 274,
+     "gasCpuMs": 570
+    },
+    "gas": 60641947
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 19850,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 11710639802
+   }
+  },
+  {
+   "label": "edge: float sums",
+   "from": "edge case written by us",
+   "name": "Edge float sums",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1190,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 202,
+     "gasCpuMs": 540
+    },
+    "gas": 60211718
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 23000,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 13764090004
+   }
+  },
+  {
+   "label": "edge: normal and exponential draws",
+   "from": "edge case written by us",
+   "name": "Edge normal and exponential draws",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1150,
+    "native": {
+     "used": true,
+     "cpuMs": 180,
+     "steps": {
+      "compile": 60,
+      "link": 110,
+      "fc": 10
+     },
+     "ms": 196,
+     "gasCpuMs": 550
+    },
+    "gas": 38180355
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 16960,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 10120899077
+   }
+  },
+  {
+   "label": "edge: permutations",
+   "from": "edge case written by us",
+   "name": "Edge permutations",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1280,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 70,
+      "link": 100,
+      "fc": 20
+     },
+     "ms": 196,
+     "gasCpuMs": 640
+    },
+    "gas": 83104017
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 24800,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 18014157293
+   }
+  },
+  {
+   "label": "edge: endless recursion",
+   "from": "edge case written by us",
+   "name": "Edge endless recursion",
+   "same": true,
+   "what": "both refused at run (line 2 native, not named GnoVM)",
+   "native": {
+    "ok": false,
+    "stage": "run",
+    "line": 2,
+    "cpuMs": 1320,
+    "error": "the strategy ran out of stack or memory: usually a function that calls itself without end.\nOn chain a crash fails the league's Play transaction; after 300 block"
+   },
+   "gnovm": {
+    "ok": false,
+    "stage": "run",
+    "error": "the strategy used more than 700 MB of memory and was stopped: usually a function that calls itself without end."
+   }
+  },
+  {
+   "label": "edge: closures over loop variables",
+   "from": "edge case written by us",
+   "name": "Edge closures over loop variables",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1330,
+    "native": {
+     "used": true,
+     "cpuMs": 220,
+     "steps": {
+      "compile": 80,
+      "link": 100,
+      "fc": 40
+     },
+     "ms": 221,
+     "gasCpuMs": 450
+    },
+    "gas": 15278522
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 11500,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 6099094333
+   }
+  },
+  {
+   "label": "edge: integer overflow",
+   "from": "edge case written by us",
+   "name": "Edge integer overflow",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 1160,
+    "native": {
+     "used": true,
+     "cpuMs": 190,
+     "steps": {
+      "compile": 80,
+      "link": 100,
+      "fc": 10
+     },
+     "ms": 203,
+     "gasCpuMs": 560
+    },
+    "gas": 174378695
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 17140,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 28393460485
+   }
+  },
+  {
+   "label": "edge: reads past a history's end",
+   "from": "edge case written by us",
+   "name": "Edge reads past the end",
+   "same": true,
+   "what": "every match of 8 clean and 4 noisy seeds",
+   "native": {
+    "ok": true,
+    "cpuMs": 9720,
+    "native": {
+     "used": false,
+     "why": "the program reads the room of a slice (cap), which the native run marks"
+    },
+    "gas": 4954637712
+   },
+   "gnovm": {
+    "ok": true,
+    "cpuMs": 9310,
+    "native": {
+     "used": false,
+     "why": "the GnoVM run was asked for (--gnovm)"
+    },
+    "gas": 4954637712
+   }
+  }
+ ]
+}

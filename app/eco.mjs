@@ -656,7 +656,7 @@ export function ecoApi(h) {
       job.cleanAt = Date.now();
     } });
     try {
-      const CL = "Type-check, then play it against the 15 programs of 1980 with the league's code and replay 1980 with it under 8 forecast seeds (off chain): the forecast.";
+      const CL = "Type-check it on GnoVM, play it against the 15 programs of 1980 (the league's code and yours, compiled to Go from the same Gno source) and replay 1980 with it under 8 forecast seeds, off chain: the forecast.";
       h.step(job, "check", { label: CL + paceNote() });
       let r;
       try { r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body }, (n) => h.step(job, "check", { label: CL + ` Waiting: ${n} check${n > 1 ? "s" : ""} ahead of yours (the server runs one at a time).` })); }

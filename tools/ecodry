@@ -21,6 +21,9 @@
 // league's Forecast reads only for programs that never entered the league) is a stub unless an
 // entry imports it. The type check runs on the strategy with the real pd and a stub league with
 // the same Enter signature. Runs inside bwrap like tools/dryrun.
+// With ECODRY_NATIVE (the directory tools/native/native.mjs prepared) the lean dry run plays the
+// forecast's matches as compiled Go and keeps the type check and a gas estimate on GnoVM; --gnovm
+// forces the GnoVM filetest (tools/native/parity.mjs compares the two).
 // Env: GNO (gno binary), GNOROOT (gno source tree with gnovm/stdlibs).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -29,6 +32,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { wrap, normalizeBody, WrapError, ADMIN, ECOLEAGUE_PATH, NOISY_PATH } from "./wrap.mjs";
 import crypto from "node:crypto";
+import { nativeStrat, compileArgs } from "./native/native.mjs";
 import { trialJSON as replayJSON, legendPayFromCells, LEGENDS, trialPay, forecastHeadline, why } from "./replay.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -60,7 +64,7 @@ const argv = process.argv.slice(2);
 const opt = {};
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (["--json", "--keep", "--lint-only", "--no-lint"].includes(a)) opt[a.slice(2)] = true;
+  if (["--json", "--keep", "--lint-only", "--no-lint", "--gnovm", "--trials"].includes(a)) opt[a.slice(2)] = true;
   else if (a.startsWith("--")) opt[a.slice(2)] = argv[++i];
 }
 const JSON_OUT = !!opt.json;
@@ -119,19 +123,27 @@ function treeStats(root) {
   while (todo.length) { const x = todo.pop(); sum += rss.get(x) || 0; ms += cpu.get(x) || 0; for (const c of kids.get(x) || []) todo.push(c); }
   return { mb: sum / 1048576, cpuMs: ms };
 }
+// processor time (ms) of this process's finished children (they are waited for, so their own children count too)
+function childCpu() {
+  try { const st = fs.readFileSync("/proc/self/stat", "utf8"); const f = st.slice(st.lastIndexOf(")") + 2).split(" "); return (Number(f[13]) + Number(f[14])) * TICK_MS; } catch { return 0; }
+}
 const MEM_MSG = "the strategy used more than " + MEM_LIMIT_MB + " MB of memory and was stopped: usually a function that calls itself without end.";
-function run(args, timeoutMs, cpuMs = Infinity, cwd = ws) {
+// x.cmd: run that binary instead of gno; x.input: its standard input
+function run(args, timeoutMs, cpuMs = Infinity, cwd = ws, x = {}) {
   return new Promise((resolve) => {
     const env = { GOMAXPROCS: process.env.DRYRUN_GOMAXPROCS || "1", PATH: "/usr/bin:/bin", HOME: tmp, GNOHOME: path.join(tmp, "gnohome"), TMPDIR: tmp, GOCACHE: path.join(tmp, "gocache") };
     if (GNOROOT) env.GNOROOT = GNOROOT;
     // a soft heap limit makes Go collect sooner, so a dry run fits a small machine
     if (process.env.DRYRUN_GOMEMLIMIT) env.GOMEMLIMIT = process.env.DRYRUN_GOMEMLIMIT;
-    let cmd = GNO, full = args;
+    const bin = x.cmd || GNO;
+    let cmd = bin, full = args;
     if (SANDBOX) {
       cmd = "/usr/bin/bwrap";
-      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", cwd, GNO, ...args];
+      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", cwd, bin, ...args];
     }
-    const p = spawn(cmd, full, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+    const c0 = childCpu();
+    const p = spawn(cmd, full, { cwd, env, stdio: [x.input != null ? "pipe" : "ignore", "pipe", "pipe"] });
+    if (x.input != null) p.stdin.end(x.input);
     CHILDREN.add(p);
     p.on("close", () => CHILDREN.delete(p));
     let out = "", timedOut = false;
@@ -147,7 +159,7 @@ function run(args, timeoutMs, cpuMs = Infinity, cwd = ws) {
       if (s.mb > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); }
       else if (s.cpuMs > cpuMs) { cpuOut = true; timedOut = true; p.kill("SIGKILL"); }
     }, 200);
-    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: used, peakMB: Math.round(peak) }); });
+    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: Math.max(used, childCpu() - c0), peakMB: Math.round(peak) }); });
   });
 }
 const left = () => DEADLINE_MS - (Date.now() - t0);
@@ -306,6 +318,53 @@ function copyPkg(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
   for (const f of fs.readdirSync(src)) if ((f.endsWith(".gno") && !f.endsWith("_test.gno")) || f === "gnomod.toml") fs.copyFileSync(path.join(src, f), path.join(dst, f));
 }
+// a '1' for each program of 1980 benched in the league
+const bench = (c) => c.members.slice(0, LEGENDS).map((m) => (Number(m.benched) ? "1" : "0")).join("");
+// ---- the native forecast (tools/native): the same matches as compiled Go, the type check and
+// the gas estimate on GnoVM. Falls back to the GnoVM filetest below when the Go compiler refuses
+// what Gno accepted, when the program uses a map (Go and Gno iterate maps in different orders) or
+// when it writes to a history it was given (the chain refuses that; the GnoVM run says how).
+const NATIVE = process.env.ECODRY_NATIVE || "";
+const NATIVE_CPU_MS = Number(process.env.ECODRY_NATIVE_CPU_MS || 20_000);
+let outp = null, gas = 0, testCpu = 0, testPeak = 0, native = null;
+if (opt.gnovm) native = { used: false, why: "the GnoVM run was asked for (--gnovm)" };
+else if (LEAN && NATIVE && fs.existsSync(path.join(NATIVE, "importcfg"))) {
+  const body = normalizeBody(opt["body-file"] ? fs.readFileSync(opt["body-file"], "utf8") : opt.body);
+  if (/\bmap\s*\[/.test(body)) native = { used: false, why: "the program uses a map, and Go and Gno iterate maps in different orders" };
+  else if (/\bcap\s*\(/.test(body)) native = { used: false, why: "the program reads the room of a slice (cap), which the native run marks" };
+  else {
+    const nt0 = Date.now(), nd = path.join(tmp, "native");
+    fs.mkdirSync(nd, { recursive: true });
+    fs.copyFileSync(path.join(ROOT, "tools/native/zzmain.go"), path.join(nd, "zzmain.go"));
+    fs.writeFileSync(path.join(nd, w.slug + ".go"), nativeStrat(w.files[w.slug + ".gno"]));
+    const [cArgs, lArgs] = compileArgs(NATIVE, nd, ["zzmain.go", w.slug + ".go"]);
+    let cpu = 0, peak = 0;
+    const steps = {};
+    const step = async (a, x = {}) => { const r = await run(a.slice(1), left() - 500, NATIVE_CPU_MS, nd, { cmd: a[0], ...x }); cpu += r.cpuMs; peak = Math.max(peak, r.peakMB); steps[path.basename(a[0])] = r.cpuMs; return r; };
+    const comp = await step(cArgs);
+    const link = comp.code === 0 ? await step(lArgs) : null;
+    if (comp.code !== 0 || !link || link.code !== 0) native = { used: false, why: "the Go compiler did not build what Gno accepted: " + (comp.code !== 0 ? comp : link).out.trim().split("\n")[0].replace(/^.*?\.go:/, "line ").slice(0, 200) };
+    else {
+      const input = [SEEDS, nz ? NSEEDS : 0, codeKey, w.path, cellsJ.members.length + 1, cellsJ.done, bench(cellsJ), nz ? nCells.members.length + 1 : 0, nz ? nCells.done : 0, nz ? bench(nCells) : "000000000000000"].join(" ") + "\n";
+      const r = await step([path.join(nd, "fc")], { input, native: true });
+      const o = r.out.replaceAll(w.slug + ".go:", w.slug + ".gno:");
+      if (r.memOut) finish({ ok: false, stage: "run", path: w.path, error: MEM_MSG });
+      if (r.code === 0) { outp = o.split("\n"); native = { used: true, cpuMs: cpu, steps, ms: Date.now() - nt0 }; testCpu = cpu; testPeak = peak; }
+      else if (r.code === 3 && /@@written/.test(o)) native = { used: false, why: "the program writes to a history it was given" };
+      else if (r.timedOut && !r.cpuOut) finish({ ok: false, stage: "busy", path: w.path, cpuMs: lint.cpuMs + cpu, error: "the check ran out of time after " + Math.round((Date.now() - t0) / 1000) + " s because the server was busy. This says nothing about your strategy; try again in a minute." });
+      else if (r.timedOut) finish({ ok: false, stage: "timeout", path: w.path, cpuMs: lint.cpuMs + cpu, error: "the forecast's matches, compiled to Go, used more than " + Math.round(NATIVE_CPU_MS / 1000) + " s of processor time without finishing; a typical strategy needs well under 1 s. A strategy that loops over the whole history on every move, or never returns, would also run out of gas on chain: read only the last few moves." });
+      else {
+        const pm = (/^(?:panic: |fatal error: )(.*)$/m.exec(o) || [])[1] || o.trim().split("\n").slice(-3).join(" ");
+        const msg = /stack exceeds|stack overflow/.test(o) ? "stack overflow" : pm.replace(/ \[recovered\]$/, "").replace(/^runtime error: /, "");
+        finish({ ok: false, stage: "run", path: w.path, line: firstLine(o), cpuMs: lint.cpuMs + cpu,
+          error: hint(mapLines("strategy crashed: " + msg)).slice(0, 1900) + "\nOn chain a crash fails the league's Play transaction; after 300 blocks anyone may bench the program, and it never enters the population." });
+      }
+    }
+  }
+}
+if (outp) gas = await gasEstimate();
+
+if (!outp) {
 fs.mkdirSync(ws, { recursive: true });
 fs.copyFileSync(path.join(GNODIR, "gnowork.toml"), path.join(ws, "gnowork.toml"));
 for (const id of enterOrder) copyPkg(realmOf.get(id), path.join(ws, relOf(id)));
@@ -706,7 +765,6 @@ fs.writeFileSync(path.join(d, "gnomod.toml"), 'module = "gno.land/r/tavern/dryfc
 fs.writeFileSync(path.join(d, "doc.gno"), "// Package dryfc is the tools/ecodry filetest.\npackage dryfc\n");
 // The lean filetest (LEAN): the program enters both leagues after the 15 programs of 1980 only;
 // v is the index the full dry run gives it (every chain member, then the program: len(members)).
-const bench = (c) => c.members.slice(0, LEGENDS).map((m) => (Number(m.benched) ? "1" : "0")).join("");
 // planOf(k): every game's length and misreads for noisy forecast seed k (ForecastSeededV in the
 // noisy league's copy), with the league's own Len and misread: sha256 and SplitMix64 cost no gas here.
 const nsrc = nz ? fs.readFileSync(path.join(GNODIR, relOf(NOISY_PATH), "league.gno"), "utf8") : "";
@@ -851,8 +909,10 @@ if (test.code !== 0 || test.timedOut || errDir) {
       : hint(mapLines(panicMsg ? "strategy crashed: " + panicMsg : out.trim().split("\n").slice(-6).join("\n"))).slice(0, 1900) +
         (panicMsg ? "\nOn chain a crash fails the league's Play transaction; after " + 300 + " blocks anyone may bench the program, and it never enters the population." : "") });
 }
-const outp = ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, ""));
-const gas = Number((/\/\/ Gas:\n\/\/ (\d+)/.exec(src) || [])[1] || 0);
+outp = ((/\/\/ Output:\n([\s\S]*?)\n\n/.exec(src) || [])[1] || "").split("\n").map((l) => l.replace(/^\/\/ ?/, ""));
+gas = Number((/\/\/ Gas:\n\/\/ (\d+)/.exec(src) || [])[1] || 0);
+testCpu = test.cpuMs; testPeak = test.peakMB;
+}
 let forecast = null, runs, trialsAll, lpayAll, nForecast = null, nRuns = null, nTrials, nLpay;
 try {
   if (SHARED) forecast = JSON.parse(outp[outp.indexOf("@@forecast") + 1]);
@@ -901,8 +961,11 @@ if (nRuns) { // the same for the noisy world: 5 games per pair, 1% of moves misr
   nr.matches.push({ k: LEGENDS, name: "itself", mine: t.self, theirs: t.self, moves: t.selfMoves });
   noisy = { replay: nr, forecast: nForecast, chain: { gen: nEco.gen, leagueDone: nCells.done, members: nCells.members.length } };
 }
-finish({ ok: true, path: w.path, name: runs[0].name, replay, forecast, noisy, codeKey, gas: { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecasts" },
-  chain: { gen: ecoJ.gen, leagueDone: cellsJ.done, members: cellsJ.members.length }, sandbox: SANDBOX, cpuMs: lint.cpuMs + test.cpuMs, peakMB: Math.max(lint.peakMB, test.peakMB) });
+finish({ ok: true, path: w.path, name: runs[0].name, replay, forecast, noisy, codeKey,
+  gas: native && native.used ? { match: gas || null, moves: 199, txCap: QEVAL_GAS, fits: gas ? gas < QEVAL_GAS : null, note: "GnoVM gas of one 199-move match (the longest) of the program against itself, both sides played by the program; one transaction may use at most 3 billion gas" }
+    : { filetest: gas, qevalCap: QEVAL_GAS, note: "gas of the whole filetest: entering every member, loading the state, the matches and the forecasts" },
+  native: native || { used: false, why: "not set up here" }, ...(opt.trials ? { trials: trialsAll, ntrials: nTrials } : {}),
+  chain: { gen: ecoJ.gen, leagueDone: cellsJ.done, members: cellsJ.members.length }, sandbox: SANDBOX, cpuMs: lint.cpuMs + testCpu, peakMB: Math.max(lint.peakMB, testPeak) });
 
 // summarize: the replay over every forecast seed. One line per seed (the program's place,
 // share, peak and extinction, Tit for Tat's share), the range, and the run of the median
@@ -926,4 +989,76 @@ function summarize(rs) {
     // every seed's curve of the program and of Tit for Tat (1/65535, every 10 generations)
     curves: rs.map((r) => r.rows.map((row) => row[1 + r.programs.length - 1])), tftCurves: rs.map((r) => r.rows.map((row) => row[1])),
   };
+}
+
+// gasEstimate: the gas GnoVM charges for one match of the longest length (MaxLen, 199 moves) of the
+// program against itself, in a filetest in the type check's small workspace (pd, the program and a
+// stub league that keeps the strategy it is given). The chain charges each Play transaction for its
+// matches; one transaction may use at most 3 billion gas. Returns 0 when the estimate did not run.
+async function gasEstimate() {
+  const stub = path.join(lws, "r", ADMIN, "ecoleague/v1");
+  fs.writeFileSync(path.join(stub, "ecoleague.gno"), `// Package ecoleague here is tools/ecodry's gas-estimate stub of the league.
+package ecoleague
+
+import "gno.land/p/${ADMIN}/pd"
+
+var last pd.Strategy
+
+// Enter has the league's signature and keeps the strategy.
+func Enter(cur realm, s pd.Strategy) int {
+	last = s
+	return 0
+}
+
+// SelfMatch plays the strategy against itself for n moves, as the league's play does.
+func SelfMatch(n int) int64 {
+	a := last.NewPlayer(200, 1)
+	b := last.NewPlayer(200, 2)
+	ha := make([]pd.Move, 0, n)
+	hb := make([]pd.Move, 0, n)
+	var pa int64
+	for t := 0; t < n; t++ {
+		x := a.Move(ha, hb)
+		y := b.Move(hb, ha)
+		if x != pd.C {
+			x = pd.D
+		}
+		if y != pd.C {
+			y = pd.D
+		}
+		ha = append(ha, x)
+		hb = append(hb, y)
+		pa += int64(pd.Score(x, y))
+	}
+	return pa
+}
+`);
+  const gd = path.join(lws, "dry", "gas");
+  fs.mkdirSync(path.join(gd, "filetests"), { recursive: true });
+  fs.writeFileSync(path.join(gd, "gnomod.toml"), 'module = "gno.land/r/tavern/drygas"\ngno = "0.9"\n');
+  fs.writeFileSync(path.join(gd, "doc.gno"), "// Package drygas is the tools/ecodry gas filetest.\npackage drygas\n");
+  fs.writeFileSync(path.join(gd, "filetests", "gas_filetest.gno"), `// PKGPATH: gno.land/r/tavern/main
+package main
+
+import (
+	"gno.land/r/${ADMIN}/ecoleague/v1"
+	strat ${JSON.stringify(w.path)}
+)
+
+func main(cur realm) {
+	strat.Enter(cross(cur))
+	println(ecoleague.SelfMatch(199))
+}
+
+// Output:
+// x
+
+// Gas:
+// 0
+`);
+  const g = await run(["test", "-update-golden-tests", "./dry/gas"], Math.min(30_000, left() - 500), 20_000, lws);
+  testCpu += g.cpuMs; testPeak = Math.max(testPeak, g.peakMB); native.gasCpuMs = g.cpuMs;
+  const s = fs.readFileSync(path.join(gd, "filetests", "gas_filetest.gno"), "utf8");
+  if (g.code !== 0 || /\/\/ Error:/.test(s)) { native.gasError = mapLines(((/\/\/ Error:\n((?:\/\/[^\n]*\n?)+)/.exec(s) || [])[1] || g.out).trim().split("\n").slice(-4).join(" ")).slice(0, 400); return 0; }
+  return Number((/\/\/ Gas:\n\/\/ (\d+)/.exec(s) || [])[1] || 0);
 }
