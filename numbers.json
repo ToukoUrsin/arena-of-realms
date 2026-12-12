@@ -994,6 +994,179 @@
      "checkpoints": 101,
      "start": "0"
     }
+   },
+   "gameV19e": {
+    "capturedUTC": "2026-12-12 03:41",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/ (static v=78; film-eco cap19/steps-g78.json, headless Chrome, 640x360 CSS at 3x)",
+    "what": "Play it yourself against the default opponent, then Make this my program, the writer and its free forecast (no release)",
+    "pageText": {
+     "payoffs": {
+      "bothCooperate": 3,
+      "bothDefect": 1,
+      "defector": 5,
+      "other": 0
+     },
+     "roundsBetween": [
+      12,
+      20
+     ],
+     "parityChecks": [
+      168,
+      168
+     ],
+     "leagueMatchEndBetween": [
+      100,
+      199
+     ],
+     "noisyMisreadPer": 100,
+     "ideaChars": [
+      78,
+      1000
+     ]
+    },
+    "opponent": {
+     "name": "Builder test: Nice Tester",
+     "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+     "selector": "leads, 73.2%",
+     "noisyShare": 0.732,
+     "noisyGen": 36000,
+     "cleanDiedOutGen": 13055
+    },
+    "rounds": 13,
+    "mine": "CCDCCCCCCCCCD",
+    "theirs": "CCCCCCCCCCCCC",
+    "scoreYou": 43,
+    "scoreThem": 33,
+    "scoresShownByRound": {
+     "you": [
+      3,
+      6,
+      11,
+      14,
+      17,
+      20,
+      23,
+      26,
+      29,
+      32,
+      35,
+      38,
+      43
+     ],
+     "them": [
+      3,
+      6,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33,
+      33
+     ]
+    },
+    "playedMostLike": {
+     "names": [
+      "Tit for Tat",
+      "Tideman and Chieruzzi",
+      "Shubik"
+     ],
+     "more": 8,
+     "same": 11,
+     "of": 13,
+     "next": {
+      "name": "Nydegger",
+      "same": 10,
+      "of": 13
+     }
+    },
+    "rule": "Cooperate on the first move, then copy the opponent's last move (Tit for Tat).",
+    "forecast": {
+     "seeds": 8,
+     "rank": [
+      1,
+      3
+     ],
+     "of": 16,
+     "share": [
+      0.1219,
+      0.1373
+     ],
+     "tft1980Rank": [
+      1,
+      2
+     ],
+     "tft1980Share": [
+      0.1298,
+      0.1318
+     ],
+     "programsOf1980": 15,
+     "medianLabels": {
+      "tftA": 0.131,
+      "tftB": 0.128
+     },
+     "chartTicks": {
+      "sharePct": [
+       5,
+       10,
+       15
+      ]
+     }
+    }
+   },
+   "progPageV19e": {
+    "capturedUTC": "2026-12-12 03:41 (page) and 03:46 (noisy chart, 800x450 CSS at 2.4x)",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/?p=<Forgiving Copycat> (static v=78; film-eco cap19/steps-p78.json and steps-p78b.json, headless Chrome)",
+    "program": "Builder test: Forgiving Copycat",
+    "noisy": {
+     "rank": 1,
+     "of": 16,
+     "share": 0.7321,
+     "peak": 0.7412,
+     "peakGen": 217,
+     "tftRank": 3,
+     "tftShare": 0.0853,
+     "chartLabels": {
+      "fc": 0.732,
+      "peak": 0.741,
+      "peakGen": 217,
+      "tft": 0.0853
+     },
+     "chartTicksPct": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100
+     ],
+     "chartGens": [
+      0,
+      10,
+      100,
+      1000
+     ]
+    },
+    "league": {
+     "rank": 28,
+     "of": 50,
+     "pointsPerMove": 2.805,
+     "points": 21492,
+     "moves": 7663,
+     "matches": 50
+    },
+    "shareCard": {
+     "cleanShare": 0.0077,
+     "cleanGen": 36000,
+     "cleanPeak": 0.01,
+     "noisy": "not yet (its claim is not posted yet)",
+     "enteredHeight": 1779895,
+     "noiseShownPct": 1
+    }
    }
   }
  },
