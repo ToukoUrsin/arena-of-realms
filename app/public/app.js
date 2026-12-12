@@ -754,7 +754,10 @@ async function renderProgram(id) {
     let msg = cap1(e.message) + ".";
     if (e.code === 404 && !MOCK) {
       const w = await api("/api/eco/where?path=" + encodeURIComponent(id)).catch(() => null);
-      if (w?.league) msg = w.league.benched ? "The league benched this program" + (w.league.why ? ": " + w.league.why : "") + ". It never entered the population." : w.league.queued != null ? "It is in the league's queue" + (w.league.played != null ? ", " + w.league.played + " of " + w.league.of + " matches played" : "") + ". It enters the population when the league has played all its matches and the ecology's next Play runs." : msg;
+      if (PROG_ID !== id) return;
+      if (w?.claims && (w.claims.clean || w.claims.noisy || w.claims.list.length)) { renderClaimProgram(id, w); return; }
+      if (w?.league && !w.league.benched && w.league.queued == null && w.league.joined) msg = "It has played all its league matches; its replay and its population run are posted as claims on checked/ecology within a minute or two. This page shows them once they land.";
+      else if (w?.league) msg = w.league.benched ? "The league benched this program" + (w.league.why ? ": " + w.league.why : "") + ". It never entered the population." : w.league.queued != null ? "It is in the league's queue" + (w.league.played != null ? ", " + w.league.played + " of " + w.league.of + " matches played" : "") + ". It enters the population when the league has played all its matches and the ecology's next Play runs." : msg;
       else if (w) msg = "No program with this id has entered the league or the population. The link may be mistyped.";
     }
     $("prog-verdict").textContent = msg;
@@ -794,6 +797,19 @@ async function renderProgram(id) {
   if (PROG_ID !== id) return;
   const s = lg?.standings.find((x) => x.id === p.id);
   $("prog-league").innerHTML = s ? 'In <a href="#league">the league</a>: <b>' + ord(s.place) + " of " + lg.standings.length + "</b>, " + (s.score / s.moves).toFixed(3) + " points per move (" + fmt(s.score) + " points in " + fmt(s.moves) + " moves, " + s.games + " matches)." : "";
+}
+// an entry that joined after 11 December 2026: its runs are claims on checked/ecology (no ecology/v1 record)
+function renderClaimProgram(id, w) {
+  const c = w.claims, nm = $("prog-name").textContent || id.split("/").pop();
+  document.title = nm + ": " + (c.clean ? pct(+c.clean.share) + " of the population" : "its claims") + " · Arena of Realms";
+  const claimLink = (x) => '<a href="' + esc(c.page) + '" title="checked/ecology on gnoweb lists every claim with its status">claim ' + x.id + "</a>";
+  const what = (x) => (x.world === "noisy" ? "noisy world, " : "") + (x.kind === "replay" ? "its replay of 1980" : "the shared population's run it joined") + ", " + esc(x.status) + (x.status === "open" && x.until ? " until block " + fmt(x.until) : "");
+  const world = (x, label) => x ? "<b>" + label + "</b>: " + (x.extinctGen >= 0 ? "died out at generation " + fmt(x.extinctGen) : "holds <b>" + pct(+x.share) + "</b> of the population at generation " + fmt(x.gen)) + (+x.peak > +x.share * 1.002 ? " (peak " + pct(+x.peak) + " at generation " + fmt(x.peakGen) + ")" : "") + ", from claim " + x.claim + " (" + esc(x.status) + ")." : "";
+  $("prog-verdict").innerHTML = "<b>" + esc(nm) + "</b> joined the shared population after 11 December 2026, when its runs became claims on checked/ecology: the server runs the replicator and posts the result, and anyone can challenge any interval of it, which the chain then recomputes in a transaction (p/claimcheck). " +
+    [world(c.clean, "Clean world"), world(c.noisy, "Noisy world")].filter(Boolean).join(" ");
+  $("prog-facts").innerHTML = c.list.length ? "<dt>Its claims</dt><dd>" + c.list.map((x) => claimLink(x) + " <small>" + what(x) + "</small>").join("<br>") + "</dd>" : "";
+  $("prog-cap").innerHTML = "Read from checked/ecology's claims (each claim's final state is on chain; the generations in between are this server's run of the same arithmetic, which the chain recomputes for any interval on challenge). " + '<a href="#claims">The claims table</a>.';
+  $("prog-links").innerHTML = '<a href="' + esc(sourceURL({ id })) + '">Its realm and source</a>.';
 }
 const REDRAW = {};
 // an entry whose share never moves between entries: say why, when the payoffs show it (every program alive, this
@@ -915,14 +931,17 @@ $("ask").addEventListener("submit", async (ev) => {
     code.value = res.body; nameIn.value = res.name; lines(); saveCode(); pressed(-1); staleForecast();
     setMismatch(res.body, differs);
     code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
+    const partsHtml = Array.isArray(res.parts) && res.parts.length ? '<ul class="parts">' + res.parts.map((p) => "<li>“" + esc(p.asked) + "” → " + esc(p.code) + "</li>").join("") + "</ul>" : "";
     if (res.failed) {
       // a write the VM refused (a cheat the code tried) is the answer to the request, not a bug in the code
       if (VM_REFUSED.test(res.failed)) say("askout", esc(res.model) + " wrote “" + esc(res.name) + "” and the check ran it in the Gno VM, which refused what the code tried: " + esc(res.failed) + "\nThe code is in the editor below; the league runs the same VM, so it would refuse it there too.", "bad");
       else say("askout", esc(res.model) + " wrote “" + esc(res.name) + "”, but the check stopped it: " + esc(res.failed) + "\nThe code is in the editor below; you can fix it by hand.", "bad");
+      if (differs || partsHtml) $("askout").innerHTML += (differs ? "<br><b>Not exactly what you asked.</b> " + esc(differs) : "") + partsHtml;
       return;
     }
     let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below" + (res.replay ? "; its forecast is in step 2." : "; the forecast runs now.");
     if (differs) h = "<b>Not exactly what you asked.</b> " + esc(differs) + "<br>" + h;
+    if (partsHtml) h += "<br>Each part of your words, and what the code does for it:" + partsHtml;
     say("askout", h, differs ? "warn" : "");
     $("wprogress").hidden = true;
     if (res.replay) { $("fc-status").hidden = true; renderForecast(res, res.ms); } else forecast();
@@ -1030,7 +1049,9 @@ async function renderReplay(id) {
   $("prog-replay-head").innerHTML = '<span class="tagline">On chain: its own replay of 1980' + (MOCK ? ", sample data" : "") + "</span><b>" + esc(r.headline) + "</b>";
   const draw = () => drawRun($("prog-replay-chart"), r, innerWidth < 640 ? 250 : 310);
   draw(); REDRAW.replay = draw;
-  $("prog-replay-cap").innerHTML = "The 15 programs of 1980 and " + esc(nm) + " start at 1/16 each, and " + fmt(r.gens) + " generations of Axelrod's rule ran on chain in " + fmt(r.plays) + " transaction" + (r.plays === 1 ? "" : "s") + " (ecology/v2's <code>Play</code>, which anyone may call), with the payoffs of their league matches. " +
+  $("prog-replay-cap").innerHTML = (r.claim
+    ? "The 15 programs of 1980 and " + esc(nm) + " start at 1/16 each, and " + fmt(r.gens) + " generations of Axelrod's rule run with the payoffs of their league matches: this server ran them and posted the result as claim " + r.claim.id + " on checked/ecology (" + esc(r.claim.status) + "), which anyone can challenge; the chain then recomputes the challenged interval in a transaction. "
+    : "The 15 programs of 1980 and " + esc(nm) + " start at 1/16 each, and " + fmt(r.gens) + " generations of Axelrod's rule ran on chain in " + fmt(r.plays) + " transaction" + (r.plays === 1 ? "" : "s") + " (ecology/v2's <code>Play</code>, which anyone may call), with the payoffs of their league matches. ") +
     esc(nm) + " in amber, Tit for Tat in blue, the other 14 in grey; one record every " + fmt(r.every) + " generations, square-root time. " + (r.page ? '<a href="' + esc(r.page) + '">The realm draws the same run on gnoweb</a>.' : "");
   $("prog-replay-why").innerHTML = r.why ? "<b>Why its league place and its share differ.</b> " + esc(r.why.text) : "";
 }

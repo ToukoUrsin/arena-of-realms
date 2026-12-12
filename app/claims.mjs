@@ -303,7 +303,7 @@ export function claimsApi(h) {
     struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
     members: c.members.length, watcher: verdict.get(c.id) || null });
   return {
-    tick, post, postFor, replayJSON, programOf, refresh, state: st, log,
+    tick, post, postFor, replayJSON, programOf, refresh, state: st, log, realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""),
     _probe: async (c) => { const lv = await leaves(c), hr = await honest(c); return { leaves: lv && lv.length, firstWrong: lv ? C.firstWrong(hr.leaves, lv) : null }; },
     handlers: {
       "GET /api/eco/claims": async () => {

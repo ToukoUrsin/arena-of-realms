@@ -308,7 +308,7 @@ export function ecoApi(h) {
     catch (e) {
       if (!/no run for/.test(String(e.message))) throw e;
       r = await h.claims.replayJSON(W.noisy ? "noisy" : "clean", id).catch(() => null);
-      if (!r) throw notFound("no replay for " + id + " yet: it runs once the program has played all its league matches (see /api/eco/" + (W.noisy ? "noisy/" : "") + "where?path=" + id + ")");
+      if (!r) throw notFound("no replay for " + id + " yet: it runs once the program has played all its league matches");
     }
     r.headline = runHeadline(r);
     r.page = r.claim ? h.gnoweb + "/r/" + r.claim.realm.replace(/^gno\.land\/r\//, "") : h.gnoweb + "/r/" + W.R2.replace(/^gno\.land\/r\//, "") + ":entry/" + id;
@@ -737,7 +737,7 @@ export function ecoApi(h) {
         const np = await NW.qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
         job.noisyResult = np ? { ...np, page: h.gnoweb + "/r/" + NECO.replace(/^gno\.land\/r\//, "") + ":prog/" + w.path } : await h.claims.programOf("noisy", w.path).catch(() => null);
       }
-      if (!job.result && !job.replay) job.error = "the program finished its league matches but is not in the population (benched?): see /api/eco/where?path=" + w.path;
+      if (!job.result && !job.replay) job.error = "the program finished its league matches but is not in the population yet (benched, or its claims are still being posted): its program page shows which";
       job.timing = { seconds: Math.round((Date.now() - job.t0) / 1000), steps: job.steps.map((s) => ({ key: s.key, seconds: s.t1 ? Math.round((s.t1 - s.t0) / 1000) : null })) };
       learnTimes(job);
       h.bust(); expire();
@@ -783,6 +783,15 @@ export function ecoApi(h) {
   // 30-second ones are fresh for most visitors
   const warm = async () => { for (const k of Object.keys(HOTREADS)) { HOT.add(k); await snapRead(k, () => read(HOTREADS[k][1])).catch(() => {}); } };
   setTimeout(warm, 2000); setInterval(warm, 25_000);
+  // an entry's claims on checked/ecology (its replay of 1980 and the shared-population run it joined, in each
+  // world) and its share at the end of the latest population claim that holds it
+  async function claimsOf(p) {
+    if (!h.claims.state.claims.length) await h.claims.refresh().catch(() => {});
+    const list = h.claims.state.claims.filter((c) => c.entry === p).map((c) => ({ id: c.id, world: c.world, kind: c.kind, status: c.status, posted: c.posted, until: c.until }));
+    const [clean, noisy] = await Promise.all(["clean", "noisy"].map((w) => h.claims.programOf(w, p).catch(() => null)));
+    const brief = (x) => (x ? { share: x.program.share, peak: x.program.peak, peakGen: x.program.peakGen, extinctGen: x.program.extinctGen, gen: x.program.gen, claim: x.claim.id, status: x.claim.status } : null);
+    return { list, clean: brief(clean), noisy: brief(noisy), realm: h.claims.realm, page: h.claims.page };
+  }
   // after an entry has played, the next read of each is a fresh one
   const expire = () => { for (const x of snaps.values()) x.t = 0; };
 
@@ -799,7 +808,7 @@ export function ecoApi(h) {
       if (!ID_RE.test(id)) throw bad("bad program id: 1980/<name> or a realm path");
       return snap("eco-prog" + id, 5000, () => read(async () => {
         const st = await qE("StateJSON()");
-        if (!st.programs.some((p) => p.id === id)) throw notFound("no program " + id + " in the population (yet): see /api/eco/where?path=" + id);
+        if (!st.programs.some((p) => p.id === id)) throw notFound("no program " + id + " in ecology/v1's population");
         return { ...(await qE("ProgJSON(" + JSON.stringify(id) + ")")), page: page(id) };
       }));
     },
@@ -970,12 +979,14 @@ export function ecoApi(h) {
       return read(async () => {
         const [cells, lg, st] = await Promise.all([qL("CellsJSON()"), qL("LeagueJSON()"), qE("StateJSON()")]);
         const i = cells.members.findIndex((m) => m.id === p);
-        if (i < 0) return { path: p, league: null, ecology: null };
+        if (i < 0) return { path: p, league: null, ecology: null, claims: null };
         const m = cells.members[i], qi = lg.queue.findIndex((x) => x.i === i), qm = lg.queue[qi], bm = lg.benched.find((x) => x.i === i);
         const pr = st.programs.find((x) => x.id === p);
         return { path: p,
           league: { i, queued: qi >= 0 ? qi : null, drawn: m.drawn, joined: m.joined, benched: m.benched, why: bm ? bm.why : "", played: qm && qm.joining ? qm.played : null, of: qm && qm.joining ? qm.of : null },
-          ecology: pr ? { k: pr.k, share: pr.share, startGen: pr.startGen, extinctGen: pr.extinctGen, page: page(p) } : null };
+          ecology: pr ? { k: pr.k, share: pr.share, startGen: pr.startGen, extinctGen: pr.extinctGen, page: page(p) } : null,
+          // since 11 December 2026 an entry's runs are claims on checked/ecology (app/claims.mjs)
+          claims: await claimsOf(p) };
       });
     },
   };

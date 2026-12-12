@@ -315,6 +315,15 @@ async function sendMsgs(key, msgs, { max = GAS_MAX, gas = 0, simulateOnly = fals
         return r;
       } catch (e) {
         const s = String(e.out || e.message || e);
+        // the node stopped waiting for the block (broadcast_tx_commit's own timeout) after taking the transaction:
+        // it is in the mempool and usually lands a block or two later. The account's sequence says when it has.
+        if (/request timeout|timed out waiting for tx/i.test(s)) {
+          for (let i = 0; i < 20; i++) {
+            await new Promise((r) => setTimeout(r, 2500));
+            const now = await account(k.addr).catch(() => null);
+            if (now && now.seq > acc.seq) { nextSeq.set(k.addr, acc.seq + 1); return { height: await height().catch(() => 0), gasUsed: 0, hash: "", storage: 0, result: "", unconfirmed: true }; }
+          }
+        }
         // refused before a block (a node behind on the sequence): read the account again and sign again, twice
         if (/signature verification failed|wrong sequence|unauthorized/i.test(s) && attempt < 2) { nextSeq.delete(k.addr); await new Promise((r) => setTimeout(r, 2500)); continue; }
         // the transaction was in a block and failed there: its sequence is used
@@ -731,7 +740,7 @@ async function writeJob(job, idea) {
       let body = normalizeBody(w.body);
       step(job, wk, { status: "ok", model: w.model, how: w.how, lines: body.split("\n").length });
       job.model = w.model;
-      job.attempts.push({ name: w.name, body, how: w.how, differs: w.differs });
+      job.attempts.push({ name: w.name, body, how: w.how, differs: w.differs, parts: w.parts });
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
       const check = job.eco ? ecoCheck : dryCheck;
       step(job, ck, { label: job.eco ? "Type-check, play it against the fifteen programs of 1980 and replay 1980 with it under 8 forecast seeds (off chain)." + (await ecoPaceNote()) : "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
@@ -741,14 +750,14 @@ async function writeJob(job, idea) {
       if (r.stage === "busy") { // not the program's fault: give the visitor's write back
         writes = Math.max(0, writes - 1); if (job.ip) writeIp.set(job.ip, Math.max(0, (writeIp.get(job.ip) || 1) - 1));
         step(job, ck, { status: "failed", error: r.error + " (this write was not counted against today's limit)" });
-        job.result = { name: w.name, body, how: w.how, model: w.model, failed: r.error + " This write was not counted against today's limit; the code above is the model's, unchecked.", attempts: attempt };
+        job.result = { name: w.name, body, how: w.how, parts: w.parts, differs: w.differs || "", model: w.model, failed: r.error + " This write was not counted against today's limit; the code above is the model's, unchecked.", attempts: attempt };
         job.done = true;
         return;
       }
       if (r.ok && !job.eco && !r.gas?.fits) r = { ok: false, stage: "gas", error: `it plays correctly off chain but would use about ${(r.gas.chainEstimate / 1e9).toFixed(2)} billion gas, over the 3 billion a transaction may use: ${GAS_ADVICE}` };
       if (r.ok) {
         step(job, ck, { status: "ok", dry: job.eco ? undefined : r });
-        job.result = { name: w.name, body, how: w.how, differs: w.differs || "", model: w.model, dry: job.eco ? undefined : { place: r.place, avg: r.avg, gas: r.gas }, forecast: job.eco ? r.forecast : undefined, replay: job.eco ? r.replay : undefined, noisy: job.eco ? r.noisy || undefined : undefined, ms: job.eco ? r.ms : undefined, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
+        job.result = { name: w.name, body, how: w.how, parts: w.parts, differs: w.differs || "", model: w.model, dry: job.eco ? undefined : { place: r.place, avg: r.avg, gas: r.gas }, forecast: job.eco ? r.forecast : undefined, replay: job.eco ? r.replay : undefined, noisy: job.eco ? r.noisy || undefined : undefined, ms: job.eco ? r.ms : undefined, attempts: attempt, earlier: job.attempts.slice(0, -1).map((a) => a.error).filter(Boolean) };
         job.done = true;
         return;
       }
@@ -757,7 +766,7 @@ async function writeJob(job, idea) {
       job.attempts[job.attempts.length - 1].error = err;
       // The VM refused what the program tried (e.g. writing to the arena's history): that is the answer, not a bug to fix.
       if (/Gno VM refused|readonly|read-only|cannot modify|unauthorized|external realm|not owned/i.test(err) || r.stage === "timeout" || r.stage === "internal" || (/panic|crashed/i.test(err) && /\bpanic\(/.test(body))) {
-        job.result = { name: w.name, body, how: w.how, model: w.model, failed: err, attempts: attempt };
+        job.result = { name: w.name, body, how: w.how, parts: w.parts, differs: w.differs || "", model: w.model, failed: err, attempts: attempt };
         job.done = true;
         return;
       }
