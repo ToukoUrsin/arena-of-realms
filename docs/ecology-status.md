@@ -3,7 +3,7 @@
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
 (hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 03:14 UTC.
 
-## Release feedback, folded page, own watcher (12 December 2026, app v=76)
+## Release feedback, folded page, own watcher (12 December 2026, deployed, app v=78)
 
 - **Why one release took about 3 minutes (02:31 UTC, two releases at once), from Onyx blocks and the server log.**
   Patient Accountant: fund 02:31:09, deploy :13, live :35, Enter :40, clean claim 02:32:12, noisy claim 02:33:52.
