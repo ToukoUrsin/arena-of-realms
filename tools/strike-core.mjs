@@ -19,6 +19,15 @@ export const GNOSCAN = "https://gnoscan.io";
 export const MIN_BOND = 100_000, WINDOW = 300, MAX_EVERY = 1000, MAX_POINTS = 1025, TX_GAS_CAP = 3_000_000_000;
 // a test lie: 100,000 hashes, a checkpoint every 1,000 (101 checkpoints; one challenge re-runs 1,000 hashes)
 export const STEPS = 100_000, EVERY = 1000;
+// our keys: tavern (the realms' builder), tavern-treasury and its next three addresses (the noisy lane, the rule tables,
+// the bounty bot and backstop), tavern2, and the guest keys our own test runs used through the page before the page
+// marked builder tests in the memo (12 December 2026)
+export const OUR_KEYS = ["g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", "g147d0z668v6fdul728uj3zxv5ct6yvxuna84xfd", "g1t4apr8y052jnpdhzwzla0ewt08kkecvp6drxrj",
+  "g1tsk0tprfgca6zxfza9efem3ycdtmjxc53wg67n", "g1f2gxsgygzpazj43yzjjkvvlemy4czdk2aj5ks7", "g1qnmntc3ld8az3ndq0snvszmg62f5gktflfdf5y",
+  "g1kw5q7u2acs2n09n62jwd84lqgcq59qw7w2pdv4", "g10gvxja2tr4tf539cvrjspfadlsduhm8jgs0f9p",
+  "g17xuvuyasrey5w5n7wj2vxlsmv2z85a9zgmj8pw"]; // the last: our key for testing the open watcher from a fresh machine
+// how a transaction's memo or its sender says who it is: ours, a page visitor's guest key, or anyone else
+export const kindOf = (addr, memo = "") => (OUR_KEYS.includes(addr) || /\(Arena of Realms, ours\)/.test(memo) ? "ours" : /guest key held by hk-gnome-tavern-eco/.test(memo) ? "guest" : "other");
 export { leaf, proof, root, points, at, firstWrong, hex, csv };
 
 const sha = (b) => createHash("sha256").update(b).digest();
@@ -94,7 +103,7 @@ export function reader({ rpcs = RPCS, indexer = INDEXER, realm = HASHCHAIN } = {
   async function txs(from = 0) {
     const out = [];
     for (let h = from - 1, i = 0; i < 40; i++) {
-      const query = '{ getTransactions(where: { block_height: { gt: ' + h + ' }, success: { eq: true }, messages: { value: { MsgCall: { pkg_path: { eq: "' + realm + '" } } } } }, order: { heightAndIndex: ASC }, limit: 500) { hash block_height gas_used gas_wanted messages { value { ... on MsgCall { caller func args send pkg_path } } } } }';
+      const query = '{ getTransactions(where: { block_height: { gt: ' + h + ' }, success: { eq: true }, messages: { value: { MsgCall: { pkg_path: { eq: "' + realm + '" } } } } }, order: { heightAndIndex: ASC }, limit: 500) { hash memo block_height gas_used gas_wanted messages { value { ... on MsgCall { caller func args send pkg_path } } } } }';
       const r = await fetch(indexer, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }), signal: AbortSignal.timeout(20_000) }).then((x) => x.json());
       if (r.errors) throw new Error("indexer: " + JSON.stringify(r.errors).slice(0, 200));
       const xs = r.data?.getTransactions || [];

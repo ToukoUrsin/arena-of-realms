@@ -5,15 +5,13 @@ import fs from "node:fs";
 import path from "node:path";
 import * as S from "./strike-core.mjs";
 
-const OURS = new Set(["g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", "g147d0z668v6fdul728uj3zxv5ct6yvxuna84xfd", "g1t4apr8y052jnpdhzwzla0ewt08kkecvp6drxrj", "g1tsk0tprfgca6zxfza9efem3ycdtmjxc53wg67n", "g1f2gxsgygzpazj43yzjjkvvlemy4czdk2aj5ks7", "g1qnmntc3ld8az3ndq0snvszmg62f5gktflfdf5y"]);
-export async function strikeNumbers(ROOT, extraOurs = []) {
-  for (const a of extraOurs) OURS.add(a);
+export async function strikeNumbers(ROOT) {
   const read = (f) => (fs.existsSync(path.join(ROOT, f)) ? JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8")) : null);
   const R = S.reader(), n = await R.count(), height = await R.height(), claims = [];
   for (let i = 0; i < n; i++) claims.push(await R.claim(i));
   const txs = await R.txs(claims.length ? claims[0].posted : 0);
   const memoOf = (pred) => (txs.find((t) => (t.messages || []).some((m) => pred(m.value || {}, t))) || {});
-  const kind = (addr, memo = "") => (OURS.has(addr) || /\(Arena of Realms, ours\)/.test(memo) ? "ours" : /guest key held by hk-gnome-tavern-eco/.test(memo) ? "guest" : "other");
+  const kind = S.kindOf;
   const struck = claims.filter((c) => c.status === "struck");
   const strikeTx = (c) => memoOf((v, t) => v.func === "Check" && t.block_height === c.struckAt && v.caller === c.challenger && +v.args?.[0] === c.id);
   const lies = claims.filter((c) => { if (c.status === "struck") return true; const p = S.postOf(c, txs); return p && S.verdict(p).interval >= 0; });

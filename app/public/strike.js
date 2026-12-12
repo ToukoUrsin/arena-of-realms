@@ -38,10 +38,12 @@ function renderTally() {
   $("t-median").textContent = t.medianBlocksToStrike == null ? "–" : n(t.medianBlocksToStrike);
   $("t-addrs").textContent = n(t.strikers);
   const parts = [];
-  if (t.strikersOurs) parts.push(n(t.strikersOurs) + " ours (builder keys, our bounty bot and backstop)");
+  if (t.strikersOurs) parts.push(n(t.strikersOurs) + " ours (builder tests, our backstop; " + n(t.strikesOurs) + " strikes)");
   if (t.strikersGuest) parts.push(n(t.strikersGuest) + " test keys this page holds for visitors (" + n(t.strikesGuest) + " strikes)");
   parts.push(t.strikersOther ? n(t.strikersOther) + " other addresses (" + n(t.strikesOther) + " strikes)" : "none by any other address yet");
-  $("sc-who").innerHTML = "Who struck: " + parts.join("; ") + ". All from the chain: the claims in " + link(S.page, "checked/hashchain") + " and their transactions" +
+  const lb = t.liesBy || {};
+  const posted = [lb.ours ? n(lb.ours) + " by us (" + n(t.bountyLies) + " by the bounty bot, the rest builder tests)" : "", lb.guest ? n(lb.guest) + " by page visitors' test keys" : "", lb.other ? n(lb.other) + " by other addresses" : ""].filter(Boolean);
+  $("sc-who").innerHTML = (posted.length ? "Lies posted: " + posted.join(", ") + ". " : "") + "Who struck: " + parts.join("; ") + ". All from the chain: the claims in " + link(S.page, "checked/hashchain") + " and their transactions" +
     (t.strikeGas ? "; a strike re-ran 1,000 hashes for " + mgas(t.strikeGas.min) + " to " + mgas(t.strikeGas.max) + " gas (" + n(t.strikeGas.n) + ")" : "") + ". Block " + n(S.height) + ".";
 }
 

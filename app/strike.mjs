@@ -14,6 +14,8 @@
 import * as S from "../tools/strike-core.mjs";
 
 const MEMO = {
+  testLie: "strike-a-lie: builder test through the page (Arena of Realms, ours)",
+  testCatch: "strike-a-lie: builder test Catch through the page (Arena of Realms, ours)",
   guestLie: "strike-a-lie: test lie posted from the page by a visitor (guest key held by hk-gnome-tavern-eco)",
   guestCatch: "strike-a-lie: Catch pressed by a visitor (guest key held by hk-gnome-tavern-eco)",
   bountyLie: "strike-a-lie bounty: lie posted by our bounty bot (Arena of Realms, ours)",
@@ -32,7 +34,7 @@ export function strikeApi(h) {
   const CATCHES_PER_IP = +env("STRIKE_CATCHES_PER_IP", 6), CATCHES_PER_DAY = +env("STRIKE_CATCHES_PER_DAY", 60);
   const TREASURY_FLOOR = +env("STRIKE_TREASURY_FLOOR", 31_000_000);      // judges' guest paths keep at least 30 GNOT
   const LIE_FUND = 800_000, CATCH_FUND = 250_000;                          // what a guest needs: bond + fee + deposit; a Check's fee
-  const OURS = new Set(String(env("OUR_ADDRESSES", "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c,g147d0z668v6fdul728uj3zxv5ct6yvxuna84xfd,g1t4apr8y052jnpdhzwzla0ewt08kkecvp6drxrj,g1tsk0tprfgca6zxfza9efem3ycdtmjxc53wg67n,g1f2gxsgygzpazj43yzjjkvvlemy4czdk2aj5ks7,g1qnmntc3ld8az3ndq0snvszmg62f5gktflfdf5y")).split(",").filter(Boolean));
+  const OURS = new Set([...S.OUR_KEYS, ...String(env("OUR_ADDRESSES", "")).split(",").filter(Boolean)]);
   const note = (...a) => console.log(new Date().toISOString(), "strike:", ...a);
 
   const st = { claims: [], height: 0, at: 0, txs: [], txTo: FIRST_BLOCK - 1, error: null };
@@ -109,6 +111,7 @@ export function strikeApi(h) {
       strikesOurs: struck.filter((c) => kindOf(c.challenger, strikeTx(c)?.memo) === "ours").length, strikesGuest: struck.filter((c) => kindOf(c.challenger, strikeTx(c)?.memo) === "guest").length,
       strikesOther: struck.filter((c) => kindOf(c.challenger, strikeTx(c)?.memo) === "other").length,
       bountyLies: all().filter((c) => /bounty/.test(postTx(c)?.memo || "")).length,
+      liesBy: (() => { const o = { ours: 0, guest: 0, other: 0 }; for (const c of lies) o[kindOf(c.poster, postTx(c)?.memo)]++; return o; })(),
       strikeGas: checks1000.length ? { n: checks1000.length, min: checks1000[0], median: checks1000[Math.floor((checks1000.length - 1) / 2)], max: checks1000.at(-1) } : null,
       postGas: (() => { const g = gasOf("Post").sort((a, b) => a - b); return g.length ? { n: g.length, median: g[Math.floor((g.length - 1) / 2)] } : null; })(),
       by: addrs };
@@ -226,7 +229,7 @@ export function strikeApi(h) {
         await h.topUp(key, LIE_FUND, TREASURY_FLOOR);
         count();
         const seed = "test lie posted from the Strike-a-lie page (hk-gnome-tavern-eco) by guest key " + key.addr + " at " + new Date().toISOString();
-        const r = await postLie(key, { kind, interval, bond: S.MIN_BOND, memo: MEMO.guestLie, seed });
+        const r = await postLie(key, { kind, interval, bond: S.MIN_BOND, memo: h.isTest?.(req) ? MEMO.testLie : MEMO.guestLie, seed });
         return { ...r, address: key.addr, balance: await h.balance(key.addr).catch(() => null) };
       },
       "POST /api/strike/catch": async (req, res) => {
@@ -244,7 +247,7 @@ export function strikeApi(h) {
         await h.topUp(key, CATCH_FUND, TREASURY_FLOOR);
         const before = await h.balance(key.addr);
         count();
-        const r = await strike(key, c, MEMO.guestCatch);
+        const r = await strike(key, c, h.isTest?.(req) ? MEMO.testCatch : MEMO.guestCatch);
         const after = await h.balance(key.addr).catch(() => null);
         return { id, ...r, posted: c.posted, blocks: r.height - c.posted, bond: c.bond, poster: c.poster, address: key.addr, before, after, steps: c.steps, every: c.every, txGasCap: S.TX_GAS_CAP, gas: h.numbers?.strike || null };
       },
