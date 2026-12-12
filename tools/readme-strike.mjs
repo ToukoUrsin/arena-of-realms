@@ -14,7 +14,7 @@ const Q = String.fromCharCode(96); // a backtick
 const c = (s) => Q + s + Q;
 const t = N.tally, b = N.bound, e = b.ecology, hc = N.hashchain, ADM = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", GW = "https://onyx.testnets.gno.land";
 const popMax = e.measured.filter((m) => m.kind === "population").reduce((a, x) => (x.gasUsed > a.gasUsed ? x : a));
-const sg = N.strikeGas ? N.strikeGas.median : b.hashchain.heaviest;
+const sg = N.catchGas ? N.catchGas.gasUsed : b.hashchain.heaviest; // the one catch-gas number (numbers.json strike.catchGas)
 const w = N.watcherTest, rd = N.reader;
 const whole = hc.overhead + hc.perHash * N.rules.lieSteps; // re-running a whole test lie in one transaction (estimate)
 const block = [
@@ -45,7 +45,7 @@ const block = [
   "| realm | one claim | longest interval re-run | heaviest Check | of the cap | the whole claim in one transaction |",
   "|---|---|---|---|---|---|",
   "| [checked/ecology](" + GW + "/r/" + ADM + "/checked/ecology) | 1,000 generations of the ecology (" + n(popMax.programs) + " programs now) | 25 generations | " + g(e.heaviest) + " | " + pc(e.heaviest) + " | about " + g(40 * e.heaviest) + " (40 intervals), over the cap |",
-  "| [checked/hashchain](" + GW + "/r/" + ADM + "/checked/hashchain) | " + n(N.rules.lieSteps) + " sha256 hashes | " + n(b.hashchain.maxEvery) + " hashes | " + g(b.hashchain.heaviest) + " | " + pc(b.hashchain.heaviest) + " | about " + g(whole) + ", over the cap |",
+  "| [checked/hashchain](" + GW + "/r/" + ADM + "/checked/hashchain) | " + n(N.rules.lieSteps) + " sha256 hashes | " + n(b.hashchain.maxEvery) + " hashes | " + g(sg) + " | " + pc(sg) + " | about " + g(whole) + ", over the cap |",
   "| [addclaimcheck](" + GW + "/r/" + ADM + "/addclaimcheck) | steps of sum, up to 10,000 | " + n(b.addclaimcheck.maxEvery) + " steps | " + g(b.addclaimcheck.heaviest) + " | " + pc(b.addclaimcheck.heaviest) + " | |",
   "",
   "checked/ecology's Check grows with the square of the programs (least squares over the measured population Checks: " + n(e.fit.a) + " + " + n(e.fit.b) + " x programs^2). A season 1 league takes at most " + n(e.seasonMax.programs) + " programs: about " + g(e.seasonMax.gas) + ", " + pc(e.seasonMax.gas) + " of the cap; the cap would be reached at about " + n(e.programsAtCap) + ". " + b.verdict.charAt(0).toUpperCase() + b.verdict.slice(1) + ". Tools: " + c("tools/strike-gas.mjs") + ", " + c("tools/strike-bound.mjs") + "; the numbers are in " + c("numbers.json") + " (" + c("strike") + ").",

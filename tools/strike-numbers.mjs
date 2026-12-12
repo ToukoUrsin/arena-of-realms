@@ -23,6 +23,13 @@ export async function strikeNumbers(ROOT) {
   const bountyLies = claims.filter((c) => /bounty/.test(memoOf((v, t) => v.func === "Post" && t.block_height === c.posted && v.args?.[3] === c.final).memo || "")).length;
   const med = (xs) => (xs.length ? (xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2) : null);
   const vals = Object.values(by);
+  // the catch gas: what a strike of the current test lie (S.STEPS hashes) used on chain, median over every such strike;
+  // the one number the page and the README give for a catch
+  const cur = struck.filter((c) => c.steps === S.STEPS && c.every === S.EVERY).map((c) => +strikeTx(c).gas_used).filter(Boolean).sort((a, b) => a - b);
+  // the reading realm: live once Onyx's approver has enabled it
+  const READER = "gno.land/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders";
+  let readerLive = false, readerCount = 0;
+  try { readerLive = (await R.abci("vm/qfile", READER)).length > 0; if (readerLive) readerCount = +String(await R.abci("vm/qeval", READER + ".Count()")).replace(/[^0-9]/g, "") || 0; } catch {}
   return {
     realm: S.HASHCHAIN, height, rules: { window: S.WINDOW, minBond: S.MIN_BOND, maxEvery: S.MAX_EVERY, maxPoints: S.MAX_POINTS, lieSteps: S.STEPS, lieEvery: S.EVERY, txGasCap: S.TX_GAS_CAP },
     tally: { claims: claims.length, lies: lies.length, struck: struck.length, medianBlocksToStrike: med(d), blocksToStrike: d.length ? { min: d[0], max: d.at(-1) } : null,
@@ -33,7 +40,8 @@ export async function strikeNumbers(ROOT) {
     postGas: posts.length ? { n: posts.length, min: posts[0], median: med(posts), max: posts.at(-1) } : null,
     hashchain: read("ref/strike/gas.json")?.hashchain || null,
     bound: read("ref/strike/bound.json"),
-    reader: read("ref/strike/reader.json"),
+    catchGas: cur.length ? { gasUsed: Math.round(med(cur)), n: cur.length, steps: S.STEPS, basis: "median gas of the on-chain strikes of " + S.STEPS.toLocaleString("en") + "-hash test lies" } : null,
+    reader: (() => { const r = read("ref/strike/reader.json"); return r ? { ...r, live: readerLive, count: readerCount, summary: readerLive ? "Live on Onyx (submitted at block " + r.submitted.height.toLocaleString("en") + "; records so far: " + readerCount + "). Tested in a filetest and on a local gnodev chain (refused while Open, recorded once Final, refused when Struck or Void)." : r.summary } : null; })(),
     watcherTest: read("ref/strike/watcher-test.json"),
   };
 }

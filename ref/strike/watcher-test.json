@@ -16,5 +16,5 @@
   "tx": "zuS6Uisu72LvbVDfjC1yM/23utGif5e3MwJ5SF93IVc=",
   "result": "struck"
  },
- "summary": "Tested from a fresh directory in a Daytona sandbox (through drun), with no clone and no gnokey on PATH: npx fetched the watcher from the public repository, the watcher fetched gnokey, found claim 8 (a test lie by tavern) wrong from interval 11 and struck it from our test key g17xuv...8pw at block 1,815,518, 6 blocks after the lie (28,342,565 gas)."
+ "summary": "Tested from a fresh directory in a Daytona sandbox (through drun), with no clone and no gnokey on PATH: npx fetched the watcher from the public repository, the watcher fetched gnokey, found claim 8 (a test lie by tavern, 100,000 hashes: the length of the test lies before they grew to 500,000) wrong from interval 11 and struck it from our test key g17xuv...8pw at block 1,815,518, 6 blocks after the lie (28,342,565 gas)."
 }
