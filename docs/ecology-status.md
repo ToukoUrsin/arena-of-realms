@@ -26,7 +26,7 @@ All numbers measured on the app's own machine (shared-cpu-1x, 512 MB; size uncha
 - **Jobs and counters on disk.** Jobs, the no-wallet quota (12 a day, 3 per visitor) and the daily budget are written every 3 s
   to `/tmp/arena-state/state.json` and read back when the server process restarts; a job that was running then ends with
   what of it reached the chain. The machine has no volume: a deploy or machine restart starts them over, and `/api/job`
-  then says when the server started. A lost job in our test agents' run ("no such job") came from such a restart.
+  then says when the server started. A job lost in our test agents' run ("no such job", with the server's history reset) was such a restart; the logs no longer show whether a deploy or the process stopping caused it.
 - **Daily budget** 100 GNOT; claim bonds still held count as the treasury's own (they return after the 300-block window).
   Measured: about 7.6 GNOT of fees and storage deposits per release, plus 4 GNOT of bonds returned later.
 - **First view**: what this is, the strategy box with Forecast and Release, the live shared population (`GET /api/eco/live`,
