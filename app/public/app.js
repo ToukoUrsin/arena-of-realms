@@ -168,7 +168,8 @@ async function mockJob(id) {
     replay = { ...med, id: id2, name: nm, plays: 1, programs: med.programs.map((p) => (p.k === 15 ? { ...p, id: id2, name: nm } : p)), headline: "(sample data) " + nm + " ends " + ord(med.rank) + " of 16 with " + pct(med.share) + "." };
     sessionStorage.setItem("eco:mockreplay", JSON.stringify(replay));
   }
-  return { id, kind: "eco-enter", done, steps, result, replay, timing: done ? { seconds: Math.round(keys.length * dur / 1000) } : undefined };
+  return { id, kind: "eco-enter", done, steps, result, replay, timing: done ? { seconds: Math.round(keys.length * dur / 1000) } : undefined,
+    expect: Object.fromEntries(keys.map((k) => [k, 1])), expectFrom: "the sample data (not real releases)", ahead: 0 };
 }
 
 // ---------- constants ----------
@@ -658,7 +659,7 @@ async function loadNoisy() {
     const ps = st.programs, lead = [...ps].sort((a, b) => b.share - a.share)[0];
     const alive = ps.filter((p) => p.extinctGen < 0 && !(p.benchedGen >= 0)).length;
     $("noisy-now").innerHTML = '<span class="live" aria-hidden="true"></span><b>Noisy population, generation ' + fmt(st.gen) + "</b> on " + esc(CFG.chain || "onyx-1") + " · " + fmt(alive) + " of " + fmt(ps.length) + " programs alive" + (st.source ? " · from claim " + st.claim + ' on <a href="#claims" class="claims-link">checked/ecology</a>, ' + claimState(popClaim(st), st.height) : "");
-    facts.push("In the shared noisy population, " + esc(lead.name) + " holds the largest share, " + pct(lead.share) + ".");
+    facts.push("In the shared noisy population at generation " + fmt(st.gen) + ", " + esc(lead.name) + " holds the largest share, " + pct(lead.share) + ".");
     const ent = ps.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => b.startGen - a.startGen || b.k - a.k)[0];
     if (ent) facts.push("The latest entry, " + esc(ent.name) + ", came in at generation " + fmt(ent.startGen) + " with " + pct(ent.startShare) + (ent.extinctGen >= 0 ? " and died out at generation " + fmt(ent.extinctGen) : ent.benchedGen >= 0 ? " and was benched at generation " + fmt(ent.benchedGen) : "; at generation " + fmt(st.gen) + " it holds " + pct(ent.share)) + ".");
   }
@@ -700,7 +701,7 @@ async function loadNoisyPop() {
   };
   draw(); REDRAW.npop = draw;
   const entered = st.programs.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => a.startGen - b.startGen);
-  const fate = (p) => p.extinctGen >= 0 ? "extinct at " + fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched" : "now " + pct(p.share);
+  const fate = (p) => p.extinctGen >= 0 ? "extinct at " + fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched" : pct(p.share) + " at " + fmt(st.gen);
   $("npop-cap").innerHTML = (st.source ? "The noisy world's shared population as the chain's claims hold it: " + fmt(st.claims.length) + " runs of 1,000 generations on checked/ecology (claims " + st.claims[0] + " to " + st.claim + "), generation " + fmt(st.gen) + "; the latest is " + claimState(popClaim(st), st.height) + ". This server recomputes each run from the noisy league's stored matches to draw the generations in between (one point every " + fmt(hi.every * hi.stride) + "), and each ends on the state the chain holds. One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% when the noisy league has played its matches, then 1,000 more generations run."
       : "Read from noisy/ecology on " + esc(CFG.chain || "onyx-1") + ", generation " + fmt(st.gen) + asOfNote(st, hi) + ". One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% of the population when the noisy league has played its matches, then the realm runs 1,000 more generations.") +
     " The shares move on the noisy league's payoffs (five games per pair, 1% of moves misread). Tit for Tat in blue, the entries that reached the largest shares in colour, the other programs in grey. Entries in order: " +
@@ -739,12 +740,12 @@ function renderEvents() {
   h += dead.length ? "<ol>" + dead.map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + a(p) + '</span><span class="num">gen ' + fmt(p.extinctGen) + (p.taker ? " · " + esc(nameOf(p.taker)) : "") + "</span></li>").join("") + "</ol>" : "<p>No program has died out yet.</p>";
   h += "</div>";
   h += '<div class="ev"><h3>Entered since 1980 (' + ents.length + ")</h3>";
-  h += ents.length ? "<ol>" + ents.slice(0, 6).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + (p.ours ? '<span class="tag">' + oursLabel(p) + "</span>" : "") + (p.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '</span><span class="num">' + (p.extinctGen >= 0 ? "died gen " + fmt(p.extinctGen) : "now " + pct(p.share)) + "</span></li>").join("") + "</ol>" : '<p>None yet. <a href="#release">Release the first.</a></p>';
+  h += ents.length ? "<ol>" + ents.slice(0, 6).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + (p.ours ? '<span class="tag">' + oursLabel(p) + "</span>" : "") + (p.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '</span><span class="num">' + (p.extinctGen >= 0 ? "died gen " + fmt(p.extinctGen) : pct(p.share) + " at gen " + fmt(STATE.gen)) + "</span></li>").join("") + "</ol>" : '<p>None yet. <a href="#release">Release the first.</a></p>';
   h += "</div>";
   $("events").innerHTML = h;
   // the table view: every program, the same numbers
   const rows = [...ps].sort((x, y) => (x.extinctGen >= 0) - (y.extinctGen >= 0) || y.share - x.share || y.extinctGen - x.extinctGen);
-  let t = '<caption class="sr">Every program in the population</caption><thead><tr><th>Program</th><th class="n">Entered at gen</th><th class="n hide-s">Start share</th><th class="n">Peak (gen)</th><th class="n">Share now</th><th class="n">Extinct at gen</th><th class="hide-s">Gained most as it declined</th></tr></thead><tbody>';
+  let t = '<caption class="sr">Every program in the population</caption><thead><tr><th>Program</th><th class="n">Entered at gen</th><th class="n hide-s">Start share</th><th class="n">Peak (gen)</th><th class="n">Share at gen ' + fmt(STATE.gen) + '</th><th class="n">Extinct at gen</th><th class="hide-s">Gained most as it declined</th></tr></thead><tbody>';
   for (const p of rows) t += '<tr class="' + (p.id === acc ? "acc" : "") + '"><td>' + a(p) + '<span class="who">' + (p.legend ? "1980, " + esc(BY[p.legend] || "") : "by " + esc(short(p.author)) + (p.ours ? ", " + oursLabel(p) : "")) + '</span></td><td class="n">' + fmt(p.startGen) + '</td><td class="n hide-s">' + pct(p.startShare) + '</td><td class="n">' + pct(p.peak) + " (" + fmt(p.peakGen) + ')</td><td class="n">' + pct(p.share) + '</td><td class="n">' + (p.extinctGen >= 0 ? fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched " + fmt(p.benchedGen) : "alive") + '</td><td class="hide-s' + (p.taker ? "" : " dead") + '">' + (p.taker ? esc(nameOf(p.taker)) : "") + "</td></tr>";
   $("pop-table").innerHTML = t + "</tbody>";
 }
@@ -795,6 +796,7 @@ async function renderProgram(id) {
   const sec = $("prog");
   sec.hidden = false; $("hero").hidden = $("first").hidden = true; PROG_ID = id;
   renderReplay(id);
+  progNext(id);
   $("prog-name").textContent = nameOf(id) === id ? id.split("/").pop() : nameOf(id);
   $("prog-verdict").textContent = "Reading its curve from the chain…";
   $("prog-facts").innerHTML = ""; $("prog-links").innerHTML = ""; $("prog-league").textContent = ""; $("prog-chart").innerHTML = ""; $("prog-cap").textContent = "";
@@ -823,7 +825,7 @@ async function renderProgram(id) {
   const p = d.program, unit = d.unit || 65535, now = Math.max(STATE?.gen ?? 0, d.curve.at(-1)?.[0] ?? p.startGen);
   $("prog-name").textContent = p.name;
   renderShare(id, p.name);
-  document.title = p.name + ": " + (p.extinctGen >= 0 ? "extinct at generation " + fmt(p.extinctGen) : pct(p.share) + " of the population") + " · Arena of Realms";
+  document.title = p.name + ": " + (p.extinctGen >= 0 ? "extinct at generation " + fmt(p.extinctGen) : pct(p.share) + " of the population at generation " + fmt(now)) + " · Arena of Realms";
   const after = (g) => fmt(g - p.startGen);
   let v = p.legend ? "<b>" + esc(p.name) + "</b> was one of the fifteen programs of 1980 (" + esc(BY[p.legend] || "") + ") and started the founding run with " + pct(p.startShare) + " of the population. "
     : "<b>" + esc(p.name) + "</b>" + (p.ours ? ", a " + oursLabel(p) + "," : "") + " entered at generation " + fmt(p.startGen) + " with " + pct(p.startShare) + " of the population. ";
@@ -865,15 +867,50 @@ async function renderProgram(id) {
 function renderClaimProgram(id, w) {
   const c = w.claims, nm = $("prog-name").textContent || id.split("/").pop();
   renderShare(id, nm);
-  document.title = nm + ": " + (c.clean ? pct(+c.clean.share) + " of the population" : "its claims") + " · Arena of Realms";
+  document.title = nm + ": " + (c.clean ? pct(+c.clean.share) + " of the population at generation " + fmt(c.clean.gen) : "its claims") + " · Arena of Realms";
   const claimLink = (x) => '<a href="' + esc(c.page) + '" title="checked/ecology on gnoweb lists every claim with its status">claim ' + x.id + "</a>";
   const what = (x) => (x.world === "noisy" ? "noisy world, " : "") + (x.kind === "replay" ? "its replay of 1980" : "the shared population's run it joined") + ", " + esc(x.status) + (x.status === "open" && x.until ? " until block " + fmt(x.until) : "");
   const world = (x, label) => x ? "<b>" + label + "</b>: " + (x.extinctGen >= 0 ? "died out at generation " + fmt(x.extinctGen) : "holds <b>" + pct(+x.share) + "</b> of the population at generation " + fmt(x.gen)) + (+x.peak > +x.share * 1.002 ? " (peak " + pct(+x.peak) + " at generation " + fmt(x.peakGen) + ")" : "") + ", from claim " + x.claim + " (" + esc(x.status) + ")." : "";
   $("prog-verdict").innerHTML = "<b>" + esc(nm) + "</b> joined the shared population after 11 December 2026, when its runs became claims on checked/ecology: the server runs the replicator and posts the result, and anyone can challenge any interval of it, which the chain then recomputes in a transaction (p/claimcheck). " +
-    [world(c.clean, "Clean world"), world(c.noisy, "Noisy world")].filter(Boolean).join(" ");
+    [world(c.noisy, "Noisy world"), world(c.clean, "Clean world")].filter(Boolean).join(" ");
   $("prog-facts").innerHTML = c.list.length ? "<dt>Its claims</dt><dd>" + c.list.map((x) => claimLink(x) + " <small>" + what(x) + "</small>").join("<br>") + "</dd>" : "";
   $("prog-cap").innerHTML = "Read from checked/ecology's claims (each claim's final state is on chain; the generations in between are this server's run of the same arithmetic, which the chain recomputes for any interval on challenge). " + '<a href="#claims">The claims table</a>.';
   $("prog-links").innerHTML = '<a href="' + esc(sourceURL({ id })) + '">Its realm and source</a>.';
+}
+// What next, at the top of a program's page: after the visitor's own release, where it stands in both worlds (from
+// the release's job, as the chain recorded it), then the things to do: play it, check its claims, share it, write another
+function progNext(id) {
+  const box = $("prog-next");
+  box.hidden = true; box.innerHTML = "";
+  if (/^1980\//.test(id)) return;
+  let jr = null;
+  try { jr = JSON.parse(load("eco:justReleased") || "null"); } catch {}
+  const mineNow = jr && jr.path === id && Date.now() - jr.t < 6 * 3600_000;
+  const world = (r, label) => { const p = r && (r.program || r); if (!p || p.share == null) return ""; const g = p.gen ?? r.gen; return label + ": " + (p.extinctGen >= 0 ? "died out at generation " + fmt(p.extinctGen) : "<b>" + pct(+p.share) + "</b> of the shared population" + (g > 0 ? " at generation " + fmt(g) : "")); };
+  let h = "";
+  if (mineNow) {
+    const lines = [world(jr.noisy, "Noisy world"), world(jr.clean, "Clean world")].filter(Boolean);
+    const reps = [jr.noisyReplay && "noisy world: " + esc(jr.noisyReplay), jr.replay && "clean world: " + esc(jr.replay)].filter(Boolean);
+    h += '<h2>Your program is in</h2><p>' + (lines.length ? lines.join(" · ") + "." : "Its results are on the way: this page fills in as the chain records them.") + (reps.length ? " Replay of 1980 with it, " + reps.join("; ") : "") + "</p>";
+  }
+  h += '<div class="btnrow">' +
+    '<a class="btn primary" href="?vs=' + encodeURIComponent(id) + '#game">Play against it</a>' +
+    '<button type="button" class="secondary" id="next-check">Check it yourself</button>' +
+    '<button type="button" class="secondary" id="next-share">Share it</button>' +
+    (mineNow ? '<a class="btn quiet" href="./#release">Write and release another</a>' : "") + "</div>" +
+    '<p class="cap" id="next-check-p"></p>';
+  box.innerHTML = h; box.hidden = false;
+  $("next-share").addEventListener("click", () => { const s = $("prog-share"); s.scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" }); $("prog-share-btn").focus(); });
+  $("next-check").addEventListener("click", async () => {
+    const r = CLAIMS || (await api("/api/eco/claims").catch(() => null));
+    const mine = (r?.claims || []).filter((c) => c.entry === id);
+    const c = mine.find((x) => x.status === "open" && x.kind === "replay") || mine.find((x) => x.status === "open") || mine.at(-1);
+    if (!c) { $("next-check-p").textContent = "This program has no claim yet: its replay and population run are posted within a minute or two of its league matches."; return; }
+    const d = $("claims-more-wrap"); if (d) d.open = true;
+    $("cy-id").value = String(c.id); $("cy-int").value = String(Math.floor(Math.random() * (c.points - 1))); $("cy-int").placeholder = "Interval (0 to " + (c.points - 2) + ")";
+    $("cy-form").scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" }); $("cy-go").focus();
+    $("next-check-p").innerHTML = "Claim " + c.id + " (" + esc(claimWhat(c).replace(/<[^>]+>/g, "")) + ") is filled in below with a random interval: press Check it yourself, and the chain re-runs those generations and says whether the claim holds. To check it without this server, run <code>node tools/watch.mjs --id " + c.id + "</code> in a clone of the repository: it reads the claim and its inputs from the chain, recomputes it and says whether every checkpoint matches; add <code>--key</code> and your own gnokey key to challenge it (README, \u201cCheck the claims yourself\u201d).";
+  });
 }
 const REDRAW = {};
 // an entry whose share never moves between entries: say why, when the payoffs show it (every program alive, this
@@ -1167,7 +1204,7 @@ async function loadReplays() {
   catch (e) { $("replays-cap").textContent = "Could not read the replays: " + e.message; return; }
   const acc = accentId();
   const a = (e) => '<a href="' + esc(link(e.id)) + '" data-p="' + esc(e.id) + '">' + esc(e.name) + "</a>";
-  let t = '<caption class="sr">Every entry\'s replay of 1980, by its share at generation ' + fmt(b.gens) + '</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Ends</th><th class="n">Share at ' + fmt(b.gens) + '</th><th class="n hide-s">Peak (gen)</th><th class="n hide-s">Extinct (gen)</th><th class="n hide-s">Tit for Tat ends</th>' + (nb ? '<th class="n">With 1% noise</th>' : "") + "</tr></thead><tbody>";
+  let t = '<caption class="sr">Every entry\'s replay of 1980, by its share at generation ' + fmt(b.gens) + '</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Ends</th><th class="n">Share at ' + fmt(b.gens) + '</th><th class="n hide-s">Peak (gen)</th><th class="n hide-s">Extinct (gen)</th><th class="n hide-s">Tit for Tat ends</th>' + (nb ? '<th class="n">With 1% noise, at ' + fmt(nb.gens || b.gens) + '</th>' : "") + "</tr></thead><tbody>";
   const noisyOf = new Map(((nb && nb.entries) || []).map((e) => [e.cleanId || e.id, e]));
   const ncell = (e) => { const x = noisyOf.get(e.id); return !nb ? "" : '<td class="n">' + (!x ? "" : x.extinctGen >= 0 ? "died out at gen " + fmt(x.extinctGen) : ord(x.rank) + ", " + pct(x.share)) + "</td>"; };
   for (const e of b.entries) {
@@ -1192,14 +1229,17 @@ async function loadLive() {
 function renderLive() {
   const r = LIVE;
   if (!r) return;
-  const c = r.clean, n = r.noisy, mine = mineId(), nm = (p) => (p.legend && nameOf(p.id) !== p.id ? nameOf(p.id) : p.name);
+  const mine = mineId(), nm = (p) => (p.legend && nameOf(p.id) !== p.id ? nameOf(p.id) : p.name);
+  // the noisy world first: it is the one that still moves; the clean world settles within about 100 generations of each entry
+  const c = r.noisy && r.noisy.programs?.length ? r.noisy : r.clean, o = c === r.noisy ? r.clean : null;
   if (!c) { $("live-head").textContent = "No population claim yet."; return; }
-  $("live-head").innerHTML = "Generation " + fmt(c.gen) + ", " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on checked/ecology.";
+  const wname = (w) => (w === r.noisy ? "Noisy world (1% of moves misread)" : "Clean world (no misreads)");
+  $("live-head").innerHTML = "<b>" + wname(c) + ", generation " + fmt(c.gen) + "</b>: " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on checked/ecology.";
   const top = c.programs.slice(0, 8), me = c.programs.find((p) => p.id === mine);
   if (me && !top.includes(me)) top.push(me);
   $("live-list").innerHTML = top.map((p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>').join("");
-  const nt = n && n.programs[0];
-  $("live-cap").innerHTML = (c.programs.length > top.length ? fmt(c.programs.length - top.length) + " more in the population. " : "") + (nt ? "Noisy world (1% of moves misread), generation " + fmt(n.gen) + ": " + esc(nm(nt)) + " leads with " + pct(nt.share) + ". " : "") + '<a href="#population">The chart of every run</a>.';
+  const ot = o && o.programs[0];
+  $("live-cap").innerHTML = (c.programs.length > top.length ? fmt(c.programs.length - top.length) + " more in this population. " : "") + (ot ? wname(o) + ", generation " + fmt(o.gen) + ": " + esc(nm(ot)) + " leads with " + pct(ot.share) + ". " : "") + '<a href="#hero">The chart of every run</a>.';
 }
 
 // ---------- claims (checked/ecology): each run is a claim the chain checks on challenge ----------
@@ -1216,6 +1256,15 @@ function claimWhat(c) {
   const w = c.world === "noisy" ? "noisy world" : "clean world";
   if (c.kind === "replay") return "Replay of 1980 with " + (c.entry ? '<a href="' + esc(link(c.entry)) + '" data-p="' + esc(c.entry) + '">' + esc(c.name) + "</a>" : esc(c.name)) + " (" + w + ")";
   return "Shared population, run " + c.seq + " (" + w + "): generations " + fmt(c.base) + " to " + fmt(c.base + c.steps) + (c.league >= 0 ? ", " + esc(c.name) + " joins" : ", the founding run");
+}
+// gas measured from every successful transaction to checked/ecology since its first claim (the server reads them from the tx indexer)
+function gasLine(g) {
+  const f = (v) => { v /= 1e6; return (v < 10 ? v.toFixed(1) : fmt(Math.round(v))) + "M"; };
+  const mm = (x) => (x.min === x.max ? f(x.min) : f(x.min) + " to " + f(x.max)) + " (" + fmt(x.n) + ")";
+  const k = g.claimsPerPost || [], per = k.length ? (k[0] === k.at(-1) ? k[0] : k[0] + " to " + k.at(-1)) : "";
+  return "Gas per transaction, measured from every successful transaction to checked/ecology from block " + fmt(g.from) + " to " + fmt(g.to) + " (lowest to highest, count in brackets): " +
+    ["posting claims " + mm(g.post) + (per ? ", " + per + " claims a transaction" : "") + (g.replay1 ? "; one replay claim alone " + mm(g.replay1) : "") + (g.pop1 ? "; one population claim alone " + mm(g.pop1) : ""),
+      g.check && "challenges " + mm(g.check), g.release && "bond returns " + mm(g.release)].filter(Boolean).join(", ") + ". ";
 }
 async function loadClaims() {
   if (MOCK) { $("claims").hidden = true; return; }
@@ -1246,7 +1295,7 @@ async function loadClaims() {
   const g = (k) => { const seen = new Set(), xs = r.log.filter((x) => (k === "check" ? x.what !== "post" && x.what !== "release" && x.interval != null : x.what === k) && x.gasUsed && !seen.has(x.hash) && seen.add(x.hash)).map((x) => x.gasUsed / 1e6); if (!xs.length) return ""; const lo = Math.min(...xs), hi = Math.max(...xs), f = (v) => (v < 10 ? v.toFixed(1) : fmt(Math.round(v))) + "M"; return (lo === hi ? f(lo) : f(lo) + " to " + f(hi)) + " (" + xs.length + ")"; };
   const gp = g("post"), gc = g("check"), gr = g("release");
   $("claims-cap").innerHTML = "On chain: <code>ClaimsJSON</code> of " + esc(r.realm.replace(/^gno\.land\//, "")) + " at block " + fmt(r.height) + ". " +
-    (gp || gc || gr ? "Gas per transaction in this server's log since its last restart (count in brackets): " + [gp && "posting claims " + gp + " (1 to 4 claims a transaction)", gc && "challenges " + gc, gr && "bond returns " + gr].filter(Boolean).join(", ") + ". " : "") +
+    (r.gas && r.gas.post ? gasLine(r.gas) : gp || gc || gr ? "Gas per transaction in this server's log since its last restart (count in brackets): " + [gp && "posting claims " + gp + " (1 to 4 claims a transaction)", gc && "challenges " + gc, gr && "bond returns " + gr].filter(Boolean).join(", ") + ". " : "") +
     '<a href="' + esc(r.page) + '">The claims on gnoweb</a>, drawn by the realm. ' + (r.checksLeftToday != null ? fmt(r.checksLeftToday) + " server-paid checks left today." : "");
   const last = r.claims.at(-1);
   if (last && !$("cy-id").value) { $("cy-id").value = String(last.id); $("cy-int").placeholder = "Interval (0 to " + (last.points - 2) + ")"; }
@@ -1292,7 +1341,7 @@ async function loadRooms() {
   view.innerHTML = '<h3 class="roomname">' + esc(r.name) + (builder ? '<span class="tag">entries by the builder and its test agents</span>' : "") + "</h3>" +
     '<p class="roomlink">Share this link; programs released from it join this room: <code id="room-url">' + esc(roomLink(id)) + '</code> <button type="button" class="secondary" id="room-copy">Copy the link</button> <a href="./#rooms">All rooms</a></p>';
   const cell = (w) => !w ? "not played yet" : w.extinctGen >= 0 ? "died out at gen " + fmt(w.extinctGen) : ord(w.rank) + " of " + w.of + ", " + pct(w.share);
-  let t = '<caption class="sr">' + esc(r.name) + ': entries ranked by their replays of 1980</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Clean world</th><th class="n">With 1% noise</th><th class="n">Mean share</th></tr></thead><tbody>';
+  let t = '<caption class="sr">' + esc(r.name) + ': entries ranked by their replays of 1980</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Clean world, gen 1,000</th><th class="n">With 1% noise, gen 1,000</th><th class="n">Mean share at gen 1,000</th></tr></thead><tbody>';
   for (const x of r.rows) {
     t += '<tr class="' + (x.path === mineId() ? "acc" : "") + '"><td class="n">' + x.place + '</td><td><a href="' + esc(link(x.path)) + '" data-p="' + esc(x.path) + '">' + esc(x.name) + "</a>" + (x.ours || BUILDER_TESTS.has(x.path) ? '<span class="tag">' + oursLabel(x) + "</span>" : "") + (x.path === mineId() ? '<span class="tag acc">yours</span>' : "") +
       '</td><td class="n">' + cell(x.clean) + '</td><td class="n">' + cell(x.noisy) + (x.noisyReentry ? ' <small title="This entry came before the noisy world; its noisy replay is the builder\'s re-entry of the same code">(re-entry)</small>' : "") + '</td><td class="n">' + (x.mean == null ? "" : pct(x.mean)) + "</td></tr>";
@@ -1360,8 +1409,24 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
   const all = j.steps.flatMap(stepTxs);
   tot.hidden = !all.length;
   const g = gasSum(all, true);
-  tot.innerHTML = (all.length ? "All the transactions above: <b>" + fmt(all.length) + "</b>" + (g ? ", " + g : "") + (j.done ? "." : " so far.") : "") + (!j.done && j.expect ? " " + etaText(j, steps) : "");
-  if (!all.length && !j.done && j.expect) tot.hidden = false;
+  tot.innerHTML = (all.length ? "All the transactions above: <b>" + fmt(all.length) + "</b>" + (g ? ", " + g : "") + (j.done ? "." : " so far.") : "");
+  tot.hidden = !all.length;
+  if (ol.id === "progress") relNow(j, steps, labels);
+}
+// The release's state in one line, right under the button: which step of how many, how long so far, the time left
+// and the releases ahead of it. Shown on every poll (once a second) so it never looks stuck.
+const mmss = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function relNow(j, steps, labels) {
+  const box = $("relnow");
+  if (!j.expect || j.done) { box.hidden = true; return; }
+  const i = steps.findIndex((s) => s.status === "running"), cur = steps[i >= 0 ? i : steps.findIndex((s) => s.status === "waiting")] || steps.at(-1);
+  const n = Math.max(1, i >= 0 ? i + 1 : steps.filter((s) => s.status !== "waiting").length);
+  const so = Math.max(0, Math.round((Date.now() - (j.t0 || steps[0]?.t0 || Date.now())) / 1000));
+  const lbl = (cur && (cur.label || labels[cur.key] || cur.key)) || "";
+  const ahead = j.ahead > 0 ? " " + (j.ahead === 1 ? "One release started before yours is" : fmt(j.ahead) + " releases started before yours are") + " still running: the steps that need the same key or league go one at a time, theirs first (two at once on 12 December 2026: up to about a minute more)." : "";
+  box.innerHTML = "<b>Releasing: step " + n + " of " + steps.length + "</b>, " + mmss(so) + " so far. " + esc(lbl.length > 140 ? lbl.slice(0, 137).replace(/\s\S*$/, "") + "…" : lbl) + "<br>" + etaText(j, steps) + ahead;
+  box.hidden = false;
+  const b = $("enter"); if (BUSY && b.textContent.startsWith("Releasing")) b.textContent = "Releasing… " + mmss(so);
 }
 // the time left: the steps still waiting at their usual length, plus what is left of the running one
 function etaText(j, steps) {
@@ -1371,8 +1436,8 @@ function etaText(j, steps) {
     if (s.status === "waiting") left += e;
     else if (s.status === "running") left += Math.max(5, e - Math.round((Date.now() - s.t0) / 1000));
   }
-  const t = left < 90 ? "under 2 minutes" : "about " + Math.round(left / 60) + " minutes";
-  return "Time left: " + t + " (an estimate from " + esc(j.expectFrom || "earlier releases") + ").";
+  const t = left < 45 ? "under a minute" : left < 100 ? "about 1 to 2 minutes" : "about " + Math.floor(left / 60) + " to " + Math.ceil(left / 60 + 0.5) + " minutes";
+  return "Time left: " + t + " (each step's usual length in " + esc(j.expectFrom || "earlier releases") + "; Onyx's code approvers take 20 to 45 s).";
 }
 // a step's transactions (its own tx and the txs logged under it), each once
 function stepTxs(s) {
@@ -1400,11 +1465,12 @@ async function followJob(job, path, expect, labels) {
     const j = await pollJob(job);
     renderJob(j, $("progress"), expect, labels);
     // the server counts a no-wallet entry against today's quota when it funds the guest address
-    if (!counted && j.steps.some((s) => s.key === "fund")) { counted = true; loadQuota(); }
+    if (!counted && j.steps.some((s) => s.key === "fund")) { counted = true; if (!load("eco:relc:" + job)) { store("eco:relc:" + job, "1"); store(relKey(), String(myReleasesToday() + 1)); } loadQuota(); }
     if (j.done) {
       try { localStorage.removeItem("eco:job"); } catch {}
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
+      if (path && j.kind === "eco-enter") store("eco:justReleased", JSON.stringify({ path, t: Date.now(), clean: j.result || null, noisy: j.noisyResult || null, replay: j.replay?.headline || "", noisyReplay: j.noisyReplay?.headline || "" }));
       if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
       await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadClaims(); loadLive(); loadRooms(); loadNoisy(); loadNoisyPop();
       if (path) go(path);
@@ -1418,6 +1484,7 @@ $("enter").addEventListener("click", async () => {
   // new words in the box: the writer turns them into code (and forecasts it) first, then the release goes on
   if (ideaIsNew()) { WRITE_THEN = "enter"; $("ask").requestSubmit(); return; }
   $("error").hidden = true; busy(true, "enter");
+  { const rn = $("relnow"); rn.innerHTML = "<b>Releasing</b>: sending your code to the server…"; rn.hidden = false; rn.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); }
   try {
     const r = await api("/api/eco/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, room: ROOM() || undefined }) });
     if (MOCK) MOCKJOBS.get(r.job).path = r.path;
@@ -1425,7 +1492,7 @@ $("enter").addEventListener("click", async () => {
     loadQuota();
     await followJob(r.job, r.path, EXPECT, ELABELS);
   } catch (e) { fail(e.message); }
-  finally { busy(false, "enter"); loadQuota(); }
+  finally { busy(false, "enter"); loadQuota(); $("relnow").hidden = true; }
 });
 
 // Adena: the visitor's own wallet signs the deploy and the entry; the server only wraps, forecasts and plays.
@@ -1513,6 +1580,8 @@ const leagueData = () => (leagueCache ||= api("/api/eco/league").catch((e) => { 
 // wording: "N free no-wallet entries left today (UTC)". Read at load, when an entry starts, when the server counts it
 // (its fund step), and when the job ends; a failed read hides the line instead of leaving an old number on screen.
 let QSEQ = 0;
+const relKey = () => "eco:rel:" + new Date().toISOString().slice(0, 10);
+const myReleasesToday = () => Number(load(relKey()) || 0) || 0;
 async function loadQuota() {
   if (MOCK) return;
   const s = $("quota"), seq = ++QSEQ;
@@ -1520,11 +1589,16 @@ async function loadQuota() {
   try { q = await api("/api/eco/quota"); } catch { if (seq === QSEQ) s.hidden = true; return; }
   if (seq !== QSEQ) return;
   const n = q.treasury ? Math.max(0, Number(q.visitorLeft) || 0) : 0;
+  // the server counts per network address (IP), so other people or tabs behind the same address use the same ones;
+  // this browser's own count today is kept here, so the line can say how many of them were this browser's
+  const mine = myReleasesToday(), from = mine ? " (" + fmt(mine) + " of them from this browser)" : "";
   const why = n ? "" : !q.treasury ? ": this server has no treasury key to pay the testnet fees"
     : q.why === "budget" ? ": the server's testnet GNOT for today is too low to pay for another"
-    : q.why === "visitor" ? ": you have used your " + fmt(q.perVisitor) + " for today"
-    : q.why === "day" ? ": all " + fmt(q.perDay) + " for today are used" : "";
-  s.textContent = fmt(n) + " free no-wallet " + (n === 1 ? "entry" : "entries") + " left today (UTC)" + (n ? " for you. Sign with Adena has no daily limit." : why + ". The forecast still works, and Sign with Adena plays from your own wallet.");
+    : q.why === "visitor" ? ": your network address has used its " + fmt(q.perVisitor) + " for today" + from
+    : q.why === "day" ? ": all " + fmt(q.perDay) + " for today (all visitors) are used" : "";
+  s.textContent = n
+    ? fmt(n) + " of " + fmt(q.perVisitor) + " free no-wallet entries left today (UTC) for your network address" + (n < q.perVisitor ? from : "") + ". They are counted per address, so others on the same network (an office, a VPN) use the same ones. Sign with Adena has no daily limit."
+    : "No free no-wallet entries left today (UTC)" + why + ". They are counted per network address. The forecast still works, and Sign with Adena plays from your own wallet.";
   s.hidden = false;
   $("enter").disabled = BUSY || !n;
 }
@@ -1626,7 +1700,7 @@ function startGame(opp) {
   G.len = 12 + (parseInt(G.game.slice(0, 2), 16) % 9);
   const o = G.opps.find((x) => x.id === opp);
   G.name = o ? o.name : opp;
-  $("game-opp-note").innerHTML = o ? esc(o.name) + ": " + esc(o.note) + (o.legend ? "" : '. <a href="' + link(o.id) + '" data-p="' + esc(o.id) + '">Its page</a>') + "." : "";
+  $("game-opp-note").innerHTML = o ? esc(o.name) + (o.legend ? ", " : " ") + esc(o.detail || o.note) + (o.legend ? "" : '. <a href="' + link(o.id) + '" data-p="' + esc(o.id) + '">Its page</a>') + "." : "";
   $("game-end").hidden = true; $("game-err").hidden = true;
   renderGame();
 }
@@ -1664,6 +1738,19 @@ function ruleOf(mine, theirs) {
   if (first === "Cooperate" && ac === "cooperate" && (ad === "defect" || ad === "defect back")) rule = "Cooperate on the first move, then copy the opponent's last move (Tit for Tat).";
   return { rule, notes };
 }
+// a short name for a rule ruleOf wrote: "My Tit for Tat", "Nice Forgiver", "Wary 60% Retaliator"
+function nameOfRule(rule) {
+  if (/Tit for Tat/.test(rule)) return "My Tit for Tat";
+  if (/^Always cooperate/.test(rule)) return "My Always Cooperate";
+  if (/^Always defect/.test(rule)) return "My Always Defect";
+  if (/^Cooperate until the opponent defects once/.test(rule)) return "My Grudger";
+  const m = /^(Cooperate|Defect) on the first move\. After the opponent cooperates, ([^.]+)\. After the opponent defects, ([^.]+)\./.exec(rule);
+  if (!m) return "My strategy";
+  const q = (s) => { const x = /defect (\d+)%/.exec(s); return x ? x[1] + "% " : ""; };
+  const onD = /^cooperate/.test(m[3]) ? "Forgiver" : q(m[3]) + "Retaliator";
+  const onC = /^cooperate/.test(m[2]) ? "" : " and " + q(m[2]) + "Exploiter";
+  return ((m[1] === "Cooperate" ? "Nice " : "Wary ") + onD + onC).replace(/\s+/g, " ").slice(0, 40);
+}
 async function endGame() {
   const [a, b] = gameScore(), n = G.theirs.length, best = 3 * n;
   $("game-end").hidden = false;
@@ -1687,8 +1774,11 @@ async function loadGame() {
   try { o = await api("/api/eco/game/opponents"); } catch (e) { $("game-opp-note").textContent = "Could not read the programs: " + e.message + "."; return; }
   if (!o.ready) { $("game").hidden = true; return; }
   G.opps = o.opponents;
-  const grp = (label, xs) => xs.length ? '<optgroup label="' + esc(label) + '">' + xs.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + " (" + esc(x.note) + ")</option>").join("") + "</optgroup>" : "";
-  $("game-opp").innerHTML = grp("On chain now", o.opponents.filter((x) => !x.legend)) + grp("The fifteen programs of 1980", o.opponents.filter((x) => x.legend));
+  // grouped by world, each group labelled with the generation its shares were read at; the line under the
+  // selector says where the chosen program stands in both worlds
+  const at = (w) => (o.gens && o.gens[w] ? ", generation " + fmt(o.gens[w]) : "");
+  const grp = (label, xs) => xs.length ? '<optgroup label="' + esc(label) + '">' + xs.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + (x.note ? " (" + esc(x.note) + ")" : "") + "</option>").join("") + "</optgroup>" : "";
+  $("game-opp").innerHTML = grp("Noisy world" + at("noisy"), o.opponents.filter((x) => !x.legend && x.world === "noisy")) + grp("Clean world" + at("clean"), o.opponents.filter((x) => !x.legend && x.world !== "noisy")) + grp("The fifteen programs of 1980 (clean world" + at("clean") + ")", o.opponents.filter((x) => x.legend));
   const want = Q.get("vs") && o.opponents.some((x) => x.id === Q.get("vs")) ? Q.get("vs") : o.default;
   $("game-opp").value = want;
   startGame(want);
@@ -1700,7 +1790,8 @@ $("game-again").addEventListener("click", () => { startGame(G.opp); $("game").sc
 $("game-make").addEventListener("click", () => {
   if (!G.rule) return;
   ideaIn.value = G.rule; ideaIn.dispatchEvent(new Event("input"));
-  nameIn.value = ""; saveCode();
+  // a name from the rule now; the writer's own name for the code replaces it when the code comes back
+  nameIn.value = nameOfRule(G.rule); saveCode();
   $("release").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" });
   $("forecast").click();
 });
@@ -1722,9 +1813,16 @@ async function showClaim(id) {
   for (const ms of [0, 1500, 4000]) setTimeout(() => { if (location.hash === "#claim-" + id) tr.scrollIntoView({ block: "center" }); }, ms);
 }
 const CLAIMS_HASH = /^#claims$|^#claim-\d+$/;
-if (CLAIMS_HASH.test(location.hash)) openClaims();
-addEventListener("hashchange", () => { if (CLAIMS_HASH.test(location.hash)) openClaims(); });
-document.addEventListener("click", (e) => { if (e.target.closest('a[href="#claims"]')) openClaims(); });
+// the other builder sections are folded too: a link to one (#replays, #rooms, #league, #proof) opens it, and so does a room link (?room=)
+const FOLDS = { replays: "replays-wrap", rooms: "rooms-wrap", league: "league-wrap", proof: "proof-wrap" };
+function openFold(hash) {
+  if (CLAIMS_HASH.test(hash)) return openClaims();
+  const d = $(FOLDS[String(hash).replace(/^#/, "")] || "-"); if (d) d.open = true;
+}
+openFold(location.hash);
+if (ROOM()) openFold("#rooms");
+addEventListener("hashchange", () => openFold(location.hash));
+document.addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (!a) return; const m = /(#[a-z0-9-]+)$/.exec(a.getAttribute("href")); if (m) openFold(m[1]); });
 // a program's share card and its rule in plain words (the first line of its code)
 async function renderShare(id, name) {
   const img = $("prog-card"), u = location.origin + location.pathname + "?p=" + encodeURIComponent(id);

@@ -628,9 +628,12 @@ export function ecoApi(h) {
 
   // ---- the guest entry
   // How long each step of a release took in the last 5 releases on this server, in seconds; before there are
-  // any, rough figures from the releases of 2026-12-11 (about 270 to 400 s in all). The page's ETA is their sum.
-  const stepTimes = new Map(Object.entries({ check: 20, fund: 8, deploy: 10, live: 30, enter: 8, draw: 10, play: 35, replay: 45, ecology: 40,
-    "noisy-draw": 10, "noisy-play": 80, "noisy-replay": 45, "noisy-ecology": 60 }).map(([k, v]) => [k, { xs: [v], seed: true }]));
+  // any, the steps of the two releases of 12 December 2026 02:31 to 02:34 UTC read from Onyx's blocks (about 115 s
+  // in all, the code approvers' wait the longest). The page's ETA is their sum. Kept across a restart of the
+  // server process (not across a deploy: the machine has no volume).
+  const stepTimes = new Map(Object.entries({ check: 5, fund: 4, deploy: 4, live: 34, enter: 5, draw: 5, play: 8, replay: 6, ecology: 6,
+    "noisy-draw": 5, "noisy-play": 25, "noisy-replay": 4, "noisy-ecology": 4 }).map(([k, v]) => [k, { xs: [v], seed: true }]));
+  if (h.persist) h.persist("step-times", () => [...stepTimes].filter(([, o]) => !o.seed), (xs) => { for (const [k, o] of xs || []) if (o && Array.isArray(o.xs) && o.xs.length) stepTimes.set(k, { xs: o.xs.slice(-5), seed: false }); });
   const expectS = () => Object.fromEntries([...stepTimes].map(([k, o]) => [k, [...o.xs].sort((a, b) => a - b)[Math.floor((o.xs.length - 1) / 2)]]));
   function learnTimes(job) {
     for (const s of job.steps) {
@@ -675,7 +678,10 @@ export function ecoApi(h) {
     return { id, entries: room.entries.length + 1, tx: { hash: tx.hash, height: tx.height, gasUsed: tx.gasUsed } };
   }
   async function enterJob(job, key, w, ip) {
-    job.expect = expectS(); job.expectFrom = [...stepTimes.values()].some((o) => !o.seed) ? "the last releases on this server" : "the releases of 2026-12-11";
+    job.expect = expectS(); job.expectFrom = [...stepTimes.values()].some((o) => !o.seed) ? "the last releases on this server" : "two releases of 12 December 2026";
+    // releases started before this one and still running: they go first wherever two releases share a key or a
+    // world's league (the server key's transactions and each world's Play and claims run one at a time)
+    Object.defineProperty(job, "ahead", { enumerable: true, get: () => (job.done ? 0 : [...h.jobs.values()].filter((x) => x !== job && !x.done && x.kind === "eco-enter" && x.t0 < job.t0).length) });
     Object.defineProperty(job, "onClean", { enumerable: false, value: async () => {
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
@@ -916,7 +922,7 @@ export function ecoApi(h) {
       if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key, so it cannot play on chain"), { code: 503 });
       await budgetLeft();
       const ip = h.clientIp(req);
-      if ((ipEntries.get(ip) || 0) >= ECO_IP_ENTRIES) throw Object.assign(new Error(`you have used your ${ECO_IP_ENTRIES} free no-wallet ecology entries for today (UTC); the dry run is still free, and Sign with Adena has no daily limit`), { code: 429 });
+      if ((ipEntries.get(ip) || 0) >= ECO_IP_ENTRIES) throw Object.assign(new Error(`your network address has used its ${ECO_IP_ENTRIES} free no-wallet ecology entries for today (UTC; they are counted per address, so others on the same network count too); the forecast is still free, and Sign with Adena has no daily limit`), { code: 429 });
       if (entriesToday >= ECO_DAILY_ENTRIES) throw Object.assign(new Error("today's no-wallet ecology entries are used up (testnet GNOT is limited); the dry run and every result still work, and Sign with Adena plays from your own wallet"), { code: 429 });
       const key = await h.guest(req, res, true);
       const slug = slugFor(name);

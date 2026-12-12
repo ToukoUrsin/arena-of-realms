@@ -365,6 +365,45 @@ export function claimsApi(h) {
       poster: tip.poster, gen: tip.base + tip.steps, every: C.POP_EVERY, stride: f, unit: 65535, entryShare: 0.01, left: 0, leagueDone: n, stoppedAt: stop ? stop.id : undefined,
       programs, matrix: { payOne: 1048576, ids, pay }, hist: { unit: 65535, every: C.POP_EVERY, stride: f, ids, names, rows: out } };
   }
+  // gas per transaction, measured from every successful transaction to this realm since its first claim (the tx
+  // indexer), not only this server's log since its last restart: posts (1 to 4 claims a transaction), challenges
+  // (Check, by anyone) and bond returns (Release); kept 10 minutes
+  let gasAt = 0, gasP = null;
+  async function gasAll() {
+    if (gasP && Date.now() - gasAt < 600_000) return gasP;
+    gasAt = Date.now();
+    gasP = (async () => {
+      const from = st.claims.length ? st.claims[0].posted : 0;
+      if (!from) return null;
+      const seen = new Map();
+      for (let h = from - 1, i = 0; i < 40; i++) {
+        const query = `{ getTransactions(where: { block_height: { gt: ${h} }, success: { eq: true }, messages: { value: { MsgCall: { pkg_path: { eq: "${REALM}" } } } } }, order: { heightAndIndex: ASC }, limit: 500) { hash block_height gas_used messages { value { ... on MsgCall { func pkg_path } } } } }`;
+        const r = await fetch(INDEXER, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }), signal: AbortSignal.timeout(15_000) }).then((x) => x.json());
+        if (r.errors) throw new Error(JSON.stringify(r.errors).slice(0, 200));
+        const xs = r.data?.getTransactions || [];
+        for (const t of xs) seen.set(t.hash, t);
+        if (xs.length < 500) break;
+        h = xs.at(-1).block_height - 1;
+      }
+      const k = { post: [], replay1: [], pop1: [], check: [], release: [] }, per = new Set();
+      let lo = Infinity, hi = 0;
+      for (const t of seen.values()) {
+        const fs = t.messages.map((m) => (m.value && m.value.pkg_path === REALM ? m.value.func : null));
+        if (!fs.length || fs.some((f) => !f)) continue; // only transactions whose every message calls this realm
+        const g = +t.gas_used;
+        lo = Math.min(lo, t.block_height); hi = Math.max(hi, t.block_height);
+        if (fs.every((f) => /^Post(Replay|Population)$/.test(f))) {
+          k.post.push(g); per.add(fs.length);
+          if (fs.length === 1) (fs[0] === "PostReplay" ? k.replay1 : k.pop1).push(g);
+        } else if (fs.length === 1 && fs[0] === "Check") k.check.push(g);
+        else if (fs.length === 1 && fs[0] === "Release") k.release.push(g);
+      }
+      const mm = (xs) => (xs.length ? { n: xs.length, min: Math.min(...xs), max: Math.max(...xs) } : null);
+      return { source: "tx indexer", from: lo, to: hi, post: mm(k.post), claimsPerPost: [...per].sort((a, b) => a - b), replay1: mm(k.replay1), pop1: mm(k.pop1), check: mm(k.check), release: mm(k.release) };
+    })();
+    gasP.catch(() => { gasAt = 0; });
+    return gasP;
+  }
   const view = (c) => ({ id: c.id, topic: c.topic, world: c.world, kind: c.kind, entry: c.entry, name: c.name, league: c.league, seq: c.seq, status: c.status, note: c.note,
     poster: c.poster, bond: c.bond, posted: c.posted, until: c.until, steps: c.steps, every: c.every, points: c.points, base: c.base, parent: c.parent, root: c.root,
     struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
@@ -376,7 +415,7 @@ export function claimsApi(h) {
       "GET /api/eco/claims": async () => {
         if (!st.claims.length || Date.now() - st.at > 15_000) await (busy || refresh()).catch(() => {});
         return { realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), hashchain: HASHCHAIN, height: st.height, window: st.window, minBond: BOND, released: st.released,
-          claims: st.claims.map(view), log: log.slice(-60), error: st.error, checksLeftToday: Math.max(0, CHECKS_PER_DAY - (day.d === new Date().toISOString().slice(0, 10) ? day.n : 0)) };
+          claims: st.claims.map(view), log: log.slice(-60), gas: await Promise.race([gasAll(), new Promise((r) => setTimeout(() => r(null), 4000))]).catch(() => null), error: st.error, checksLeftToday: Math.max(0, CHECKS_PER_DAY - (day.d === new Date().toISOString().slice(0, 10) ? day.n : 0)) };
       },
       "POST /api/eco/claims/check": async (req) => checkYourself(req, await h.body(req)),
       // the shared population as one run (see popView); ?world=clean|noisy, ?stride= thins the rows

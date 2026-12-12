@@ -149,13 +149,22 @@ export function gameApi(h) {
     const alive = (w) => (lv?.[w]?.programs || []).filter((p) => p.extinctGen < 0 && +p.share > 0);
     const nz = alive("noisy"), cl = alive("clean");
     const pc = (f) => (f * 100 >= 10 ? (f * 100).toFixed(1) : (f * 100).toFixed(2)) + "%";
-    for (const p of nz.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: (p === nz[0] ? "leads the noisy world with " : "holds ") + pc(+p.share) + (p === nz[0] ? "" : " of the noisy world"), world: "noisy", share: +p.share });
-    for (const p of cl.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: "holds " + pc(+p.share) + " of the clean world", world: "clean", share: +p.share });
+    const gen = (w) => +(lv?.[w]?.gen) || null, g = (n) => Number(n).toLocaleString("en-US");
+    // where a program stands in one world, with the generation it was read at: "holds 73.2% of the noisy world at generation 36,000"
+    const standing = (w, id) => {
+      const p = (lv?.[w]?.programs || []).find((x) => x.id === id), at = gen(w) ? " at generation " + g(gen(w)) : "";
+      if (!p) return "is not in the " + w + " world";
+      return p.extinctGen >= 0 ? "died out in the " + w + " world at generation " + g(p.extinctGen) : "holds " + pc(+p.share) + " of the " + w + " world" + at;
+    };
+    const both = (w, id, lead) => { const o = w === "noisy" ? "clean" : "noisy", s = standing(o, id); return (lead ? "leads the shared " + w + " population: it " : "") + standing(w, id) + "; " + (/^is not/.test(s) ? "it " + s : "in the " + o + " world it " + s.replace(/ (in|of) the (clean|noisy) world/, "")); };
+    // note: short, for the selector (its world and generation are in the group's label); detail: both worlds, for the line under it
+    for (const p of nz.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: (p === nz[0] ? "leads, " : "") + pc(+p.share), detail: both("noisy", p.id, p === nz[0]), world: "noisy", gen: gen("noisy"), share: +p.share });
+    for (const p of cl.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: pc(+p.share), detail: both("clean", p.id, false), world: "clean", gen: gen("clean"), share: +p.share });
     LEGEND_SLUGS.forEach((s, k) => {
       const c = (lv?.clean?.programs || []).find((p) => p.id === "1980/" + s);
-      add({ id: "1980/" + s, name: LEGEND_NAMES[k], legend: true, note: "1980" + (c ? (c.extinctGen >= 0 ? ", extinct in the clean world" : ", " + pc(+c.share) + " of the clean world") : ""), world: "clean", share: c ? +c.share : 0 });
+      add({ id: "1980/" + s, name: LEGEND_NAMES[k], legend: true, note: c ? (c.extinctGen >= 0 ? "extinct" : pc(+c.share)) : "", detail: "one of the fifteen programs of 1980; it " + both("clean", "1980/" + s, false), world: "clean", gen: gen("clean"), share: c ? +c.share : 0 });
     });
-    const v = { ready: ready(), default: out[0]?.id || "1980/tft", opponents: out, height: lv?.height || null };
+    const v = { ready: ready(), default: out[0]?.id || "1980/tft", opponents: out, gens: { clean: gen("clean"), noisy: gen("noisy") }, height: lv?.height || null };
     oppC = { t: Date.now(), v };
     return v;
   }

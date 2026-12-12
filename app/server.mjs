@@ -214,10 +214,13 @@ function cleanName(raw) {
 // and a release sends about ten transactions: on a shared CPU that has used up its burst (1/16 of a core) that was
 // minutes. Signing here takes about a millisecond; gnokey broadcast takes about 30 ms.
 const homeOf = () => KEYHOME;
-function run(args, input, home = KEYHOME) {
+// timeout: a broadcast normally answers within a block or two (3 to 8 s); one node held a broadcast 75 s on
+// 12 December 2026 and never put it in a block, so a broadcast is given 30 s and then checked (sendMsgs)
+function run(args, input, home = KEYHOME, timeout = 90_000) {
   return new Promise((res, rej) => {
-    const p = execFile(GNOKEY, [...args, "-home", home], { timeout: 90_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+    const p = execFile(GNOKEY, [...args, "-home", home], { timeout, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
       const out = String(stdout) + String(stderr);
+      if (err && err.killed) return rej(Object.assign(new Error("unable to send request: no answer within " + Math.round(timeout / 1000) + " s (context deadline exceeded)"), { out }));
       // keep the lines that say why (Data:, "deliver transaction failed", "exceeds") with the last three
       if (err) { const ls = out.trim().split("\n"); return rej(Object.assign(new Error([...ls.filter((l) => /Data:|transaction failed|exceeds/.test(l)).slice(0, 3), ...ls.slice(-3)].join(" ") || err.message), { out })); }
       res(out);
@@ -260,9 +263,9 @@ const TRANSPORT = /unable to send request|context deadline exceeded|connection r
 async function onRpc(build, input, home, simulateOnly = false) {
   let last;
   for (const u of rpcOrder()) {
-    try { return await run(build(u), input, home); }
+    try { return await run(build(u), input, home, simulateOnly ? 90_000 : 30_000); }
     catch (e) {
-      last = e;
+      last = e; e.rpc = u;
       const m = String(e.message || e);
       if (!TRANSPORT.test(m) || !(simulateOnly || /simulate tx|connection refused|no such host|Bad Gateway|Service Unavailable/i.test(m))) throw e;
       rpcBad.set(u, Date.now() + 120_000);
@@ -303,7 +306,7 @@ async function sendMsgs(key, msgs, { max = GAS_MAX, gas = 0, simulateOnly = fals
         nextSeq.set(k.addr, acc.seq + 1);
         return r;
       } catch (e) {
-        const s = String(e.out || e.message || e);
+        const s = String(e.out || "") + " " + String(e.message || e);
         // the node stopped waiting for the block (broadcast_tx_commit's own timeout) after taking the transaction:
         // it is in the mempool and usually lands a block or two later. The account's sequence says when it has.
         if (/request timeout|timed out waiting for tx/i.test(s)) {
@@ -312,6 +315,16 @@ async function sendMsgs(key, msgs, { max = GAS_MAX, gas = 0, simulateOnly = fals
             const now = await account(k.addr).catch(() => null);
             if (now && now.seq > acc.seq) { nextSeq.set(k.addr, acc.seq + 1); return { height: await height().catch(() => 0), gasUsed: 0, hash: "", storage: 0, result: "", unconfirmed: true }; }
           }
+        }
+        // the node did not answer (no connection, or no answer within 30 s): if the account's sequence has not moved
+        // after 10 s the transaction is not in a block, and it is signed again with the same sequence and sent to the
+        // next node (two transactions with one sequence can never both land), twice at most
+        if (TRANSPORT.test(s) && attempt < 2) {
+          let landed = false;
+          for (let i = 0; i < 4 && !landed; i++) { await new Promise((r) => setTimeout(r, 2500)); const now = await account(k.addr).catch(() => null); landed = !!(now && now.seq > acc.seq); }
+          if (landed) { nextSeq.set(k.addr, acc.seq + 1); return { height: await height().catch(() => 0), gasUsed: 0, hash: "", storage: 0, result: "", unconfirmed: true }; }
+          if (e.rpc) { rpcBad.set(e.rpc, Date.now() + 120_000); if (RPC === e.rpc) { const nx = RPCS.find((x) => x !== e.rpc && !(rpcBad.get(x) > Date.now())); if (nx) { console.log("rpc: now", nx, "after a broadcast got no answer from", e.rpc); RPC = nx; rpcGood = 0; } } }
+          continue;
         }
         // refused before a block (a node behind on the sequence): read the account again and sign again, twice
         if (/signature verification failed|wrong sequence|unauthorized/i.test(s) && attempt < 2) { nextSeq.delete(k.addr); await new Promise((r) => setTimeout(r, 2500)); continue; }

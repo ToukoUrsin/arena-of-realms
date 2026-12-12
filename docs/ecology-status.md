@@ -1,9 +1,56 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 02:38 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 03:14 UTC.
 
-## Writer: checked by playing it (12 December 2026, committed 02:38 UTC, not yet deployed)
+## Release feedback, folded page, own watcher (12 December 2026, app v=76)
+
+- **Why one release took about 3 minutes (02:31 UTC, two releases at once), from Onyx blocks and the server log.**
+  Patient Accountant: fund 02:31:09, deploy :13, live :35, Enter :40, clean claim 02:32:12, noisy claim 02:33:52.
+  Random C-Reply Defector: fund 02:31:55 (it waited behind the first release's treasury transactions), deploy :58,
+  live 02:32:32 (the approver took 34 s), Enter :36, clean claims 02:32:49, noisy claim 02:34:20. The noisy lane drew
+  at 02:31:47 and sent nothing until 02:33:03: one RPC node (rpc.onyx.testnets.gno.land) held a noisy Play broadcast
+  for about 75 s and answered "context deadline exceeded" without putting it in a block. Fix (app/server.mjs): a
+  broadcast gets 30 s; then the server reads the account sequence 4 times 2.5 s apart; if it moved, the transaction
+  landed; if not, the node is set aside for 120 s and the same transaction is signed again with the same sequence and
+  sent to the next RPC, so at most one of the two can land.
+- **Honest ranges.** One release at a time: clean result 56 to 69 s, all steps 80 to 99 s. Two at once: our test pair
+  clean 78 to 89 s, all steps 123 to 128 s; the 02:31 pair 145 s and 163 s from funding to the last claim. The page now
+  shows, under the release button (also on a phone), "Releasing: step n of N, m:ss so far" with the step's label, a
+  time-left range from each step's measured length (kept across restarts; seeds from the 02:31 releases), and how many
+  releases started earlier still run ("two at once: up to about a minute more"). The button reads "Releasing… m:ss".
+- **Quota text is true.** The 3 free no-wallet entries a day are counted per network address (others on the same
+  network share them); the page says so, and how many of them this browser used (counted locally per UTC day).
+- **390 px.** Long tags and table cells wrap; every table fits 358 px or scrolls inside its frame; the
+  p/claimcheck snippet wraps (checked in Chrome at 390 px).
+- **Generations next to shares**: live list, noisy facts, entries list, the population table's header, room and
+  replay headers, program pages and titles.
+- **Opponent selector** says which world: grouped "Noisy world, generation N" / "Clean world, generation N" / "The
+  fifteen programs of 1980"; each option has a short note ("leads, 73.2%", "extinct") and the line under it explains
+  both worlds (the default opponent leads the noisy world and died out in the clean one).
+- **Make this my program** fills the name from the rule; the writer's name replaces it.
+- **After a release**, the program page opens with "Your program is in": its share and generation in both worlds,
+  its replay headlines, and buttons Play against it, Check it yourself (fills that program's claim and a random
+  interval), Share it, Write and release another.
+- **Folded page**: replays, rooms, league and proof are closed sections like the claims; a link to any of them
+  (#league, ?room=…) opens it. The live list shows the noisy world first. One line under the clean chart: after the
+  founding run and every entry so far, no clean share moved by more than 0.1 points after generation 120 of the
+  run (most runs: after 60). Checked on the history rows (every 60 generations) of /api/eco/history.
+- **Gas, all on-chain data**: the claims caption now reads every successful transaction to checked/ecology from the tx
+  indexer (cached 10 min): one replay claim 39.7M to 66.7M (40), one population claim 61.2M to 110.6M (44), 2 to 4
+  claims a transaction 144.2M to 269.7M (28), challenges 70.0M to 248.3M (7), bond returns 5.5M to 8.9M (39), blocks
+  1,790,789 to 1,796,403.
+- **Writer, shares of all moves**: "more than a quarter of everything they played" fires on move 2 after one D; the
+  prompt now says so in "differs", or, when the words imply a record ("over the match", "on average"), waits for 4 of
+  their moves and says that. Checked with both phrasings on the relay model.
+- **tools/watch.mjs**: an independent watcher anyone can run (README, "Check the claims yourself"): reads claims,
+  league matches and start states from the chain and checkpoints from the indexer or block_results, recomputes with
+  tools/claims.mjs, prints RIGHT or the first wrong interval; with --key it sends Check from the user's own gnokey key.
+  Read-only run on drun: 144 claims in 21 s, 142 right, the 2 TEST claims already struck and void.
+- **Builder tests labelled**: patientaccountant6644 and randomcreplydefectorc8f0 (our test agents); no other
+  unlabelled entries.
+
+## Writer: checked by playing it (12 December 2026, deployed with app v=75)
 
 - **Each part is played.** The writer now gives every deterministic part of its parts list a probe: the opponent's
   moves (0 to 12) at which that part decides the next move, and the move it should give. Before the dry run the
