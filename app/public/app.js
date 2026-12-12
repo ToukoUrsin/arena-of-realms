@@ -1264,13 +1264,15 @@ function renderLive() {
   const wname = (w) => (w === r.noisy ? "Noisy world (1% of moves misread)" : "Clean world (no misreads)");
   $("live-head").innerHTML = "<b>" + wname(c) + ", generation " + fmt(c.gen) + "</b>: " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on " + CK() + ".";
   // the 1980 programs first, then the other entries; our test entries (labelled) folded under one heading
-  const plain = [...c.programs.filter((p) => p.legend), ...c.programs.filter((p) => !p.legend && !p.test)], tests = c.programs.filter((p) => !p.legend && p.test);
+  const byShare = (a, b) => (a.extinctGen >= 0) - (b.extinctGen >= 0) || b.share - a.share || b.extinctGen - a.extinctGen;
+  const plain = [...c.programs.filter((p) => p.legend).sort(byShare), ...c.programs.filter((p) => !p.legend && !p.test).sort(byShare)], tests = c.programs.filter((p) => !p.legend && p.test).sort(byShare);
+  const tAlive = tests.filter((p) => p.extinctGen < 0), tShare = tAlive.reduce((s, p) => s + +p.share, 0);
   const top = plain.slice(0, 8), me = c.programs.find((p) => p.id === mine);
   if (me && !me.test && !top.includes(me)) top.push(me);
   const li = (p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>';
   $("live-list").innerHTML = top.map(li).join("");
   $("live-tests").hidden = !tests.length;
-  $("live-tests-sum").textContent = "Our test entries (" + tests.length + ")";
+  $("live-tests-sum").textContent = "Our test entries (" + tests.length + (tAlive.length ? "; " + tAlive.length + " alive, holding " + pct(tShare) + " of this world" : "") + ")";
   $("live-tests-list").innerHTML = tests.map(li).join("");
   const ot = o && o.programs[0];
   $("live-cap").innerHTML = (plain.length > top.length ? fmt(plain.length - top.length) + " more in this population. " : "") + (ot ? wname(o) + ", generation " + fmt(o.gen) + ": " + esc(nm(ot)) + " leads with " + pct(ot.share) + ". " : "") + '<a href="#hero">The chart of every run</a>.';
