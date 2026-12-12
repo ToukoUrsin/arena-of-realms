@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arena of Realms: Axelrod's 1980 population, evolving on gno.land</title>
-<meta name="description" content="The fifteen programs of Axelrod's 1980 prisoner's dilemma tournament live on gno.land as realms, and an ecology realm runs Axelrod's replicator rule on chain. Write a program, release it into the population, and watch whether it survives.">
+<title>Arena of Realms: play the prisoner's dilemma against programs on gno.land</title>
+<meta name="description" content="Play the prisoner's dilemma against programs that live on gno.land: a new challenge every day, the same program for everyone. Then turn the way you played into a program and release it into a population on chain, where each run is posted as a claim the chain can check.">
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=82">
+<link rel="stylesheet" href="style.css?v=83">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -75,16 +75,24 @@
   <section class="first" id="first" aria-labelledby="first-title">
     <div class="first-grid">
       <div class="first-main">
-        <h1 id="first-title">Play the prisoner's dilemma against a program that lives on gno.land.</h1>
-        <p class="first-lede">Each round you and the program both choose: cooperate or defect. Both cooperate: 3 points each. Both defect: 1 each. One defects: 5 to the defector, 0 to the other. Then turn the way you played into your own program, and release it into a population of programs on chain, where it spreads or dies out.</p>
+        <h1 id="first-title">Play the prisoner's dilemma against programs that live on gno.land.</h1>
+        <p class="first-lede">A new challenge every day: the same program and the same match for everyone, drawn from the chain. Each round you and the program both choose: cooperate or defect. Both cooperate: 3 points each. Both defect: 1 each. One defects: 5 to the defector, 0 to the other. Then turn the way you played into your own program and release it into a population on chain, where it spreads or dies out; each run of that population is posted as a claim the chain can check.</p>
         <p class="first-claims">Every population run and replay of 1980 since 11 December 2026 is a claim on chain that anyone can challenge: the chain re-runs a challenged interval with <code>p/claimcheck</code>, a package any realm can use. <a href="#claims">How the claims work, for builders</a>.</p>
       <section class="game" id="game" aria-labelledby="game-title">
         <h2 id="game-title" class="sr">Play it yourself</h2>
-        <div class="game-head">
+        <p class="game-challenge" id="game-challenge" hidden></p>
+        <div class="daily" id="daily" hidden>
+          <p class="daily-kick"><b id="daily-date">Today's challenge</b> <span class="cap" id="daily-next"></span></p>
+          <p class="daily-opp" id="daily-opp"></p>
+          <p class="cap" id="daily-note"></p>
+          <details class="daily-how"><summary>How today's program is drawn from the chain</summary><p class="cap" id="daily-how"></p></details>
+        </div>
+        <div class="game-head" id="game-head">
           <label for="game-opp">Your opponent</label>
           <select id="game-opp"><option value="">Reading the programs on chain…</option></select>
         </div>
         <p class="cap game-note" id="game-opp-note"></p>
+        <p class="cap game-mode"><button type="button" class="quiet" id="game-mode" hidden></button></p>
         <div class="game-board" id="game-board">
           <p class="game-round" id="game-round" aria-live="polite">Round 1. Your move:</p>
           <div class="game-btns">
@@ -96,6 +104,23 @@
         </div>
         <div class="game-end" id="game-end" hidden>
           <p class="game-result" id="game-result"></p>
+          <form class="board-form" id="board-form" hidden>
+            <p class="board-q">Put this game on today's board</p>
+            <label for="board-name">Your name</label>
+            <input id="board-name" maxlength="24" autocomplete="nickname" placeholder="1 to 24 letters or digits">
+            <label for="board-addr">Your gno.land address <span class="cap">(optional; no wallet needed)</span></label>
+            <input id="board-addr" maxlength="40" autocomplete="off" spellcheck="false" placeholder="g1…">
+            <div class="btnrow"><button type="submit" class="primary" id="board-go">Put me on the board</button></div>
+            <p class="cap">Play as often as you like; each name goes on the board once a day, with the game you give it.</p>
+            <p class="out bad" id="board-err" role="alert" hidden></p>
+          </form>
+          <div class="share game-share" id="game-share" hidden>
+            <img id="game-card" alt="" width="600" height="315" loading="lazy">
+            <div class="btnrow">
+              <button type="button" class="primary" id="game-challenge-btn">Challenge a friend</button>
+              <a class="btn secondary" id="game-x" target="_blank" rel="noopener">Post on X</a>
+            </div>
+          </div>
           <p class="game-like" id="game-like"></p>
           <p class="game-rule" id="game-rule"></p>
           <p class="cap" id="game-rule-note"></p>
@@ -107,6 +132,12 @@
           </div>
         </div>
         <p class="out bad" id="game-err" role="alert" hidden></p>
+        <div class="hboard" id="hboard" hidden>
+          <h3 id="hboard-title">Today's board</h3>
+          <div id="hboard-today"></div>
+          <details class="hboard-all"><summary>All time</summary><div id="hboard-all"></div></details>
+          <p class="cap" id="hboard-chain"></p>
+        </div>
         <p class="cap" id="game-cap">Your opponent is its own Gno code as the chain holds it, compiled to Go on this server with the same 1980 programs and libraries (the same build as the forecast; it plays move for move as on GnoVM: <a href="https://github.com/ToukoUrsin/arena-of-realms/blob/ecology/ref/game-parity.json">168 of 168 checks</a>). It sees only your earlier moves, never the one you are choosing, and is told the match lasts 200 moves, as in the league. Moves are read exactly here; in the noisy world 1 move in 100 is misread.</p>
       </section>
         <h2 class="write-h" id="write-h">Or write a strategy in plain words</h2>
@@ -345,6 +376,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string</c
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=84" type="module"></script>
+<script src="app.js?v=85" type="module"></script>
 </body>
 </html>

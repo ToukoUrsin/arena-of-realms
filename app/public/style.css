@@ -431,3 +431,22 @@ pre, .devcode, .tablewrap, .chart { max-width: 100%; }
   .tbl th, .tbl th.n, .tbl td.n { white-space: normal; }
   .tbl .tag { white-space: normal; }
 }
+
+/* the daily challenge, its board and the results card (app/daily.mjs) */
+.daily { margin: 0 0 12px; }
+.daily-kick { font: 400 0.86rem/1.4 var(--sans); margin: 0; }
+.daily-kick b { color: var(--accent, #b3412a); letter-spacing: .02em; text-transform: uppercase; font-size: .8rem; }
+.daily-opp { font: 800 1.5rem/1.2 var(--display, var(--sans)); margin: 4px 0 2px; }
+.daily-how summary { cursor: pointer; font: 400 0.8rem/1.4 var(--sans); color: var(--ink-2); }
+.daily-how p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.game-mode { margin: 6px 0 0; }
+.game-challenge { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid var(--ink); background: var(--paper); font: 400 0.95rem/1.45 var(--sans); }
+.board-form { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 6px; background: var(--paper); max-width: 520px; }
+.board-form .board-q { font: 600 1rem/1.3 var(--sans); margin: 0 0 8px; }
+.board-form label { display: block; font: 600 0.82rem/1.3 var(--sans); margin: 8px 0 4px; }
+.board-form input { width: 100%; box-sizing: border-box; font: 400 0.95rem/1.3 var(--sans); padding: 8px 10px; min-height: 42px; border: 1.5px solid var(--ink-3); border-radius: 4px; background: var(--paper); color: var(--ink); }
+.game-share img { max-width: 600px; }
+.hboard { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+.hboard h3 { font: 700 1rem/1.3 var(--sans); margin: 0 0 4px; }
+.hboard-all summary { cursor: pointer; font: 600 0.86rem/1.4 var(--sans); margin-top: 10px; }
+.hboard .tbl tr.me td { background: color-mix(in srgb, var(--you-wash) 70%, transparent); }

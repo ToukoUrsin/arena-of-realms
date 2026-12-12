@@ -198,7 +198,7 @@ let VIEW1 = false;
 const S2V = () => S2() && !VIEW1;
 const CK = () => (S2V() ? "season2/claims" : "checked/ecology");
 // the reads of a season's ecology; releases, forecasts, quotas and the game are the server's, whatever the season shown
-const KEEP = /^\/api\/eco\/(quota|enter|check|wrap|game\/|describe|approver|tables|s1\/|config|stuck)/;
+const KEEP = /^\/api\/eco\/(quota|enter|check|wrap|game\/|describe|approver|tables|s1\/|config|stuck|daily|board)/;
 const seasonPath = (p) => (VIEW1 && /^\/api\/eco\//.test(p) && !KEEP.test(p) ? p.replace("/api/eco/", "/api/eco/s1/") : p);
 let STATE = null, HIST = null, LEAGUE = null;
 let XMODE = "runs";
@@ -956,7 +956,8 @@ function route(scroll) {
     $("prog").hidden = true; $("hero").hidden = $("first").hidden = false; REDRAW.prog = null; PROG_ID = "";
     for (const id of ["prog-name", "prog-verdict", "prog-facts", "prog-links", "prog-league", "prog-chart", "prog-cap", "prog-replay"]) { const e = $(id); if (e) e.innerHTML = ""; }
     const rp = $("prog-replay-wrap"); if (rp) rp.hidden = true;
-    document.title = "Arena of Realms: Axelrod's 1980 population, evolving on gno.land";
+    // a challenge link (?r=) keeps the title the server gave it ("Ada beat Tit for Tat 46–41 · Arena of Realms")
+    if (!Q.get("r")) document.title = "Arena of Realms: play the prisoner's dilemma against programs on gno.land";
     if (scroll) scrollTo({ top: 0, behavior: "auto" });
   }
   if (STATE) { renderPop(); renderEvents(); }
@@ -1746,7 +1747,9 @@ function renderLinks() {
 // The visitor's move goes to the server with the moves before it; the program's moves come back for every round
 // so far (its move in a round sees only the visitor's earlier moves). The game ends at a round between 12 and 20
 // the visitor does not know, as league matches end at a move no program knows.
-const G = { opp: "", game: "", len: 15, mine: "", theirs: "", name: "", opps: [], busy: false };
+const G = { opp: "", game: "", len: 15, mine: "", theirs: "", name: "", opps: [], busy: false, daily: false };
+// the daily challenge (app/daily.mjs): the same program and match length for everyone on a UTC day
+let D = null, RES = null;
 const PAY = { CC: [3, 3], CD: [0, 5], DC: [5, 0], DD: [1, 1] };
 const newGameId = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); };
 function gameScore() {
@@ -1766,13 +1769,55 @@ function renderGame() {
   $("game-board").classList.toggle("over", over);
 }
 function startGame(opp) {
-  G.opp = opp; G.game = newGameId(); G.mine = ""; G.theirs = "";
+  G.daily = false; G.opp = opp; G.game = newGameId(); G.mine = ""; G.theirs = "";
   G.len = 12 + (parseInt(G.game.slice(0, 2), 16) % 9);
   const o = G.opps.find((x) => x.id === opp);
   G.name = o ? o.name : opp;
   $("game-opp-note").innerHTML = o ? esc(o.name) + (o.legend ? ", " : " ") + esc(o.detail || o.note) + (o.legend ? "" : '. <a href="' + link(o.id) + '" data-p="' + esc(o.id) + '">Its page</a>') + "." : "";
-  $("game-end").hidden = true; $("game-err").hidden = true;
+  $("daily").hidden = true; $("game-head").hidden = false; $("hboard").hidden = true;
+  $("game-mode").hidden = !D || !D.today; $("game-mode").textContent = "Back to today's challenge";
+  resetEnd();
   renderGame();
+}
+function resetEnd() { $("game-end").hidden = true; $("game-err").hidden = true; $("game-share").hidden = true; $("board-form").hidden = true; RES = null; }
+const dayWords = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+function startDaily() {
+  if (!D) return;
+  G.daily = true; G.opp = D.opp; G.game = D.game; G.len = D.len; G.name = D.name; G.mine = ""; G.theirs = "";
+  $("daily").hidden = false; $("game-head").hidden = true; $("game-opp-note").innerHTML = "";
+  $("game-mode").hidden = false; $("game-mode").textContent = "Play any program instead";
+  $("daily-date").textContent = "Today's challenge, " + dayWords(D.date);
+  const h = Math.floor(D.nextIn / 3_600_000), m = Math.floor((D.nextIn % 3_600_000) / 60_000);
+  $("daily-next").textContent = "· the next one in " + (h ? h + " h " : "") + m + " min";
+  const o = G.opps.find((x) => x.id === D.opp);
+  $("daily-opp").innerHTML = esc(D.name) + (D.legend ? "" : ' <a class="cap" href="' + link(D.opp) + '" data-p="' + esc(D.opp) + '">its page</a>');
+  const mine = playedToday();
+  $("daily-note").innerHTML = (D.legend ? "One of the fifteen programs of Axelrod's 1980 tournament, " : "An entry in the league, ") + "a program that lives on gno.land" + (o && o.detail ? "; it " + esc(o.detail.replace(/^one of the fifteen programs of 1980; it /, "")) : "") + ". Everyone plays it today in a match of the same length, which you are not told." +
+    (mine ? " <b>You played it today: you " + mine.you + ", " + esc(D.name) + " " + mine.them + ".</b> Play again as practice, or put another game on the board under another name." : "");
+  $("daily-how").textContent = D.how + " Block hash " + D.block.hash + "; seed " + D.seed + ".";
+  resetEnd(); renderBoard(D.board, D.chain);
+  renderGame();
+}
+const playedToday = () => { try { return D && JSON.parse(localStorage.getItem("arena:daily:" + D.date) || "null"); } catch { return null; } };
+function renderBoard(b, chain) {
+  const box = $("hboard");
+  if (!b || !D) { box.hidden = true; return; }
+  box.hidden = false;
+  const mine = playedToday(), out = { beat: "beat it", tied: "tied", lost: "lost" };
+  $("hboard-title").textContent = "Today's board" + (b.today.length ? " · " + b.today.length + " player" + (b.today.length === 1 ? "" : "s") : "");
+  $("hboard-today").innerHTML = b.today.length ? '<table class="tbl"><thead><tr><th class="n">#</th><th>Name</th><th class="n">Points per move</th><th>Against ' + esc(D.name) + '</th><th class="n hide-s">Score</th></tr></thead><tbody>' +
+    b.today.slice(0, 30).map((r, i) => '<tr class="' + (mine && mine.id === r.id ? "me" : "") + '"><td class="n">' + (i + 1) + "</td><td>" + esc(r.name) + (r.addr ? '<span class="who">' + esc(short(r.addr)) + "</span>" : "") + '</td><td class="n">' + r.ppm.toFixed(2) + "</td><td>" + out[r.outcome] + '</td><td class="n hide-s">' + r.you + "–" + r.them + "</td></tr>").join("") + "</tbody></table>"
+    : '<p class="cap">Nobody is on today\'s board yet. Finish a game and put your name on it.</p>';
+  $("hboard-all").innerHTML = b.all.length ? '<table class="tbl"><thead><tr><th>Name</th><th class="n">Days</th><th class="n">Beat it</th><th class="n">Tied</th><th class="n">Lost</th><th class="n">Points per move</th></tr></thead><tbody>' +
+    b.all.slice(0, 30).map((x) => "<tr><td>" + esc(x.name) + (x.addr ? '<span class="who">' + esc(short(x.addr)) + "</span>" : "") + '</td><td class="n">' + x.days + '</td><td class="n">' + x.beat + '</td><td class="n">' + x.tied + '</td><td class="n">' + x.lost + '</td><td class="n">' + x.ppm.toFixed(2) + "</td></tr>").join("") + "</tbody></table>" : '<p class="cap">No one yet.</p>';
+  const realm = chain ? '<a href="' + esc(chain.page) + '"><code>' + esc(chain.realm.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, "r/…/")) + "</code></a>" : "";
+  $("hboard-chain").innerHTML = "This server scores every game itself: it plays the program's moves again from the moves you made and counts the points. Names are what players typed. " +
+    (!chain ? "" : chain.live ? "The board is written on chain to " + realm + " by this server's key " + esc(short(chain.sender || "")) + " (the realm shows it as the sender), at most one transaction a minute" + (chain.pending ? "; " + chain.pending + " row" + (chain.pending === 1 ? "" : "s") + " still to send" : "") + "."
+      : "The board is kept on this server and is not yet on chain: the realm that will hold it, " + realm + ", waits for the testnet's package approval.");
+}
+async function loadDaily() {
+  try { D = await api("/api/eco/daily"); } catch (e) { D = null; }
+  return D;
 }
 async function gameMove(m) {
   if (G.busy || !G.opp || G.theirs.length >= G.len) return;
@@ -1865,6 +1910,7 @@ async function endGame() {
   $("game-rule-note").textContent = notes.join(" ");
   G.rule = rule;
   weakNote(rule);
+  postResult();
   $("game-like").textContent = "Comparing your moves with the fifteen programs of 1980…";
   try {
     const r = await api("/api/eco/game/like", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ game: G.game, mine: G.mine, theirs: G.theirs }) });
@@ -1873,9 +1919,49 @@ async function endGame() {
     $("game-like").innerHTML = "You played most like <b>" + same.slice(0, 3).map((x) => esc(x.name)).join("</b>, <b>") + "</b>" + (same.length > 3 ? " and " + (same.length - 3) + " more" : "") + ": the same move in " + top.agree + " of " + n + " rounds, given the same moves before." + (all[same.length] ? ' <span class="cap">Next: ' + esc(all[same.length].name) + ", " + all[same.length].agree + " of " + n + ".</span>" : "");
   } catch (e) { $("game-like").textContent = ""; }
 }
+// a finished game goes to the server, which scores it again (app/daily.mjs) and keeps it for its card and the board
+async function postResult() {
+  const g = G.game, daily = G.daily;
+  let r;
+  try { r = await api("/api/eco/game/result", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ opp: G.opp, game: G.game, mine: G.mine }) }); } catch (e) { return; }
+  if (G.game !== g) return;
+  RES = r;
+  const u = location.origin + location.pathname + "?r=" + r.id + (r.day ? "" : "&vs=" + encodeURIComponent(r.opp)) + "#game";
+  const head = r.outcome === "beat" ? "I beat " + r.oppName + " " + r.you + "–" + r.them : r.outcome === "tied" ? "I tied with " + r.oppName + " " + r.you + "–" + r.them : r.oppName + " beat me " + r.them + "–" + r.you;
+  const text = head + (r.day ? " in today's prisoner's dilemma challenge" : " at the prisoner's dilemma") + ". " + r.oppName + " is a program that lives on gno.land. Can you beat it?";
+  $("game-card").src = "/og.png?r=" + r.id; $("game-share").hidden = false;
+  $("game-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(u);
+  $("game-challenge-btn").onclick = async () => {
+    const b = $("game-challenge-btn");
+    if (navigator.share) { try { await navigator.share({ title: head + " · Arena of Realms", text, url: u }); return; } catch {} }
+    try { await navigator.clipboard.writeText(u); b.textContent = "Link copied"; setTimeout(() => { b.textContent = "Challenge a friend"; }, 2000); } catch { prompt("Copy this link:", u); }
+  };
+  if (daily && r.day) {
+    try { if (!playedToday()) localStorage.setItem("arena:daily:" + D.date, JSON.stringify({ id: r.id, you: r.you, them: r.them })); } catch {}
+    $("board-name").value = localStorage.getItem("arena:name") || ""; $("board-addr").value = localStorage.getItem("arena:addr") || "";
+    $("board-err").hidden = true; $("board-form").hidden = false;
+  }
+}
+$("board-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (!RES) return;
+  const name = $("board-name").value.trim(), addr = $("board-addr").value.trim(), b = $("board-go");
+  b.disabled = true;
+  try {
+    const r = await api("/api/eco/game/board", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: RES.id, key: RES.key, name, addr }) });
+    try { localStorage.setItem("arena:name", name); localStorage.setItem("arena:addr", addr); localStorage.setItem("arena:daily:" + D.date, JSON.stringify({ id: r.id, you: r.you, them: r.them })); } catch {}
+    $("board-form").hidden = true;
+    $("game-card").src = "/og.png?r=" + r.id + "&n=1";
+    renderBoard(r.board, D.chain);
+    $("hboard").scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
+  } catch (e) { const x = $("board-err"); x.textContent = cap1(e.message) + "."; x.hidden = false; }
+  b.disabled = false;
+});
+$("game-mode").addEventListener("click", () => { if (G.daily) { const v = $("game-opp").value || G.opps[0]?.id; startGame(v); } else startDaily(); });
 async function loadGame() {
   if (MOCK) { $("game").hidden = true; return; }
   let o;
+  const dp = loadDaily(), rp = Q.get("r") && /^[0-9a-f]{12}$/.test(Q.get("r")) ? api("/api/eco/game/result?id=" + Q.get("r")).catch(() => null) : null;
   try { o = await api("/api/eco/game/opponents"); } catch (e) { $("game-opp-note").textContent = "Could not read the programs: " + e.message + "."; return; }
   if (!o.ready) { $("game").hidden = true; return; }
   G.opps = o.opponents;
@@ -1884,14 +1970,28 @@ async function loadGame() {
   const at = (w) => (o.gens && o.gens[w] ? ", generation " + fmt(o.gens[w]) : "");
   const grp = (label, xs) => xs.length ? '<optgroup label="' + esc(label) + '">' + xs.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + (x.note ? " (" + esc(x.note) + ")" : "") + "</option>").join("") + "</optgroup>" : "";
   $("game-opp").innerHTML = grp("Noisy world" + at("noisy"), o.opponents.filter((x) => !x.legend && x.world === "noisy")) + grp("Clean world" + at("clean"), o.opponents.filter((x) => !x.legend && x.world !== "noisy")) + grp("The fifteen programs of 1980 (clean world" + at("clean") + ")", o.opponents.filter((x) => x.legend));
+  await dp;
+  const shared = rp ? await rp : null;
+  // a challenge link (?r=<game>): the game it shows, then the same program (today's challenge if it was today's)
+  if (shared) {
+    const who = shared.name || "A player", c = $("game-challenge");
+    const head = shared.outcome === "beat" ? who + " beat " + shared.oppName + " " + shared.you + "–" + shared.them : shared.outcome === "tied" ? who + " tied with " + shared.oppName + " " + shared.you + "–" + shared.them : shared.oppName + " beat " + (shared.name || "a player") + " " + shared.them + "–" + shared.you;
+    const same = D && shared.day === D.date;
+    c.innerHTML = "<b>" + esc(head) + "</b>" + (shared.day ? " in the daily challenge of " + dayWords(shared.day) : "") + ". " + (same ? "It is still today's challenge: your turn." : shared.day ? "That day is over; here is the same program to play." : "Your turn against the same program.");
+    c.hidden = false;
+    if (!same && !o.opponents.some((x) => x.id === shared.opp)) { G.opps.push({ id: shared.opp, name: shared.oppName, legend: /^1980\//.test(shared.opp), note: "" }); $("game-opp").insertAdjacentHTML("afterbegin", '<option value="' + esc(shared.opp) + '">' + esc(shared.oppName) + "</option>"); }
+    if (same) return startDaily();
+    $("game-opp").value = shared.opp; return startGame(shared.opp);
+  }
   const want = Q.get("vs") && o.opponents.some((x) => x.id === Q.get("vs")) ? Q.get("vs") : o.default;
   $("game-opp").value = want;
+  if (D && D.today && !Q.get("vs")) return startDaily();
   startGame(want);
 }
 $("game-opp").addEventListener("change", () => startGame($("game-opp").value));
 $("game-c").addEventListener("click", () => gameMove("C"));
 $("game-d").addEventListener("click", () => gameMove("D"));
-$("game-again").addEventListener("click", () => { startGame(G.opp); $("game").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
+$("game-again").addEventListener("click", () => { if (G.daily) startDaily(); else startGame(G.opp); $("game").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
 function makeMine(rule, name) {
   ideaIn.value = rule; ideaIn.dispatchEvent(new Event("input"));
   // a name from the rule now; the writer's own name for the code replaces it when the code comes back

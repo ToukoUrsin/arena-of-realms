@@ -64,7 +64,35 @@ ${rows}
 </svg>`;
 }
 
-// h: { where(id), describe(id), live(), gnoweb, chain }
+// a finished game's card (/og.png?r=<id>, app/daily.mjs scored it): "Ada beat Tit for Tat 46–41"
+const dayWords = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export function resultHead(r) {
+  const who = r.name || "I";
+  return r.outcome === "beat" ? who + " beat " + r.oppName + " " + r.you + "–" + r.them
+    : r.outcome === "tied" ? who + " tied with " + r.oppName + " " + r.you + "–" + r.them
+    : r.oppName + " beat " + (r.name || "me") + " " + r.them + "–" + r.you;
+}
+export function resultSvg(r) {
+  const headL = wrap(resultHead(r), 30, 2);
+  const kick = r.day ? "the daily challenge, " + dayWords(r.day) : "a prisoner's dilemma match";
+  let y = 190;
+  const head = headL.map((l, i) => `<text x="60" y="${y + i * 80}" font-size="68" font-weight="bold" fill="#1d1a14">${xml(l)}</text>`).join("");
+  y += headL.length * 80 + 10;
+  const sub = wrap(r.rounds + " rounds of the prisoner's dilemma against " + r.oppName + ", a program that lives on gno.land. " + (r.ppm.toFixed(2)) + " points per move.", 62, 2)
+    .map((l, i) => `<text x="60" y="${y + i * 40}" font-size="30" fill="#4a4436">${xml(l)}</text>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="DejaVu Sans, sans-serif">
+<rect width="1200" height="630" fill="#f4efe4"/>
+<rect x="0" y="0" width="1200" height="10" fill="#b3412a"/>
+<text x="60" y="70" font-size="24" font-weight="bold" fill="#b3412a" letter-spacing="2">ARENA OF REALMS</text>
+<text x="372" y="70" font-size="24" fill="#6b6352">${xml(kick)}</text>
+${head}${sub}
+<rect x="60" y="470" width="1080" height="70" rx="10" fill="#1d1a14"/>
+<text x="90" y="516" font-size="30" font-weight="bold" fill="#f4efe4">${xml(r.day ? "Same program, same match for everyone today. Can you beat it?" : "Can you beat it? Play the same program.")}</text>
+<text x="60" y="590" font-size="20" fill="#6b6352">Scored by the Arena of Realms server from the moves played · the program's code is on gno.land (Onyx testnet)</text>
+</svg>`;
+}
+
+// h: { where(id), describe(id), live(), result(id), gnoweb, chain }
 export function cardApi(h) {
   const RESVG = process.env.RESVG || "/usr/local/bin/resvg";
   const DIR = path.join(os.tmpdir(), "eco-og");
@@ -105,6 +133,18 @@ export function cardApi(h) {
   return {
     // GET /og.png[?p=<id>]
     async serve(req, res, url) {
+      const rid = url.searchParams.get("r") || "";
+      if (rid) {
+        const r = /^[0-9a-f]{12}$/.test(rid) && h.result ? h.result(rid) : null;
+        if (!r) { res.writeHead(404, { "content-type": "text/plain" }); return res.end("no such game"); }
+        try {
+          const k = "r:" + rid + ":" + (r.name || ""), c = cache.get(k);
+          const b = c ? c.b : await render(resultSvg(r));
+          if (!c) { cache.set(k, { t: Date.now(), b }); if (cache.size > 300) cache.delete(cache.keys().next().value); }
+          res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=300", "content-length": b.length });
+          return res.end(b);
+        } catch (e) { res.writeHead(503, { "content-type": "text/plain" }); return res.end("no card: " + String(e.message).slice(0, 200)); }
+      }
       const id = url.searchParams.get("p") || "";
       if (id && !ID_RE.test(id)) { res.writeHead(400, { "content-type": "text/plain" }); return res.end("bad program id"); }
       try {
@@ -115,10 +155,15 @@ export function cardApi(h) {
     },
     // the Open Graph tags for the page (with ?p=<id>: that program's), placed after the description tag
     async meta(url, origin) {
-      const id = url.searchParams.get("p") || "";
-      const img = origin + "/og.png" + (id && ID_RE.test(id) ? "?p=" + encodeURIComponent(id) : "");
-      let title = "Arena of Realms: play the prisoner's dilemma against programs on gno.land", desc = "Play a few rounds against a live program from the chain, turn the way you played into a program, forecast it free and release it into a population on gno.land.";
-      if (id && ID_RE.test(id)) {
+      const id = url.searchParams.get("p") || "", rid = url.searchParams.get("r") || "";
+      const r = /^[0-9a-f]{12}$/.test(rid) && h.result ? h.result(rid) : null;
+      const img = origin + "/og.png" + (r ? "?r=" + rid : id && ID_RE.test(id) ? "?p=" + encodeURIComponent(id) : "");
+      let title = "Arena of Realms: play the prisoner's dilemma against programs on gno.land", desc = "A new challenge every day: play a few rounds against a program that lives on gno.land, then turn the way you played into a program and release it into a population on chain.";
+      if (r) {
+        title = resultHead(r) + " · Arena of Realms";
+        desc = r.rounds + " rounds of the prisoner's dilemma against " + r.oppName + ", a program that lives on gno.land" + (r.day ? ", in the daily challenge of " + dayWords(r.day) : "") + ". Can you beat it?";
+      }
+      if (!r && id && ID_RE.test(id)) {
         const d = await Promise.race([data(id), new Promise((r) => setTimeout(() => r(null), 2500))]).catch(() => null);
         if (d) {
           title = d.name + " · Arena of Realms";

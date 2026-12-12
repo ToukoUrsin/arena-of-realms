@@ -15,7 +15,8 @@
 // r/season2/claims) and plays the 15 programs of 1980 into both leagues;
 // --only noisy deploys and plays the noisy world (see below); --only addecology deploys
 // r/addecology (the how-to realm: p/replicator in a game of your own); --only addclaimcheck deploys
-// r/addclaimcheck (the same for p/claimcheck); --floor N stops
+// r/addclaimcheck (the same for p/claimcheck); --only humans deploys r/humans/v1 (the daily challenge's board
+// of people, app/daily.mjs); --no-wait submits a package and does not wait for its approval; --floor N stops
 // before the key's balance falls under N GNOT.
 // --key (default tavern) pays and deploys; --home is gnokey's home (default
 // gnokey's own). The packages' paths are under the admin address, so on
@@ -151,6 +152,7 @@ async function deployPkg(step, pkg, dir) {
   if (qfile(pkg) && !done.has(step)) { console.error(step + ": already on chain"); return; }
   const since = Date.now();
   const r = await tx(step, "addpkg", ["-pkgpath", pkg, "-pkgdir", stage(dir)], { deposit: PKG_DEPOSIT });
+  if (r && "no-wait" in args) { console.error(step + ": submitted at height " + r.height + "; not waiting for approval (--no-wait)"); return; }
   if (r) { const s = await waitLive(pkg, 1800, r.fresh ? since : 0); if (r.fresh) log({ step: step + ":live", ok: true, pkgpath: pkg, liveAfterSec: s }); }
 }
 const nextStep = (prefix) => { let i = 1; while (done.has(prefix + i)) i++; return prefix + i; };
@@ -239,6 +241,9 @@ if (ONLY && ONLY.has("claims")) {
     floor(); await deployPkg("claims:addpkg:" + name, pkg, path.join(ROOT, "gno", pkg.replace(/^gno\.land\//, "")));
   }
 }
+// --only humans: r/humans/v1, where the app's server writes the daily challenge's board (before season 2, so
+// "--only humans,season2" submits it and then waits for season 2's realms)
+if (ONLY && ONLY.has("humans")) { floor(); await deployPkg("extra:addpkg:humans", `gno.land/r/${ADMIN}/humans/v1`, path.join(ROOT, "gno/r", ADMIN, "humans/v1")); }
 // --only season2: season 2 (gno/r/ADMIN/season2): its two leagues, a field of 45 live entries with room for 1,000,
 // and its claims realm; then each league's founding queue (the 15 programs of 1980). The server posts the founding
 // population claim itself once the app runs with ECO_SEASON=2.

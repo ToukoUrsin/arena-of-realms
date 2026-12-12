@@ -255,6 +255,19 @@ export function gameApi(h) {
         });
       } finally { bins.delete(key); fs.rm(path.join(DIR, key), { recursive: true, force: true }, () => {}); }
     },
+    // the program's moves against mine in game g, as POST /api/eco/game/move plays them (app/daily.mjs scores games with it)
+    async replay(opp, g, mine) {
+      if (!ready()) throw Object.assign(new Error("this server has no native build of the programs"), { code: 503 });
+      gameId(g); moves(mine, "mine");
+      const p = await program(opp);
+      const o = await exec(p.bin, "play " + p.k + " " + seedOf(g + "|" + opp) + " " + mine);
+      return { name: p.name, moves: o.moves };
+    },
+    // whether this server can play a program (false for one that uses a map or cap(), or is not a program)
+    async playable(id) {
+      if (!ready()) throw Object.assign(new Error("this server has no native build of the programs"), { code: 503 });
+      try { await program(id); return true; } catch (e) { if (e.code === 422 || e.code === 400) return false; throw e; }
+    },
     describe: async (id) => (LEGEND_RE.test(id) ? { name: LEGEND_NAMES[LEGEND_SLUGS.indexOf(LEGEND_RE.exec(id)[1])] || id, rule: "" } : describe(await entrySource(id))),
   };
 }

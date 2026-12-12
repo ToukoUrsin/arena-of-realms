@@ -1,7 +1,32 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 09:25 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 10:10 UTC.
+
+## Daily challenge, human board, results card (12 December 2026, app v=85)
+
+- **Daily challenge** (`app/daily.mjs`, `GET /api/eco/daily`): one opponent and one match length per UTC day, the same for
+  everyone, drawn from the hash of the first Onyx block at or after 00:00 UTC (the README gives the rule; the page shows
+  block, hash and seed). The page opens on it; "Play any program instead" keeps free play.
+- **Board**: `POST /api/eco/game/result` replays the program's moves on the server from the visitor's moves and scores
+  the game (a wrong length is refused); `POST /api/eco/game/board` puts a name (and an optional g1 address) on that day's
+  board, each name once a day, with a per-game key so only the player can name a game. Today's rows rank by points per
+  move; the all-time table per name ranks by days beaten, then points per move.
+- **On chain**: new realm `r/<admin>/humans/v1` (append-only batches with sender and height; `Record`, `Count`,
+  `BatchJSON`, `SinceJSON`, `Render`; `gno test` and `gno lint` pass). The server sends unsent rows at most once a
+  minute from its key once the realm is live, and after a lost disk reads its own key's batches back. Until the realm is
+  live the page says the board is "not yet on chain". `tools/deploy-eco.mjs --only humans [--no-wait]` deploys it.
+- **Card and link**: `/og.png?r=<game>` ("Ada beat Tit for Tat 46–41", 1200×630) and `/?r=<game>` (Open Graph tags,
+  a banner with the result, then the same program: today's challenge if it still is). Challenge a friend (share or copy)
+  and Post on X under the result.
+- **Headline**: "Play the prisoner's dilemma against programs that live on gno.land." The lede says each run of the
+  population is posted as a claim the chain can check; the builder line about `p/claimcheck` stays. (Game results themselves are
+  not claims: the server scores them, and the page says so.)
+- **Tests** (drun, local gnodev, `.exp/daily.sh`): same draw twice; result equals the move endpoint's moves; wrong length,
+  key, name and address refused; same name twice refused (case-insensitive); free games have no board; card PNG 200;
+  `/?r=` title and og:image; flush to humans/v1 (one batch of 2 lines, sender shown in Render); board restored from the
+  realm after deleting the state file; headless page: daily view, 20-round game to the end, board form, bad address
+  error, named row highlighted, `?r=` banner in daily mode, switch to free play. No page errors.
 
 ## Season 2: a league with room for 1,000 entries (12 December 2026, built and tested; realms not deployed yet)
 

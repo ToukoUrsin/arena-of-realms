@@ -14,6 +14,7 @@ import { ecoApi } from "./eco.mjs";
 import { claimsApi } from "./claims.mjs";
 import { gameApi, strategyFile, LEGEND_SLUGS, LEGEND_NAMES } from "./game.mjs";
 import { cardApi } from "./card.mjs";
+import { dailyApi } from "./daily.mjs";
 import { mcpApi } from "./mcp.mjs";
 import { markOurs, displayName, startMarkCheck, testCookie } from "./ours.mjs";
 import { keyFrom, signTx } from "./signer.mjs";
@@ -1095,9 +1096,31 @@ async function tableSource(p) {
 }
 const game = gameApi({ abci, bad, body, clientIp, tableSource, live: () => handlers["GET /api/eco/live"]() });
 Object.assign(handlers, game.handlers);
+// the daily challenge and its human board (app/daily.mjs); the board goes on chain to humans/v1 once that realm is live
+const HUMANS = process.env.HUMANS_REALM || `gno.land/r/${S1A}/humans/v1`;
+async function rpcJson(p) {
+  let last;
+  for (const u of rpcOrder()) {
+    try { const j = await (await rpcFetch(u.replace(/\/$/, "").replace(/:443$/, "") + p, {}, 8_000)).json(); if (j.result) return j.result; last = readErr("the RPC " + new URL(u).host + " gave no result for " + p); }
+    catch (e) { last = e; }
+  }
+  throw last;
+}
+const daily = dailyApi({ rpcJson, persist, body, bad, clientIp, game, legends: LEGEND_SLUGS.map((s, k) => ({ id: "1980/" + s, name: LEGEND_NAMES[k] })),
+  // the leagues' entries in league order: season 1's clean league, then season 2's when this server runs season 2
+  pool: async () => {
+    const lists = ECO_SEASON === 2 ? [handlers["GET /api/eco/s1/league"], handlers["GET /api/eco/league"]] : [handlers["GET /api/eco/league"]];
+    const out = [];
+    for (const f of lists) { const lg = markOurs(await f()); out.push(...[...(lg.standings || [])].sort((a, b) => a.i - b.i)); }
+    return out;
+  },
+  chain: { realm: HUMANS, gnoweb: GNOWEB, live: () => isLive(HUMANS), read: async (expr) => unq(await abci("vm/qeval", HUMANS + "." + expr)),
+    sender: async () => (TREASURY ? (treasury = treasury || (await ensureKey(TREASURY))).addr : null),
+    send: async (text) => { treasury = treasury || (await ensureKey(TREASURY)); return locked(treasury.name, () => call(treasury, "Record", [text], { pkg: HUMANS, deposit: 2_000_000 })); } } });
+Object.assign(handlers, daily.handlers);
 const originOf = (req) => (req.headers["x-forwarded-proto"] || (req.socket.encrypted ? "https" : "http")) + "://" + (req.headers.host || "localhost");
 startMarkCheck({ source: game.source, persist });
-const card = cardApi({ live: async () => markOurs(await handlers["GET /api/eco/live"]()), describe: async (id) => { const d = await game.describe(id); return { ...d, name: displayName(id, d.name) }; }, legendName: (id) => LEGEND_NAMES[LEGEND_SLUGS.indexOf(id.replace(/^1980\//, ""))] || id,
+const card = cardApi({ result: (id) => daily.result(id), live: async () => markOurs(await handlers["GET /api/eco/live"]()), describe: async (id) => { const d = await game.describe(id); return { ...d, name: displayName(id, d.name) }; }, legendName: (id) => LEGEND_NAMES[LEGEND_SLUGS.indexOf(id.replace(/^1980\//, ""))] || id,
   where: (id) => handlers["GET /api/eco/where"]({ headers: {}, socket: {} }, null, new URL("http://x/?path=" + encodeURIComponent(id))) });
 const mcp = mcpApi({ handlers, jobs, origin: originOf, mark: markOurs });
 const INDEX = path.join(PUBLIC, "index.html");
@@ -1117,7 +1140,7 @@ http.createServer(async (req, res) => {
       if (url.searchParams.has("bt")) { const c = testCookie(url.searchParams.get("bt")); if (c) res.setHeader("set-cookie", c); url.searchParams.delete("bt"); }
       const m = await card.meta(url, originOf(req)).catch(() => null);
       let html = fs.readFileSync(INDEX, "utf8");
-      if (m) { html = html.replace(/(<meta name="description"[^>]*>)/, (x) => x + "\n" + m.tags); if (url.searchParams.get("p")) html = html.replace(/<title>[^<]*<\/title>/, () => "<title>" + m.title.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</title>"); }
+      if (m) { html = html.replace(/(<meta name="description"[^>]*>)/, (x) => x + "\n" + m.tags); if (url.searchParams.get("p") || url.searchParams.get("r")) html = html.replace(/<title>[^<]*<\/title>/, () => "<title>" + m.title.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</title>"); }
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
       return res.end(html);
     }
