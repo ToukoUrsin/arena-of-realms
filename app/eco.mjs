@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { runHeadline, memberPay, why } from "../tools/replay.mjs";
+import { isTestRelease, markLine, addTest } from "./ours.mjs";
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+){1,4})$/;
@@ -919,8 +920,13 @@ export function ecoApi(h) {
       if (entriesToday >= ECO_DAILY_ENTRIES) throw Object.assign(new Error("today's no-wallet ecology entries are used up (testnet GNOT is limited); the dry run and every result still work, and Sign with Adena plays from your own wallet"), { code: 429 });
       const key = await h.guest(req, res, true);
       const slug = slugFor(name);
+      // a release by our own test tools (the x-builder-test header with the secret token) carries the builder test mark
+      // in its realm's source and is labelled a builder test entry (app/ours.mjs)
+      const test = isTestRelease(req);
+      if (!test && /^\s*builder\b/i.test(name)) throw bad("names that start with \"Builder\" are kept for the builder's own test entries; pick another name");
       let w;
-      try { w = h.wrap({ name, slug, author: key.addr, body, eco: true }); } catch (e) { if (e instanceof h.WrapError) throw bad(e.message); throw e; }
+      try { w = h.wrap({ name, slug, author: key.addr, body, eco: true, note: test ? markLine("gno.land/r/" + key.addr + "/" + slug) : "" }); } catch (e) { if (e instanceof h.WrapError) throw bad(e.message); throw e; }
+      if (test) addTest(w.path);
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eco-strat-"));
       for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
       const job = { id: crypto.randomBytes(8).toString("hex"), kind: "eco-enter", path: w.path, name, steps: [], t0: Date.now(), done: false };

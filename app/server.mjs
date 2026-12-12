@@ -15,26 +15,12 @@ import { claimsApi } from "./claims.mjs";
 import { gameApi, LEGEND_SLUGS, LEGEND_NAMES } from "./game.mjs";
 import { cardApi } from "./card.mjs";
 import { mcpApi } from "./mcp.mjs";
+import { markOurs, displayName, startMarkCheck, testCookie } from "./ours.mjs";
 import { keyFrom, signTx } from "./signer.mjs";
 
 const PORT = +process.env.PORT || 8080;
-// Entries made by us are labelled in every /api/eco answer (ours: true): the ones under the admin address, and the
-// builder's test entries made from guest keys (ref/builder-tests.json), which the chain counts as visitors'.
-const BUILDER_TESTS = new Set((() => { try { return JSON.parse(fs.readFileSync(new URL("../ref/builder-tests.json", import.meta.url), "utf8")).ids; } catch { return []; } })());
-const OUR_NS = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/";
-// two builder test entries were both named "Builder load test B" on chain; the page shows each with its realm's suffix
-const SAME_NAME = new Map([["gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df", "Builder load test B (27df)"],
-  ["gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71", "Builder load test B (7c71)"]]);
-function markOurs(x, d = 0) {
-  if (!x || typeof x !== "object" || d > 6) return x;
-  if (Array.isArray(x)) { for (const y of x) if (y && typeof y === "object") markOurs(y, d + 1); return x; }
-  const id = typeof x.id === "string" ? x.id : typeof x.path === "string" ? x.path : typeof x.entry === "string" ? x.entry : null;
-  if (id && (BUILDER_TESTS.has(id) || (id.startsWith(OUR_NS) && !x.legend))) x.ours = true;
-  if (id && SAME_NAME.has(id) && x.name === "Builder load test B") x.name = SAME_NAME.get(id);
-  if (Array.isArray(x.ids) && Array.isArray(x.names)) x.ids.forEach((k, i) => { if (SAME_NAME.has(k) && x.names[i] === "Builder load test B") x.names[i] = SAME_NAME.get(k); });
-  for (const k in x) if (x[k] && typeof x[k] === "object") markOurs(x[k], d + 1);
-  return x;
-}
+// Entries made by us are labelled in every /api/eco answer (ours: true, and test: true with the name shown as
+// "Builder test: ..." for our test entries): app/ours.mjs.
 // GNO_RPC first; GNO_RPC_FALLBACK (comma-separated, other public onyx-1 nodes) is used while GNO_RPC is down or
 // catching up (Onyx's own RPC went 502 or answered from a node thousands of blocks behind for hours on 2026-12-11)
 const RPCS = [...new Set([process.env.GNO_RPC || "https://rpc.onyx.testnets.gno.land:443", ...(process.env.GNO_RPC_FALLBACK || "").split(",").map((s) => s.trim()).filter(Boolean)])];
@@ -961,9 +947,10 @@ Object.assign(handlers, ecoApi({ persist, asMap, boot: BOOT, claims, abci, unq, 
 const game = gameApi({ abci, bad, body, clientIp, live: () => handlers["GET /api/eco/live"]() });
 Object.assign(handlers, game.handlers);
 const originOf = (req) => (req.headers["x-forwarded-proto"] || (req.socket.encrypted ? "https" : "http")) + "://" + (req.headers.host || "localhost");
-const card = cardApi({ live: () => handlers["GET /api/eco/live"](), describe: game.describe, legendName: (id) => LEGEND_NAMES[LEGEND_SLUGS.indexOf(id.replace(/^1980\//, ""))] || id,
+startMarkCheck({ source: game.source, persist });
+const card = cardApi({ live: async () => markOurs(await handlers["GET /api/eco/live"]()), describe: async (id) => { const d = await game.describe(id); return { ...d, name: displayName(id, d.name) }; }, legendName: (id) => LEGEND_NAMES[LEGEND_SLUGS.indexOf(id.replace(/^1980\//, ""))] || id,
   where: (id) => handlers["GET /api/eco/where"]({ headers: {}, socket: {} }, null, new URL("http://x/?path=" + encodeURIComponent(id))) });
-const mcp = mcpApi({ handlers, jobs, origin: originOf });
+const mcp = mcpApi({ handlers, jobs, origin: originOf, mark: markOurs });
 const INDEX = path.join(PUBLIC, "index.html");
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -977,6 +964,8 @@ http.createServer(async (req, res) => {
     if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUBLIC, "index.html");
     // the page with its Open Graph tags (a program's card at ?p=<id>), so a posted link shows the card
     if (f === INDEX) {
+      // ?bt=<token>: this browser's later releases are builder test entries (app/ours.mjs); the token never reaches the tags
+      if (url.searchParams.has("bt")) { const c = testCookie(url.searchParams.get("bt")); if (c) res.setHeader("set-cookie", c); url.searchParams.delete("bt"); }
       const m = await card.meta(url, originOf(req)).catch(() => null);
       let html = fs.readFileSync(INDEX, "utf8");
       if (m) { html = html.replace(/(<meta name="description"[^>]*>)/, (x) => x + "\n" + m.tags); if (url.searchParams.get("p")) html = html.replace(/<title>[^<]*<\/title>/, () => "<title>" + m.title.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</title>"); }

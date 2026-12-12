@@ -1,7 +1,7 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 02:00 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 03:00 UTC.
 
 ## Play it yourself, share cards, MCP (12 December 2026)
 
@@ -18,6 +18,23 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 - **Release timing (live, 02:40–02:50 UTC):** one release: clean result 68.5 s, all steps 89.2 s (Onyx's approver 41.5 s). Two at once: clean result 77.5 s and 79.7 s, all steps 122.9 s and 125.0 s. Entries: Builder timing test 12A/12B/12C (in ref/builder-tests.json).
 - **Forecast spread explained:** the seeds depend on the code, but each match's length also depends on the program's place in the league, which moves with each new entry; the caption says so.
 - Writer: "The model declined" shows once.
+- **Our test entries labelled everywhere (later the same day).** Twelve more entries made by us were shown as visitors'
+  (ours: false): the builder's release timing, sequence, two-visitor and two-at-once tests (Round six timing A, seq A/B,
+  visitor C/D, pair E/F) and five releases by our test agents (Mutual Defection Breaker, Third Strike Forgiver, Grudge
+  Meter J, Three of Five Twice, Five Nice Threshold Mirror). All 31 are in `ref/builder-tests.json`. The server
+  (`app/ours.mjs`) now marks every /api/eco answer, the MCP answers and the share card: ours: true, test: true, the
+  name shown as "Builder test: <name>" (unless it already starts with "Builder"; the name on chain is unchanged) and
+  the label "builder test entry" (the admin address's own demos keep "demo entry by the builder"). The builder's
+  noisy re-entry of a test entry is labelled with it.
+- **Future test releases are labelled automatically.** A no-wallet release sent with the header `x-builder-test`
+  (a secret token, Fly secret BUILDER_TEST_TOKEN, held only by our own test tools) is deployed with a comment line in
+  its realm's source: "Builder test entry: released by the builder's own test tools ... (mark M)", M an HMAC of the
+  realm path under the token. The server checks the mark in each new entry's source on chain (one read every 3 s),
+  so the label survives restarts with no list to keep, and nobody without the token can make one. A test agent that
+  releases through the page opens it once with `?bt=<token>`: the server sets an HttpOnly cookie (7 days) that counts
+  as the header, and the page drops `bt` from the address bar. A no-wallet release by anyone else may not use a name
+  that starts with "Builder".
+  `tools/test-release.mjs` and `tools/loadtest-eco.mjs` send the header and refuse to release without the token.
 
 
 ## Faster forecast and release (12 December 2026, deployed 01:09 UTC, app v=69)

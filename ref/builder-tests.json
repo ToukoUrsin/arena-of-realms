@@ -1,5 +1,5 @@
 {
- "note": "Entries the builder made through the guest path (no wallet) to test it, by hand or by the builder's test agents. The chain counts them as visitors' (their guest keys are not on the clean league's builders list), so the app labels them as builder test entries from this list. Every later entry made by our own agents is added here.",
+ "note": "Entries the builder made through the guest path (no wallet) to test it, by hand or by our own test agents. The chain counts them as visitors' (their guest keys are throwaway keys like any visitor's), so the app labels them as builder test entries from this list (app/ours.mjs). Releases after 12 December 2026 made by our own test tools carry a checked mark in their realm's source instead (app/ours.mjs).",
  "ids": [
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
   "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/titfortatwithagrudge3882",
@@ -19,6 +19,18 @@
   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8",
   "gno.land/r/g14cxf0paukmunyqz5c5d97p6urf2zsvf6upu0sl/buildertimingtest12a11b4",
   "gno.land/r/g1d4fl7tkq7gufc7qx67a4dgps8d547aygn7hadc/buildertimingtest12b1510",
-  "gno.land/r/g1rpavufq9ep5zucc0r23dqmewrsemcy7v3fw5tf/buildertimingtest12cccaf"
+  "gno.land/r/g1rpavufq9ep5zucc0r23dqmewrsemcy7v3fw5tf/buildertimingtest12cccaf",
+  "gno.land/r/g12hkqvjfpalkgs0mn8tc6zsccgx8tcsm2khfl8w/roundsixvisitorddcdc",
+  "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+  "gno.land/r/g1qz3ewahjlld9azzj2qp23ahh9lhzt0gm4fflsf/mutualdefectionbreakerb178",
+  "gno.land/r/g1ra8sn4cw0arm2gasmrkz4ftv3092228gnnna8p/roundsixtimingab1cf",
+  "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+  "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+  "gno.land/r/g1ppqntzpas78z5d88r90zfrwmjasp2mezgqlw3j/thirdstrikeforgiverf901",
+  "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+  "gno.land/r/g1tz8qelayq07a9myn2xdqsyx8k0nsf27whv7g3s/grudgemeterj5c2b",
+  "gno.land/r/g1z73wve5n59n7res6whyedd0vkq7af47p9gz4p2/fivenicethresholdmirrorc2da",
+  "gno.land/r/g199u7rqxjypnj0dstcstdwcl0wuke4ca9hf08tv/roundsixseqbd10f",
+  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/roundsixvisitorcba73"
  ]
 }

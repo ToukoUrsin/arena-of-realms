@@ -18,13 +18,13 @@ const TOOLS = [
     annotations: { readOnlyHint: true } },
 ];
 
-// h: { handlers, jobs, origin(req) }
+// h: { handlers, jobs, origin(req), mark(answer): labels our own entries as the /api/eco answers are }
 export function mcpApi(h) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // a request to one of the app's own handlers, from the same visitor (address and cookies) as the MCP request
   const fake = (req, obj) => ({ headers: { ...req.headers, "content-type": "application/json" }, socket: req.socket, method: "POST", async *[Symbol.asyncIterator]() { yield JSON.stringify(obj); } });
   const noRes = { setHeader() {} };
-  const call = (route, req, obj) => h.handlers[route](fake(req, obj), noRes, new URL("http://x/"));
+  const call = async (route, req, obj) => (h.mark || ((x) => x))(await h.handlers[route](fake(req, obj), noRes, new URL("http://x/")));
   async function waitJob(id, ms) {
     const t0 = Date.now();
     for (;;) { const j = h.jobs.get(id); if (!j || j.done || Date.now() - t0 > ms) return j; await sleep(500); }

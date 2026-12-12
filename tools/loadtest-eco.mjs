@@ -2,8 +2,11 @@
 // loadtest-eco.mjs: two visitors forecast and then release at the same time (no wallet), while the home
 // page's reads are timed every 20 s; prints every timing as JSON lines. Each release is a real on-chain entry
 // paid by the server's treasury, so the names say they are the builder's load tests.
-//   node tools/loadtest-eco.mjs https://hk-gnome-tavern-eco.fly.dev [--no-release]
+//   hsec exec --only ECO_BUILDER_TEST_TOKEN -- node tools/loadtest-eco.mjs https://hk-gnome-tavern-eco.fly.dev [--no-release]
+// Releases send the header x-builder-test with that token, so the server marks them as builder test entries (app/ours.mjs).
 const BASE = process.argv[2] || "http://127.0.0.1:8080", RELEASE = !process.argv.includes("--no-release");
+const TOKEN = process.env.BUILDER_TEST_TOKEN || process.env.ECO_BUILDER_TEST_TOKEN || "";
+if (RELEASE && !TOKEN) { console.error("no BUILDER_TEST_TOKEN: test releases must be marked as ones (run under hsec exec --only ECO_BUILDER_TEST_TOKEN), or pass --no-release"); process.exit(2); }
 const T0 = Date.now(), s = () => +((Date.now() - T0) / 1000).toFixed(1);
 const out = (o) => console.log(JSON.stringify({ t: s(), ...o }));
 const progs = [
@@ -12,7 +15,7 @@ const progs = [
 ];
 async function req(p, cookie, body) {
   const t = Date.now();
-  const r = await fetch(BASE + p, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", ...(cookie.v ? { cookie: cookie.v } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(BASE + p, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", ...(TOKEN ? { "x-builder-test": TOKEN } : {}), ...(cookie.v ? { cookie: cookie.v } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const sc = r.headers.get("set-cookie"); if (sc) cookie.v = sc.split(";")[0];
   const j = await r.json().catch(() => ({}));
   return { status: r.status, ms: Date.now() - t, j };

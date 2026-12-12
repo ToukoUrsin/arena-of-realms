@@ -149,7 +149,7 @@ function checkName(name) {
 // its Enter enters the ecology's league (ecoleague/v1) and the noisy world's
 // league (noisy/league) instead of the arena and the open field; the strategy
 // code is the same.
-export function wrap({ name, slug, author, body, eco = false }) {
+export function wrap({ name, slug, author, body, eco = false, note = "" }) {
   const n = checkName(name);
   const s = slug == null || slug === "" ? slugify(n) : String(slug);
   if (!SLUG_RE.test(s) || KEYWORDS.has(s)) throw new WrapError("slug", "slug must be 2-30 lowercase letters and digits, starting with a letter, and not a Go keyword");
@@ -163,6 +163,8 @@ export function wrap({ name, slug, author, body, eco = false }) {
     `// Package ${s} is ${JSON.stringify(n)}, a strategy for the Arena of Realms`,
     `// (Axelrod's 1980 Prisoner's Dilemma tournament, replayed on gno.land),`,
     `// written as one function.`,
+    // note: one more comment line, from the server (the builder test mark, app/ours.mjs)
+    ...(note ? [String(note).startsWith("// ") && !/[\r\n]/.test(note) ? String(note) : (() => { throw new WrapError("note", "note must be one comment line"); })()] : []),
     `package ${s}`,
     ``,
     `import (`,

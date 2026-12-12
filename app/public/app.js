@@ -1,6 +1,8 @@
 // Arena of Realms: the ecology page. Vanilla JS + SVG, no dependencies.
 // Every number on screen comes from the server's /api/eco/* (read from the chain), or, with ?mock=1, from files in /mock.
 let Q = new URLSearchParams(location.search);
+// ?bt= (the builder test token, app/ours.mjs) is read by the server only; it leaves the address bar at once
+if (Q.has("bt")) { Q.delete("bt"); history.replaceState(null, "", location.pathname + (Q.toString() ? "?" + Q : "") + location.hash); }
 const MOCK = Q.has("mock");
 if (/^#(entry|vs)=/.test(location.hash)) location.replace("arena.html" + location.hash); // links shared from the first version
 const $ = (id) => document.getElementById(id);
@@ -42,12 +44,30 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b", // the builder's load test (two releases at once), 2026-12-11
   "gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df", "gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71", // the builder's load test (two releases at once), 2026-12-11
   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8", // the builder's live test of a release with claims, 2026-12-11
+  "gno.land/r/g12hkqvjfpalkgs0mn8tc6zsccgx8tcsm2khfl8w/roundsixvisitorddcdc", // the builder's two-visitor test
+  "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e", // the builder's two releases in a row test
+  "gno.land/r/g1qz3ewahjlld9azzj2qp23ahh9lhzt0gm4fflsf/mutualdefectionbreakerb178", // entered by one of our test agents
+  "gno.land/r/g1ra8sn4cw0arm2gasmrkz4ftv3092228gnnna8p/roundsixtimingab1cf", // the builder's release timing test
+  "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7", // entered by one of our test agents
+  "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6", // the builder's two releases at once test
+  "gno.land/r/g1ppqntzpas78z5d88r90zfrwmjasp2mezgqlw3j/thirdstrikeforgiverf901", // entered by one of our test agents
+  "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3", // the builder's two releases at once test
+  "gno.land/r/g1tz8qelayq07a9myn2xdqsyx8k0nsf27whv7g3s/grudgemeterj5c2b", // entered by one of our test agents
+  "gno.land/r/g1z73wve5n59n7res6whyedd0vkq7af47p9gz4p2/fivenicethresholdmirrorc2da", // entered by one of our test agents
+  "gno.land/r/g199u7rqxjypnj0dstcstdwcl0wuke4ca9hf08tv/roundsixseqbd10f", // the builder's two releases in a row test
+  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/roundsixvisitorcba73", // the builder's two-visitor test
+  "gno.land/r/g14cxf0paukmunyqz5c5d97p6urf2zsvf6upu0sl/buildertimingtest12a11b4", // the builder's release timing test
+  "gno.land/r/g1d4fl7tkq7gufc7qx67a4dgps8d547aygn7hadc/buildertimingtest12b1510", // the builder's release timing test
+  "gno.land/r/g1rpavufq9ep5zucc0r23dqmewrsemcy7v3fw5tf/buildertimingtest12cccaf", // the builder's release timing test
 ]);
 function markBuilder(j) {
-  const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) p.ours = true; };
+  const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) { p.ours = true; p.test = true; } };
   if (j && typeof j === "object") { (j.programs || []).forEach(mark); (j.standings || []).forEach(mark); (j.entries || []).forEach(mark); mark(j.program); }
   return j;
 }
+// the label of an entry made by us: a test entry (by the builder or our own test agents; the server marks these
+// test: true, app/ours.mjs) or one of the builder's own demo entries under the admin address
+const oursLabel = (p) => (p.test || BUILDER_TESTS.has(p.id || p.path) ? "builder test entry" : "demo entry by the builder");
 async function api(p, opts) {
   if (MOCK) return mockApi(p, opts);
   return markBuilder(await apiRaw(p, opts));
@@ -719,13 +739,13 @@ function renderEvents() {
   h += dead.length ? "<ol>" + dead.map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + a(p) + '</span><span class="num">gen ' + fmt(p.extinctGen) + (p.taker ? " · " + esc(nameOf(p.taker)) : "") + "</span></li>").join("") + "</ol>" : "<p>No program has died out yet.</p>";
   h += "</div>";
   h += '<div class="ev"><h3>Entered since 1980 (' + ents.length + ")</h3>";
-  h += ents.length ? "<ol>" + ents.slice(0, 6).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + (p.ours ? '<span class="tag">demo entry by the builder</span>' : "") + (p.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '</span><span class="num">' + (p.extinctGen >= 0 ? "died gen " + fmt(p.extinctGen) : "now " + pct(p.share)) + "</span></li>").join("") + "</ol>" : '<p>None yet. <a href="#release">Release the first.</a></p>';
+  h += ents.length ? "<ol>" + ents.slice(0, 6).map((p) => '<li class="' + (p.id === acc ? "acc" : "") + '"><span>' + sw(p) + a(p) + (p.ours ? '<span class="tag">' + oursLabel(p) + "</span>" : "") + (p.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '</span><span class="num">' + (p.extinctGen >= 0 ? "died gen " + fmt(p.extinctGen) : "now " + pct(p.share)) + "</span></li>").join("") + "</ol>" : '<p>None yet. <a href="#release">Release the first.</a></p>';
   h += "</div>";
   $("events").innerHTML = h;
   // the table view: every program, the same numbers
   const rows = [...ps].sort((x, y) => (x.extinctGen >= 0) - (y.extinctGen >= 0) || y.share - x.share || y.extinctGen - x.extinctGen);
   let t = '<caption class="sr">Every program in the population</caption><thead><tr><th>Program</th><th class="n">Entered at gen</th><th class="n hide-s">Start share</th><th class="n">Peak (gen)</th><th class="n">Share now</th><th class="n">Extinct at gen</th><th class="hide-s">Gained most as it declined</th></tr></thead><tbody>';
-  for (const p of rows) t += '<tr class="' + (p.id === acc ? "acc" : "") + '"><td>' + a(p) + '<span class="who">' + (p.legend ? "1980, " + esc(BY[p.legend] || "") : "by " + esc(short(p.author)) + (p.ours ? ", demo entry by the builder" : "")) + '</span></td><td class="n">' + fmt(p.startGen) + '</td><td class="n hide-s">' + pct(p.startShare) + '</td><td class="n">' + pct(p.peak) + " (" + fmt(p.peakGen) + ')</td><td class="n">' + pct(p.share) + '</td><td class="n">' + (p.extinctGen >= 0 ? fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched " + fmt(p.benchedGen) : "alive") + '</td><td class="hide-s' + (p.taker ? "" : " dead") + '">' + (p.taker ? esc(nameOf(p.taker)) : "") + "</td></tr>";
+  for (const p of rows) t += '<tr class="' + (p.id === acc ? "acc" : "") + '"><td>' + a(p) + '<span class="who">' + (p.legend ? "1980, " + esc(BY[p.legend] || "") : "by " + esc(short(p.author)) + (p.ours ? ", " + oursLabel(p) : "")) + '</span></td><td class="n">' + fmt(p.startGen) + '</td><td class="n hide-s">' + pct(p.startShare) + '</td><td class="n">' + pct(p.peak) + " (" + fmt(p.peakGen) + ')</td><td class="n">' + pct(p.share) + '</td><td class="n">' + (p.extinctGen >= 0 ? fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched " + fmt(p.benchedGen) : "alive") + '</td><td class="hide-s' + (p.taker ? "" : " dead") + '">' + (p.taker ? esc(nameOf(p.taker)) : "") + "</td></tr>";
   $("pop-table").innerHTML = t + "</tbody>";
 }
 function popDown(e) {
@@ -806,7 +826,7 @@ async function renderProgram(id) {
   document.title = p.name + ": " + (p.extinctGen >= 0 ? "extinct at generation " + fmt(p.extinctGen) : pct(p.share) + " of the population") + " · Arena of Realms";
   const after = (g) => fmt(g - p.startGen);
   let v = p.legend ? "<b>" + esc(p.name) + "</b> was one of the fifteen programs of 1980 (" + esc(BY[p.legend] || "") + ") and started the founding run with " + pct(p.startShare) + " of the population. "
-    : "<b>" + esc(p.name) + "</b>" + (p.ours ? ", a demo entry by the builder," : "") + " entered at generation " + fmt(p.startGen) + " with " + pct(p.startShare) + " of the population. ";
+    : "<b>" + esc(p.name) + "</b>" + (p.ours ? ", a " + oursLabel(p) + "," : "") + " entered at generation " + fmt(p.startGen) + " with " + pct(p.startShare) + " of the population. ";
   if (p.extinctGen >= 0) v += "It died out at generation " + fmt(p.extinctGen) + (p.legend ? "" : ", " + after(p.extinctGen) + " generations later") + "." + (p.taker ? " The program that gained most as it declined: <b>" + esc(nameOf(p.taker)) + "</b>." : "");
   else if (p.benchedGen >= 0) v += "The league benched it at generation " + fmt(p.benchedGen) + ".";
   else v += "At generation " + fmt(now) + " it holds <b>" + pct(p.share) + "</b>" + (p.peak > p.share * 1.002 ? ", down from a peak of " + pct(p.peak) + " at generation " + fmt(p.peakGen) : p.share > p.startShare * 1.002 ? ", its highest yet" : "") + ".";
@@ -834,7 +854,7 @@ async function renderProgram(id) {
     row("Share at entry", pct(p.startShare)) +
     row("Peak", pct(p.peak), "generation " + fmt(p.peakGen)) +
     (p.extinctGen >= 0 ? row("Extinct", "generation " + fmt(p.extinctGen), p.taker ? "gained most: " + esc(nameOf(p.taker)) : "") : row("Share now", pct(p.share), "generation " + fmt(now))) +
-    row(p.legend ? "Entrant" : "Author", p.legend ? "1980" : '<span title="' + esc(p.author) + '">' + esc(short(p.author)) + "</span>", p.legend ? esc(BY[p.legend] || "") : p.ours ? "demo entry by the builder" : "");
+    row(p.legend ? "Entrant" : "Author", p.legend ? "1980" : '<span title="' + esc(p.author) + '">' + esc(short(p.author)) + "</span>", p.legend ? esc(BY[p.legend] || "") : p.ours ? oursLabel(p) : "");
   $("prog-links").innerHTML = (d.claims ? '<a href="' + esc(d.page) + '">The claims on gnoweb</a>, drawn by checked/ecology\'s own <code>Render</code>. <a href="' : '<a href="' + esc(d.page) + '">Its page on gnoweb</a>, drawn by the ecology realm\'s own <code>Render</code>. <a href="') + esc(sourceURL(p)) + '">' + (p.legend ? "The 1980 programs' source" : "Its realm and source") + "</a>.";
   const lg = await leagueData().catch(() => null);
   if (PROG_ID !== id) return;
@@ -1142,7 +1162,7 @@ async function loadReplays() {
   const noisyOf = new Map(((nb && nb.entries) || []).map((e) => [e.cleanId || e.id, e]));
   const ncell = (e) => { const x = noisyOf.get(e.id); return !nb ? "" : '<td class="n">' + (!x ? "" : x.extinctGen >= 0 ? "died out at gen " + fmt(x.extinctGen) : ord(x.rank) + ", " + pct(x.share)) + "</td>"; };
   for (const e of b.entries) {
-    t += '<tr class="' + (e.id === acc ? "acc" : "") + '"><td class="n">' + e.place + "</td><td>" + a(e) + (e.ours || BUILDER_TESTS.has(e.id) ? '<span class="tag">demo entry by the builder</span>' : "") + (e.id === mineId() ? '<span class="tag acc">yours</span>' : "") +
+    t += '<tr class="' + (e.id === acc ? "acc" : "") + '"><td class="n">' + e.place + "</td><td>" + a(e) + (e.ours || BUILDER_TESTS.has(e.id) ? '<span class="tag">' + oursLabel(e) + "</span>" : "") + (e.id === mineId() ? '<span class="tag acc">yours</span>' : "") +
       '</td><td class="n">' + (e.extinctGen >= 0 ? "died out at gen " + fmt(e.extinctGen) : ord(e.rank) + " of " + e.of) + '</td><td class="n">' + (e.extinctGen >= 0 ? "under 0.0001%" : pct(e.share)) + '</td><td class="n hide-s">' + pct(e.peak) + " (" + fmt(e.peakGen) + ')</td><td class="n hide-s">' + (e.extinctGen >= 0 ? fmt(e.extinctGen) : "") + '</td><td class="n hide-s">' + pct(e.tft.share) + " (" + ord(e.tft.rank) + ")</td>" + ncell(e) + "</tr>";
   }
   $("replays-table").innerHTML = t + "</tbody>";
@@ -1265,7 +1285,7 @@ async function loadRooms() {
   const cell = (w) => !w ? "not played yet" : w.extinctGen >= 0 ? "died out at gen " + fmt(w.extinctGen) : ord(w.rank) + " of " + w.of + ", " + pct(w.share);
   let t = '<caption class="sr">' + esc(r.name) + ': entries ranked by their replays of 1980</caption><thead><tr><th class="n">#</th><th>Entry</th><th class="n">Clean world</th><th class="n">With 1% noise</th><th class="n">Mean share</th></tr></thead><tbody>';
   for (const x of r.rows) {
-    t += '<tr class="' + (x.path === mineId() ? "acc" : "") + '"><td class="n">' + x.place + '</td><td><a href="' + esc(link(x.path)) + '" data-p="' + esc(x.path) + '">' + esc(x.name) + "</a>" + (x.ours || BUILDER_TESTS.has(x.path) ? '<span class="tag">demo entry by the builder</span>' : "") + (x.path === mineId() ? '<span class="tag acc">yours</span>' : "") +
+    t += '<tr class="' + (x.path === mineId() ? "acc" : "") + '"><td class="n">' + x.place + '</td><td><a href="' + esc(link(x.path)) + '" data-p="' + esc(x.path) + '">' + esc(x.name) + "</a>" + (x.ours || BUILDER_TESTS.has(x.path) ? '<span class="tag">' + oursLabel(x) + "</span>" : "") + (x.path === mineId() ? '<span class="tag acc">yours</span>' : "") +
       '</td><td class="n">' + cell(x.clean) + '</td><td class="n">' + cell(x.noisy) + (x.noisyReentry ? ' <small title="This entry came before the noisy world; its noisy replay is the builder\'s re-entry of the same code">(re-entry)</small>' : "") + '</td><td class="n">' + (x.mean == null ? "" : pct(x.mean)) + "</td></tr>";
   }
   $("room-table").innerHTML = t + "</tbody>";
@@ -1509,7 +1529,7 @@ async function loadLeague() {
   for (const s of L.standings) {
     const v = s.score / Math.max(1, s.moves), inPop = progById(s.id);
     const nm = inPop ? '<a href="' + esc(link(s.id)) + '" data-p="' + esc(s.id) + '">' + esc(s.name) + "</a>" : esc(s.name);
-    h += '<tr class="' + (s.id === acc ? "acc" : "") + '"><td class="n">' + s.place + "</td><td>" + nm + (s.ours ? '<span class="tag">demo entry by the builder</span>' : "") + (s.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '<span class="who">' + (s.legend ? "1980" : "by " + esc(short(s.author))) + '</span><span class="who show-s">' + fmt(s.games) + " matches, " + fmt(s.moves) + ' moves</span></td><td class="n">' + v.toFixed(3) + '</td><td class="bar hide-s"><i style="width:' + (8 + (92 * (v - lo)) / Math.max(1e-9, hi - lo)).toFixed(1) + '%"></i></td><td class="n hide-s">' + s.games + '</td><td class="n hide-s">' + fmt(s.moves) + "</td></tr>";
+    h += '<tr class="' + (s.id === acc ? "acc" : "") + '"><td class="n">' + s.place + "</td><td>" + nm + (s.ours ? '<span class="tag">' + oursLabel(s) + "</span>" : "") + (s.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '<span class="who">' + (s.legend ? "1980" : "by " + esc(short(s.author))) + '</span><span class="who show-s">' + fmt(s.games) + " matches, " + fmt(s.moves) + ' moves</span></td><td class="n">' + v.toFixed(3) + '</td><td class="bar hide-s"><i style="width:' + (8 + (92 * (v - lo)) / Math.max(1e-9, hi - lo)).toFixed(1) + '%"></i></td><td class="n hide-s">' + s.games + '</td><td class="n hide-s">' + fmt(s.moves) + "</td></tr>";
   }
   $("league-table").innerHTML = h + "</tbody>";
   $("league-p").textContent = "Fitness comes from here. Every program plays every other once and itself once; each match ends at a move between " + L.minLen + " and " + L.maxLen + ", drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.";

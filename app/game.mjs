@@ -196,6 +196,8 @@ export function gameApi(h) {
   return {
     handlers,
     // for the program card (app/card.mjs): an entry's name and the plain-words first line of its code
+    // an entry's strategy file (app/ours.mjs reads the builder test mark in it)
+    source: entrySource,
     describe: async (id) => (LEGEND_RE.test(id) ? { name: LEGEND_NAMES[LEGEND_SLUGS.indexOf(LEGEND_RE.exec(id)[1])] || id, rule: "" } : describe(await entrySource(id))),
   };
 }
