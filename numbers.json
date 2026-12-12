@@ -779,6 +779,221 @@
     "recordsChecked": 41,
     "recordsEqual": 41,
     "unit": 65535
+   },
+   "gameV19": {
+    "capturedUTC": "2026-12-12 02:05",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/ (static v=73; film-eco cap19/steps-g19f.json, headless Chrome, 640x360 CSS at 3x); opponents from /api/eco/game/opponents read at the same time (cap19/f/opponents-at-capture.json)",
+    "latestBlockAtCapture": 1795616,
+    "what": "Play it yourself against the default opponent, then Make this my program and its free forecast (no release)",
+    "pageText": {
+     "payoffs": {
+      "bothCooperate": 3,
+      "bothDefect": 1,
+      "defector": 5,
+      "other": 0
+     },
+     "roundsBetween": [
+      12,
+      20
+     ],
+     "parityChecks": [
+      168,
+      168
+     ],
+     "toldMoves": 200,
+     "noisyMisreadPer": 100
+    },
+    "opponent": {
+     "name": "Nice Tester",
+     "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+     "note": "leads the noisy world with 72.2%",
+     "share": 0.721941429
+    },
+    "rounds": 16,
+    "mine": "CCDCCCCCCCCCDCCC",
+    "theirs": "CCCCCCCCCCCCCCCC",
+    "scoreYou": 52,
+    "scoreThem": 42,
+    "bothCooperateEach": 48,
+    "playedMostLike": {
+     "names": [
+      "Tit for Tat",
+      "Tideman and Chieruzzi",
+      "Shubik"
+     ],
+     "more": 8,
+     "same": 14,
+     "of": 16,
+     "next": {
+      "name": "Nydegger",
+      "same": 12,
+      "of": 16
+     }
+    },
+    "rule": "Cooperate on the first move, then copy the opponent's last move (Tit for Tat).",
+    "forecast": {
+     "seeds": 8,
+     "rank": [
+      1,
+      3
+     ],
+     "of": 16,
+     "share": [
+      0.1205,
+      0.1359
+     ],
+     "tft1980Rank": [
+      1,
+      2
+     ],
+     "tft1980Share": [
+      0.1302,
+      0.1321
+     ],
+     "medianLabels": {
+      "yours": 0.124,
+      "tft1980": 0.132
+     },
+     "chartTicks": {
+      "sharePct": [
+       0,
+       5,
+       10,
+       15
+      ],
+      "gens": [
+       0,
+       10,
+       100,
+       1000
+      ]
+     }
+    }
+   },
+   "progPageV19": {
+    "capturedUTC": "2026-12-12 01:55",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/?p=<Forgiving Copycat> and /og.png?p=<Forgiving Copycat> (film-eco cap19/steps-p19.json, headless Chrome, 640x360 CSS at 3x)",
+    "program": "Forgiving Copycat",
+    "clean": {
+     "rank": 1,
+     "of": 16,
+     "share": 0.1349,
+     "tftRank": 2,
+     "tftShare": 0.1307,
+     "chartLabels": {
+      "fc": 0.135,
+      "tft": 0.131
+     },
+     "chartTicksPct": [
+      10,
+      15
+     ]
+    },
+    "noisy": {
+     "rank": 1,
+     "of": 16,
+     "share": 0.7321,
+     "peak": 0.7412,
+     "peakGen": 217,
+     "tftRank": 3,
+     "tftShare": 0.0853,
+     "chartTicksPct": [
+      40,
+      60,
+      80,
+      100
+     ]
+    },
+    "shareCard": {
+     "cleanShare": 0.0081,
+     "cleanGen": 31000,
+     "cleanPeak": 0.01,
+     "noisy": "not yet (its claim is not posted yet)",
+     "enteredHeight": 1779895,
+     "noiseShownPct": 1
+    }
+   },
+   "claimRowV19": {
+    "capturedUTC": "2026-12-12 02:49",
+    "source": "https://hk-gnome-tavern-eco.fly.dev/#claim-0 (film-eco cap19/steps-cr21.json, headless Chrome, 640x360 CSS at 3x)",
+    "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+    "row": {
+     "id": 0,
+     "run": 0,
+     "world": "clean",
+     "generations": [
+      0,
+      1000
+     ],
+     "note": "TEST: deliberately wrong claim by the builder (checkpoint 20 on is wrong)",
+     "wrongFromCheckpoint": 20,
+     "steps": 1000,
+     "intervals": 40,
+     "every": 25,
+     "bondGNOT": 2,
+     "status": "struck",
+     "struckAt": 1790808,
+     "interval": 19,
+     "intervalGenerations": [
+      475,
+      500
+     ],
+     "blocksAfterPosted": 19
+    },
+    "showAllClaims": 144,
+    "shownHeight": 1796344,
+    "gasPerTx": {
+     "bondReturns": "7.1M",
+     "count": 1
+    },
+    "checksLeftToday": 40
+   },
+   "strikeTxV19": {
+    "capturedUTC": "2026-12-12 02:47",
+    "source": "https://gnoscan.io/transactions/details?txhash=Eli6laPiVlMKQYLlfLVT7OD%2FkX8Zu0Yi9BWcJ9TDeiw%3D&chainId=onyx-1 (film-eco cap19/steps-b20.json, headless Chrome, 480x270 CSS at 4x)",
+    "txhash": "Eli6laPiVlMKQYLlfLVT7OD/kX8Zu0Yi9BWcJ9TDeiw=",
+    "what": "the transaction that struck claim 0 (a Check of one interval) and voided claim 1",
+    "status": "Success",
+    "timestampUTC": "2026-12-11 21:16:45",
+    "shownAgo": "5 hours ago",
+    "network": "onyx-1",
+    "block": 1790808,
+    "feeGNOT": 0.080443,
+    "feeUSD": 0.003,
+    "function": "Check",
+    "pkgName": "ecology",
+    "pkgPath": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+    "gasUsed": 69950004
+   },
+   "gnowebV19": {
+    "capturedUTC": "2026-12-12 02:49",
+    "source": "https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck and its $source&file=addclaimcheck.gno (film-eco cap19/steps-cw21.json, headless Chrome, 480x270 CSS at 4x)",
+    "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+    "renderText": {
+     "heading": "Use p/claimcheck in your realm",
+     "machine": "Step(i int, state []byte) []byte",
+     "linesOfCode": 14,
+     "wrongAtStep": 42,
+     "struckAtInterval": 4
+    },
+    "sourceShown": {
+     "lines": [
+      22,
+      43
+     ],
+     "stepAdds": "i+1",
+     "sumOfNSteps": "n(n+1)/2",
+     "newBook": [
+      0,
+      100,
+      100,
+      101
+     ],
+     "windowBlocks": 100,
+     "maxStepsPerCheck": 100,
+     "checkpoints": 101,
+     "start": "0"
+    }
    }
   }
  },
