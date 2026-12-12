@@ -1,7 +1,17 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 01:30 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 02:00 UTC.
+
+## Play it yourself, share cards, MCP (12 December 2026)
+
+- **Play it yourself** (first thing on the page, no wallet, no typing): 12 to 20 rounds of the dilemma against a program in the league (default: the noisy world's leader, Nice Tester; or another leading entry, or a 1980 program). Running score and every round's moves; at the end the 1980 programs that would have made the same moves, a plain-words rule written from the visitor's moves, and **Make this my program** into forecast and release. Endpoints `/api/eco/game/opponents`, `/move`, `/like`, `/api/eco/describe` (`app/game.mjs`).
+- **Same code as the chain.** The opponent is its Gno source from the chain (`vm/qfile`), compiled to Go with `tools/native` (`zzgame.go`). Parity with `gno test` on GnoVM: 21 programs (15 of 1980, 6 entries) × 8 move sequences of 20 moves, **168 of 168** games equal (`ref/game-parity.json`, run on drun).
+- **Share cards.** `/?p=<realm path>` carries Open Graph and Twitter tags; `/og.png?p=` renders a 1200×630 card (name, rule, clean and noisy share from the chain's claims, entry block) with resvg 0.51.0 (sha256-checked in the Dockerfile). Share / Post on X buttons on the program's page.
+- **MCP** at `/mcp` (streamable HTTP, JSON): `forecast`, `release` (same no-wallet quota), `release_status`. How-to in the README.
+- **Claims folded.** The claims section is a closed "For builders" block, one click open.
+- **Input check fixes:** no silent cut at 500 characters (red counter, the server's limit message, nothing sent); the writer notes text that ends mid-sentence; no tie note for a majority of an odd window; names keep `%` and `+`; a generic name ("Strategy") is replaced by the request's first words; a syntax error reads "It does not compile (line N): …"; `/api/eco/room` always has `asOf` (block height).
+- **Tests (drun, local server against Onyx):** opponents (21), 14 moves against Nice Tester, like, describe, `/og.png` home and program (PNG 1200×630), meta tags on `/?p=`, MCP initialize / notifications (202) / tools/list / GET (405) / unknown tool / forecast with Gno ("ends 1st–3rd of 16"), check with a syntax error (stage compile, line 2), room `asOf` {height 1795167, live}.
 
 ## Faster forecast and release (12 December 2026, deployed 01:09 UTC, app v=69)
 

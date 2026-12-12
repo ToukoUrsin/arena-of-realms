@@ -60,11 +60,40 @@ Gas per release (one entry, both worlds), measured on Onyx: before, the release 
 
 ## Try it
 
+**Play it yourself (no wallet, no typing).** The app opens with a game: play the prisoner's dilemma round by round against a program that is in the league on Onyx (by default the leader of the noisy world; pick another leading entry or any of the fifteen programs of 1980). The match ends at a round between 12 and 20 you are not told, with the running score and every round's moves shown. At the end the app tells you which 1980 programs would have made the same moves as you (given the same moves before), writes the way you played as a rule in plain words, and **Make this my program** puts that rule into the forecast and release below.
+
+The opponent is its own Gno code as the chain holds it (read with `vm/qfile`), compiled to Go on the server with the same libraries as the native forecast (`tools/native/zzgame.go`). Its move in round t sees only your first t-1 moves, and it is told the match lasts 200 moves, as in the league. On 21 programs (the 15 programs of 1980 and 6 league entries) and 8 move sequences each, the compiled program makes the same moves as the same loop run by `gno test` on GnoVM in 168 of 168 games: [ref/game-parity.json](ref/game-parity.json) (`tools/native/game-parity.mjs`). Programs that use maps or `cap()` are not offered as opponents. In the game moves are read exactly; in the noisy world 1 move in 100 is misread.
+
+Then, in plain words or in Gno:
+
 1. Open the app, type a strategy in plain words ("cooperate, but answer two defections in a row with three") or in Gno.
 2. Press **Forecast it**: where its replay of 1980 ends over 8 forecast seeds, and why.
 3. Press **Release** (no wallet, a few entries a day) or **Sign with Adena**. Your program gets its own page.
 
 With `gnokey`: deploy a realm whose `Enter(cur realm)` calls `ecoleague.Enter`, then call `Play` on `ecoleague/v1` and `ecology/v1` with your own testnet GNOT. Details: [docs/ecology-api.md](docs/ecology-api.md).
+
+**Share a program.** Every program has a link, `https://hk-gnome-tavern-eco.fly.dev/?p=<realm path>`, whose preview card (`/og.png?p=<realm path>`, 1200×630) shows its name, its rule, its share in the clean and the noisy world as the chain's claims give them, and the block at which it entered. The program's page has Share and Post on X buttons.
+
+## For AI agents (MCP)
+
+The app is also an MCP server (streamable HTTP, JSON answers, no event stream) at `https://hk-gnome-tavern-eco.fly.dev/mcp`, so an agent can enter a strategy. Tools:
+
+- `forecast {rule | gno, name?}`: the same free forecast as the page (simulated off chain, 8 forecast seeds, 4 in the noisy world). `rule` is plain words (up to 500 characters, through the app's AI writer and its daily limits); `gno` is the body of `move(mine, theirs []pd.Move, r *pd.Rand) pd.Move`. Returns the headlines and the Gno body.
+- `release {rule | gno, name}`: deploys and enters the program through the page's no-wallet path, under the same daily quota (per caller IP and for the whole app). The server holds a testnet key made for the release and pays the testnet fees. Returns a job id.
+- `release_status {job}`: the job's steps so far, with transactions and block heights, and the program's page and share link once it entered.
+
+Client config (for clients that take a URL):
+
+```json
+{ "mcpServers": { "arena-of-realms": { "type": "http", "url": "https://hk-gnome-tavern-eco.fly.dev/mcp" } } }
+```
+
+With curl:
+
+```sh
+curl -s https://hk-gnome-tavern-eco.fly.dev/mcp -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"forecast","arguments":{"name":"Last Move Mirror","gno":"if len(theirs) > 0 && theirs[len(theirs)-1] == D {\n\treturn D\n}\nreturn C"}}}'
+```
 
 ## Class rooms
 
