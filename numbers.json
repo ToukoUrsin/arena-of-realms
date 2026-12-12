@@ -1167,6 +1167,125 @@
      "enteredHeight": 1779895,
      "noiseShownPct": 1
     }
+   },
+   "filmV21": {
+    "capturedUTC": "2026-12-12 10:20-10:26",
+    "source": "film-eco cap21/steps-c21.json (d21), steps-ck21.json (ck21), steps-tx21.json (tx21): headless Chrome on https://hk-gnome-tavern-eco.fly.dev/ (app.js v=85), 640x360 CSS at 4.5x; gnoscan 480x270 CSS at 6x",
+    "spokenGasCap": {
+     "three": 3,
+     "billion": 1000000000,
+     "note": "the voice says txGasCap as 'three billion gas'"
+    },
+    "programPage": {
+     "program": "Builder claims test Pavlov",
+     "replayClaim": 76,
+     "replayClaimFinal": 1791817,
+     "replayClaimPosted": 1791517,
+     "replayRank": 5,
+     "replayOf": 16,
+     "replayShare": 0.1118,
+     "tftRank": 1,
+     "tftShare": 0.1341,
+     "gasLineShown": {
+      "height": 1803992,
+      "from": 1790789,
+      "to": 1797263,
+      "postingClaimsM": [
+       40,
+       270
+      ],
+      "postingTxs": 112,
+      "claimsPerTx": [
+       1,
+       4
+      ],
+      "replayClaimM": [
+       40,
+       67
+      ],
+      "replayTxs": 40,
+      "populationClaimM": [
+       61,
+       111
+      ],
+      "populationTxs": 44,
+      "challengesM": [
+       70,
+       271
+      ],
+      "challengeTxs": 8,
+      "bondReturnsM": [
+       5.5,
+       8.9
+      ],
+      "bondReturnTxs": 39
+     },
+     "checksLeftToday": 40
+    },
+    "checkV21": {
+     "claim": 79,
+     "interval": 22,
+     "generations": [
+      19550,
+      19575
+     ],
+     "result": "agreed (It holds.)",
+     "height": 1804004,
+     "gasUsed": 160730416,
+     "txhash": "+pMgAGwlYDYkvLNS4yfLWbl53LMBIrdod6/4cj49K0w=",
+     "timeUTC": "2026-12-12 10:24:24",
+     "timeShown": [
+      2026,
+      12,
+      12,
+      10,
+      24,
+      24
+     ],
+     "feeGNOT": 0.18484,
+     "feeUSDShown": 0.007,
+     "claimChecksAfter": 2
+    },
+    "dailyV21": {
+     "date": "2026-12-12",
+     "opponent": "Tit for Tat",
+     "shown": {
+      "cleanShare": 0.112,
+      "cleanGen": 36000,
+      "noisyExtinctGen": 3979,
+      "ofPrograms1980": 15,
+      "roundsBetween": [
+       12,
+       20
+      ]
+     },
+     "played": {
+      "rounds": 20,
+      "you": 58,
+      "them": 58,
+      "allCooperate": 60,
+      "firstRoundsShown": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9
+      ],
+      "scoresShown": [
+       6,
+       11,
+       14,
+       17,
+       20,
+       26,
+       29
+      ]
+     }
+    }
    }
   }
  },
