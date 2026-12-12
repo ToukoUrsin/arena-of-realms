@@ -1,0 +1,20 @@
+{
+ "at": "2026-12-12T21:45:20Z",
+ "where": "Daytona sandbox through drun (DRUN_BACKEND=daytona, daytona-small), a fresh directory with no repository and no gnokey on PATH",
+ "command": "GNOKEY_PASSWORD=... npx -y github:ToukoUrsin/arena-of-realms#ecology watch --key tester --home ./h --once",
+ "key": "g17xuvuyasrey5w5n7wj2vxlsmv2z85a9zgmj8pw (ours: a test key made for this, funded with 3 GNOT from tavern)",
+ "lie": {
+  "claim": 8,
+  "posted": 1815512,
+  "by": "tavern (ours), tools/strike-watch.mjs lie"
+ },
+ "strike": {
+  "block": 1815518,
+  "blocksAfterLie": 6,
+  "interval": 11,
+  "gasUsed": 28342565,
+  "tx": "zuS6Uisu72LvbVDfjC1yM/23utGif5e3MwJ5SF93IVc=",
+  "result": "struck"
+ },
+ "summary": "Tested from a fresh directory in a Daytona sandbox (through drun), with no clone and no gnokey on PATH: npx fetched the watcher from the public repository, the watcher fetched gnokey, found claim 8 (a test lie by tavern) wrong from interval 11 and struck it from our test key g17xuv...8pw at block 1,815,518, 6 blocks after the lie (28,342,565 gas)."
+}

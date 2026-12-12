@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=87">
+<link rel="stylesheet" href="style.css?v=88">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -29,9 +29,8 @@
 
 <main class="page" id="main">
   <section class="strike" id="strike" aria-labelledby="strike-title">
-    <p class="strike-kick"><a href="https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck">p/claimcheck</a>, a Gno package on the Onyx testnet</p>
     <h1 id="strike-title">One gno.land transaction may spend at most 3 billion gas. Longer work is posted as a bonded claim, and the chain checks it one interval at a time.</h1>
-    <p class="strike-lede">Try to cheat it. Post a wrong claim from a test key this page makes for your browser, then catch it and watch the chain strike it. No wallet: testnet GNOT, paid by us.</p>
+    <p class="strike-lede">That is <a href="https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck">p/claimcheck</a>, a Gno package on the Onyx testnet. Try to cheat it. Post a wrong claim from a test key this page makes for your browser, then catch it and watch the chain strike it. No wallet: testnet GNOT, paid by us.</p>
     <div class="sc">
       <div class="sc-card" id="sc-lie">
         <h2 class="sc-h"><span class="sc-n">1</span> Post a lie</h2>
@@ -461,6 +460,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 
 <div class="tip" id="tip" role="status" hidden></div>
 <script src="app.js?v=88" type="module"></script>
-<script src="strike.js?v=3" type="module"></script>
+<script src="strike.js?v=4" type="module"></script>
 </body>
 </html>
