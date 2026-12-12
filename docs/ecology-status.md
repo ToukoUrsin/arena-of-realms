@@ -11,7 +11,7 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
   MsgEnablePackage on Onyx was at block 1,798,719 (about 05:10:55 UTC), and Onyx's package checker
   (https://gpas.onyx.testnets.gno.land/) shows "degraded" with its last pass at 05:11:28 UTC. Approvals
   before that took 25 to 30 s (median 27 s, last 6). Neither package was enabled on any of our 3 RPCs as
-  of 06:20 UTC. Both entries stay labelled builder tests (ref/builder-tests.json, BUILDER_TESTS).
+  of 06:18 UTC. Both entries stay labelled builder tests (ref/builder-tests.json, BUILDER_TESTS).
 - **A slow approval no longer ends a release.** The server waits up to 90 min, asking every RPC it knows
   (app/server.mjs `isLive`), then enters, plays and posts claims by itself. Every 60 s it also scans the
   chain (app/eco.mjs `scanStuck`): packages deployed in the last 8,000 blocks by an address our treasury
