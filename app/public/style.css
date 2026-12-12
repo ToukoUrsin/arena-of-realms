@@ -450,3 +450,6 @@ pre, .devcode, .tablewrap, .chart { max-width: 100%; }
 .hboard h3 { font: 700 1rem/1.3 var(--sans); margin: 0 0 4px; }
 .hboard-all summary { cursor: pointer; font: 600 0.86rem/1.4 var(--sans); margin-top: 10px; }
 .hboard .tbl tr.me td { background: color-mix(in srgb, var(--you-wash) 70%, transparent); }
+.first-check { font: 400 0.95rem/1.45 var(--sans); margin: 6px 0 10px; color: var(--ink-2); }
+.testfold { margin: 8px 0 0; }
+.testfold summary { cursor: pointer; font: 600 0.82rem/1.4 var(--sans); color: var(--ink-2); }

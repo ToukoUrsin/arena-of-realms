@@ -1263,11 +1263,17 @@ function renderLive() {
   if (!c) { $("live-head").textContent = "No population claim yet."; return; }
   const wname = (w) => (w === r.noisy ? "Noisy world (1% of moves misread)" : "Clean world (no misreads)");
   $("live-head").innerHTML = "<b>" + wname(c) + ", generation " + fmt(c.gen) + "</b>: " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on " + CK() + ".";
-  const top = c.programs.slice(0, 8), me = c.programs.find((p) => p.id === mine);
-  if (me && !top.includes(me)) top.push(me);
-  $("live-list").innerHTML = top.map((p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>').join("");
+  // the 1980 programs first, then the other entries; our test entries (labelled) folded under one heading
+  const plain = [...c.programs.filter((p) => p.legend), ...c.programs.filter((p) => !p.legend && !p.test)], tests = c.programs.filter((p) => !p.legend && p.test);
+  const top = plain.slice(0, 8), me = c.programs.find((p) => p.id === mine);
+  if (me && !me.test && !top.includes(me)) top.push(me);
+  const li = (p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>';
+  $("live-list").innerHTML = top.map(li).join("");
+  $("live-tests").hidden = !tests.length;
+  $("live-tests-sum").textContent = "Our test entries (" + tests.length + ")";
+  $("live-tests-list").innerHTML = tests.map(li).join("");
   const ot = o && o.programs[0];
-  $("live-cap").innerHTML = (c.programs.length > top.length ? fmt(c.programs.length - top.length) + " more in this population. " : "") + (ot ? wname(o) + ", generation " + fmt(o.gen) + ": " + esc(nm(ot)) + " leads with " + pct(ot.share) + ". " : "") + '<a href="#hero">The chart of every run</a>.';
+  $("live-cap").innerHTML = (plain.length > top.length ? fmt(plain.length - top.length) + " more in this population. " : "") + (ot ? wname(o) + ", generation " + fmt(o.gen) + ": " + esc(nm(ot)) + " leads with " + pct(ot.share) + ". " : "") + '<a href="#hero">The chart of every run</a>.';
 }
 
 // ---------- claims (checked/ecology): each run is a claim the chain checks on challenge ----------
@@ -1969,7 +1975,9 @@ async function loadGame() {
   // selector says where the chosen program stands in both worlds
   const at = (w) => (o.gens && o.gens[w] ? ", generation " + fmt(o.gens[w]) : "");
   const grp = (label, xs) => xs.length ? '<optgroup label="' + esc(label) + '">' + xs.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + (x.note ? " (" + esc(x.note) + ")" : "") + "</option>").join("") + "</optgroup>" : "";
-  $("game-opp").innerHTML = grp("Noisy world" + at("noisy"), o.opponents.filter((x) => !x.legend && x.world === "noisy")) + grp("Clean world" + at("clean"), o.opponents.filter((x) => !x.legend && x.world !== "noisy")) + grp("The fifteen programs of 1980 (clean world" + at("clean") + ")", o.opponents.filter((x) => x.legend));
+  // the fifteen programs of 1980 first, then entries by world; our test entries (labelled) in one group at the end
+  const ent = (x) => !x.legend && !x.test, tst = o.opponents.filter((x) => !x.legend && x.test);
+  $("game-opp").innerHTML = grp("The fifteen programs of 1980 (clean world" + at("clean") + ")", o.opponents.filter((x) => x.legend)) + grp("Noisy world" + at("noisy"), o.opponents.filter((x) => ent(x) && x.world === "noisy")) + grp("Clean world" + at("clean"), o.opponents.filter((x) => ent(x) && x.world !== "noisy")) + grp("Our test entries (" + tst.length + ")", tst);
   await dp;
   const shared = rp ? await rp : null;
   // a challenge link (?r=<game>): the game it shows, then the same program (today's challenge if it was today's)
