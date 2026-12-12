@@ -1,0 +1,25 @@
+{
+ "at": "2026-12-12T21:06:53.117Z",
+ "rpc": "https://rpc.apollo-validator.eu/gnoland-onyx/",
+ "method": "gnokey maketx call -simulate only (Onyx, https://rpc.apollo-validator.eu/gnoland-onyx/)",
+ "hashchain": {
+  "check100": {
+   "claim": 0,
+   "interval": 37,
+   "hashes": 100,
+   "gasUsed": 21011235,
+   "result": "agreed"
+  },
+  "check1000": {
+   "claim": 1,
+   "interval": 36,
+   "hashes": 1000,
+   "gasUsed": 27155584,
+   "result": "agreed"
+  },
+  "perHash": 6827,
+  "overhead": 20328530,
+  "full100k": 703033974,
+  "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim"
+ }
+}

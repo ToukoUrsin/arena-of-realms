@@ -1,0 +1,130 @@
+// strike.js: the "Strike a lie" console (app/strike.mjs serves /api/strike*).
+const $ = (id) => document.getElementById(id);
+const sec = $("strike");
+const qs = new URLSearchParams(location.search);
+if (qs.get("p") || qs.get("r") || qs.get("room")) sec.hidden = true; // a program page, a shared result or a room opens as before
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const n = (x) => Number(x).toLocaleString("en");
+const gnot = (u) => (u / 1e6).toLocaleString("en", { maximumFractionDigits: 3 }) + " GNOT";
+const mgas = (g) => g >= 1e9 ? (g / 1e9).toLocaleString("en", { maximumFractionDigits: 2 }) + "B" : (g / 1e6).toLocaleString("en", { maximumFractionDigits: 1 }) + "M";
+const pct = (g, cap) => (100 * g / cap).toLocaleString("en", { maximumFractionDigits: g / cap < 0.1 ? 2 : 1 }) + "%";
+const short = (a) => a ? a.slice(0, 8) + "…" + a.slice(-4) : "";
+const link = (href, text) => href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + "</a>" : esc(text);
+const who = (kind, bounty) => kind === "ours" ? (bounty ? "our bounty bot" : "us (builder)") : kind === "guest" ? "a page visitor" : "someone else";
+let S = null, mine = null, busy = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" } : { credentials: "same-origin" });
+  const j = await r.json().catch(() => ({ error: "the server answered " + r.status }));
+  if (!r.ok || j.error) throw new Error(j.error || "the server answered " + r.status);
+  return j;
+}
+
+// where the wrong step goes
+(function fillWhere() {
+  const s = $("sc-where");
+  const o = (v, t) => { const e = document.createElement("option"); e.value = v; e.textContent = t; s.append(e); };
+  o("", "Somewhere random");
+  for (let c = 0; c < 100; c++) o(String(c), "In hashes " + n(c * 1000 + 1) + " to " + n((c + 1) * 1000) + " (interval " + c + ")");
+  o("final", "Only the final hash");
+})();
+
+function full() { return S && S.gas && S.gas.hashchain ? S.gas.hashchain : null; }
+
+function renderTally() {
+  const t = S.tally;
+  $("t-lies").textContent = n(t.lies);
+  $("t-struck").textContent = n(t.struck);
+  $("t-median").textContent = t.medianBlocksToStrike == null ? "–" : n(t.medianBlocksToStrike);
+  $("t-addrs").textContent = n(t.strikers);
+  const parts = [];
+  if (t.strikersOurs) parts.push(n(t.strikersOurs) + " ours (builder keys, our bounty bot and backstop)");
+  if (t.strikersGuest) parts.push(n(t.strikersGuest) + " test keys this page holds for visitors (" + n(t.strikesGuest) + " strikes)");
+  parts.push(t.strikersOther ? n(t.strikersOther) + " other addresses (" + n(t.strikesOther) + " strikes)" : "none by any other address yet");
+  $("sc-who").innerHTML = "Who struck: " + parts.join("; ") + ". All from the chain: the claims in " + link(S.page, "checked/hashchain") + " and their transactions" +
+    (t.strikeGas ? "; a strike re-ran 1,000 hashes for " + mgas(t.strikeGas.min) + " to " + mgas(t.strikeGas.max) + " gas (" + n(t.strikeGas.n) + ")" : "") + ". Block " + n(S.height) + ".";
+}
+
+function renderOpen() {
+  const open = S.open.slice().sort((a, b) => a.posted - b.posted);
+  const b = S.bountyKey, rules = S.bounty;
+  $("sc-bounty").innerHTML = (rules ? "Bounty: our bot posts a wrong claim with a " + gnot(rules.bond) + " bond about once an hour" + (b && b.nextAt && !open.some((c) => c.bounty) ? " (the next one at about " + esc(new Date(b.nextAt).toISOString().slice(11, 16)) + " UTC)" : "") + ", from " + link(S.gnoweb + "/u/" + (b ? b.address : ""), b ? short(b.address) : "its key") + ". " : "") +
+    "Whoever strikes a wrong claim first takes its bond. Our own watcher strikes only after " + n(S.backstopAfter) + " of the " + n(S.window) + " blocks a claim stays open (about 12 of 18 minutes), so anyone else can win first.";
+  const t = $("sc-open");
+  if (!open.length) { t.innerHTML = "<tbody><tr><td class=\"dead\">No claim is open right now." + (rules ? " The bounty's next lie comes at a random time; post your own above." : "") + "</td></tr></tbody>"; return; }
+  t.innerHTML = "<thead><tr><th>Claim</th><th>Posted by</th><th class=\"n\">Bond</th><th class=\"n\">Blocks left</th><th>Recomputed here</th><th></th></tr></thead><tbody>" + open.map((c) => {
+    const left = c.until - S.height, bs = c.posted + S.backstopAfter - S.height;
+    return "<tr" + (mine && mine.id === c.id ? " class=\"acc\"" : "") + "><td>#" + c.id + " " + (c.post ? link(c.post.link, "tx") : "") + "</td><td>" + esc(who(c.posterKind, c.bounty)) + (mine && mine.id === c.id ? " (yours)" : "") +
+      "</td><td class=\"n\">" + gnot(c.bond) + "</td><td class=\"n\">" + n(Math.max(0, left)) + (bs > 0 ? "<span class=\"who\">our backstop in " + n(bs) + "</span>" : "<span class=\"who\">our backstop may strike now</span>") +
+      "</td><td>" + (c.right == null ? "reading…" : c.right ? "right: no strike possible" : "wrong from interval " + c.wrongFrom) + "</td><td>" +
+      (c.right === false ? "<button type=\"button\" class=\"quiet sc-c\" data-id=\"" + c.id + "\">Catch it</button>" : "") + "</td></tr>";
+  }).join("") + "</tbody>";
+}
+
+function renderAll() {
+  const cs = S.claims;
+  $("sc-all-sum").textContent = "Every claim in checked/hashchain (" + n(S.tally.claims) + "; the latest " + cs.length + ")";
+  $("sc-all").innerHTML = "<thead><tr><th>Claim</th><th>Posted by</th><th>Status</th><th class=\"n\">Blocks to strike</th><th>Struck by</th><th class=\"n\">Strike gas</th></tr></thead><tbody>" + cs.map((c) =>
+    "<tr><td>#" + c.id + " " + (c.post ? link(c.post.link, "post") : "") + "</td><td>" + esc(who(c.posterKind, c.bounty)) + "</td><td>" + esc(c.status) + (c.right === true ? " (right)" : c.status !== "struck" && c.right === false ? " (wrong from interval " + c.wrongFrom + ")" : "") +
+    "</td><td class=\"n\">" + (c.blocksToStrike != null ? n(c.blocksToStrike) : "") + "</td><td>" + (c.challenger ? esc(who(c.challengerKind, false)) + " " + link(c.strike && c.strike.link, short(c.challenger)) : "") +
+    "</td><td class=\"n\">" + (c.strike ? mgas(c.strike.gasUsed) : "") + "</td></tr>").join("") + "</tbody>";
+}
+
+function renderMine() {
+  const go = $("sc-go");
+  const c = mine && S && S.open.find((x) => x.id === mine.id);
+  go.disabled = busy || !c;
+  if (c) $("sc-catch-note").textContent = "Your lie, claim #" + c.id + ", is open for " + n(c.until - S.height) + " more blocks; our backstop may strike it after block " + n(c.posted + S.backstopAfter) + ".";
+  $("sc-post").disabled = busy || (S && S.left && S.left.lies <= 0);
+  if (S && S.left && S.left.lies <= 0 && !mine) $("sc-lie-out").hidden = false, $("sc-lie-out").textContent = "You have used today's test lies from this network. Catch an open one below, or run the open watcher with your own key.";
+}
+
+async function load() {
+  try { S = await api("/api/strike"); S.gnoweb = S.page.replace(/\/r\/.*$/, ""); }
+  catch (e) { $("sc-who").textContent = "Could not read the claims just now (" + e.message + "); trying again."; return; }
+  renderTally(); renderOpen(); renderAll(); renderMine();
+}
+
+function lieText(r) {
+  return "Claim <b>#" + r.id + "</b> is on chain at block " + n(r.height) + " (" + link(r.link, "tx") + "): " + n(r.steps) + " hashes, wrong from hash " + n(r.wrongStep) +
+    " (interval " + r.interval + "), bond " + gnot(r.bond) + ", posted by your test key " + esc(short(r.address)) + ". Posting it used " + mgas(r.gasUsed) + " gas.";
+}
+
+$("sc-post").addEventListener("click", async () => {
+  const out = $("sc-lie-out"), v = $("sc-where").value;
+  busy = true; renderMine(); out.hidden = false; out.className = "sc-out"; out.textContent = "Posting your lie: one transaction, usually one or two blocks…";
+  try {
+    const r = await api("/api/strike/lie", v === "final" ? { kind: "final" } : { kind: "step", interval: v === "" ? undefined : +v });
+    mine = { id: r.id, height: r.height };
+    out.innerHTML = lieText(r);
+    $("sc-catch-out").hidden = true;
+  } catch (e) { out.className = "sc-out bad"; out.textContent = e.message; }
+  busy = false;
+  await load();
+  if (mine) $("sc-go").focus();
+});
+
+async function catchIt(id) {
+  const out = $("sc-catch-out");
+  busy = true; renderMine(); out.hidden = false; out.className = "sc-out"; out.textContent = "Recomputing claim #" + id + " from its seed and sending Check from your test key…";
+  try {
+    const r = await api("/api/strike/catch", { id });
+    const g = full(), cap = r.txGasCap;
+    const struck = r.result === "struck";
+    out.innerHTML = "<p class=\"sc-verdict\">" + (struck ? "Struck. Claim #" + r.id + " is wrong from hash " + n(r.hashes[0] + 1) + " on, and the chain says so." : "The chain answered: " + esc(r.result) + ".") + "</p><dl class=\"sc-dl\">" +
+      "<dt>Blocks from lie to strike</dt><dd>" + n(r.blocks) + " (posted at " + n(r.posted) + ", struck at " + n(r.height) + ")</dd>" +
+      "<dt>What the chain re-ran</dt><dd>hashes " + n(r.hashes[0] + 1) + " to " + n(r.hashes[1]) + ", 1,000 of " + n(r.steps) + "</dd>" +
+      "<dt>Gas of this challenge</dt><dd>" + mgas(r.gasUsed) + ", " + pct(r.gasUsed, cap) + " of the 3B a transaction may spend</dd>" +
+      (g ? "<dt>Re-running all " + n(r.steps) + " hashes</dt><dd>about " + mgas(g.full100k) + " (estimate: " + n(g.perHash) + " gas a hash, measured)</dd>" : "") +
+      "<dt>The bond</dt><dd>" + gnot(r.bond) + " from the claim to your test key " + esc(short(r.address)) + ": its balance went from " + gnot(r.before) + " to " + gnot(r.after) + " (after the Check's fee)</dd>" +
+      "<dt>On chain</dt><dd>" + link(r.link, "the strike on gnoscan") + "</dd></dl>";
+    if (mine && mine.id === id) mine = null;
+  } catch (e) { out.className = "sc-out bad"; out.textContent = e.message; }
+  busy = false;
+  await load();
+}
+$("sc-go").addEventListener("click", () => mine && catchIt(mine.id));
+$("sc-open").addEventListener("click", (e) => { const b = e.target.closest(".sc-c"); if (b) catchIt(+b.dataset.id); });
+
+load();
+setInterval(() => { if (!document.hidden && !busy) load(); }, 10_000);

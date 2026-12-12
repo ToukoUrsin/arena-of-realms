@@ -29,6 +29,42 @@
 </header>
 
 <main class="page" id="main">
+  <section class="strike" id="strike" aria-labelledby="strike-title">
+    <p class="strike-kick"><a href="https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck">p/claimcheck</a>, a Gno package on the Onyx testnet</p>
+    <h1 id="strike-title">One gno.land transaction may spend at most 3 billion gas. Longer work is posted as a bonded claim, and the chain checks it one interval at a time.</h1>
+    <p class="strike-lede">Try to cheat it. Post a wrong claim from a test key this page makes for your browser, then catch it and watch the chain strike it. No wallet: testnet GNOT, paid by us.</p>
+    <div class="sc">
+      <div class="sc-card" id="sc-lie">
+        <h2 class="sc-h"><span class="sc-n">1</span> Post a lie</h2>
+        <p class="sc-p">Your test key claims that <b>100,000</b> rounds of sha256 from a fresh seed end in a hash they do not: one step is wrong. It posts a checkpoint every 1,000 hashes and a bond of 0.1 GNOT to <a id="sc-realm" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain">checked/hashchain</a>.</p>
+        <label class="sc-lbl" for="sc-where">Where is the wrong step?</label>
+        <select id="sc-where"></select>
+        <div class="btnrow"><button type="button" class="primary" id="sc-post">Post the lie</button></div>
+        <p class="sc-out" id="sc-lie-out" role="status" aria-live="polite" hidden></p>
+      </div>
+      <div class="sc-card" id="sc-catch">
+        <h2 class="sc-h"><span class="sc-n">2</span> Catch it</h2>
+        <p class="sc-p">This page recomputes the chain from the claim's seed, finds the first interval that is wrong and sends <code>Check</code> from your test key. The chain re-runs only those 1,000 hashes. If they do not end in the claimed checkpoint, it strikes the claim and pays the bond to you.</p>
+        <div class="btnrow"><button type="button" class="primary" id="sc-go" disabled>Catch it</button></div>
+        <p class="cap" id="sc-catch-note">Post a lie first, or catch an open one from the list below.</p>
+        <div class="sc-out" id="sc-catch-out" role="status" aria-live="polite" hidden></div>
+      </div>
+    </div>
+    <div class="sc-tally" id="sc-tally" aria-live="polite">
+      <div><b id="t-lies">–</b><span>lies posted</span></div>
+      <div><b id="t-struck">–</b><span>struck</span></div>
+      <div><b id="t-median">–</b><span>median blocks from lie to strike</span></div>
+      <div><b id="t-addrs">–</b><span id="t-addrs-l">addresses that struck one</span></div>
+    </div>
+    <p class="cap sc-who" id="sc-who"></p>
+    <div class="sc-open" id="sc-open-wrap">
+      <h2 class="sc-h2">Open lies, anyone's: strike one first and the bond is yours</h2>
+      <p class="cap" id="sc-bounty"></p>
+      <div class="tablewrap"><table class="tbl" id="sc-open"></table></div>
+      <p class="sc-watch"><span class="cap">Or strike with your own key and testnet GNOT, from any machine with Node 18 and <a href="https://github.com/gnolang/gno/releases/tag/v1.8.1">gnokey</a>:</span><code id="sc-cmd">npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY</code></p>
+    </div>
+    <details class="numbers" id="sc-all-wrap"><summary id="sc-all-sum">Every claim in checked/hashchain</summary><div class="tablewrap"><table class="tbl" id="sc-all"></table></div></details>
+  </section>
   <section class="prog" id="prog" aria-labelledby="prog-name" hidden>
     <p class="crumb"><a href="./" id="prog-back">The whole population</a></p>
     <h1 id="prog-name"></h1>
@@ -380,5 +416,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string</c
 
 <div class="tip" id="tip" role="status" hidden></div>
 <script src="app.js?v=88" type="module"></script>
+<script src="strike.js?v=1" type="module"></script>
 </body>
 </html>

@@ -67,7 +67,7 @@
   "max": 38.731,
   "count": 3
  },
- "challengers": 47,
+ "challengers": 48,
  "sampleOnChain": {
   "name": "Tit for Two Tats",
   "path": "gno.land/r/g1h5dd5573gy2aw4nkas0g2zurc4tq2lskh5jw8l/titfortwotats9ef2",
@@ -76,7 +76,7 @@
   "enterHeight": 1674288,
   "challengeHeight": 1674289
  },
- "testPackages": 75,
+ "testPackages": 84,
  "openRound": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
   "round": 1,
@@ -253,14 +253,14 @@
     "status": "live"
    }
   },
-  "generations": 12512,
-  "populationSize": 27,
-  "alive": 17,
+  "generations": 17512,
+  "populationSize": 33,
+  "alive": 22,
   "every": 10,
   "entryShare": 0.01,
   "extinctBelow": 0.000001,
   "budget": 160000,
-  "maxGensPerPlay": 219,
+  "maxGensPerPlay": 146,
   "founding": {
    "programs": 15,
    "gens": 1000,
@@ -307,7 +307,7 @@
   },
   "nowLeader": {
    "id": "1980/tft",
-   "share": 0.1394
+   "share": 0.1328
   },
   "ecologyTxs": 6,
   "ecologyGasPerTx": {
@@ -318,17 +318,17 @@
   "leagueTxs": 42,
   "leagueGasMax": 263798204,
   "forecastBudget": 300000,
-  "forecastGens": 382,
-  "guestEntriesPerDay": 4,
+  "forecastGens": 259,
+  "guestEntriesPerDay": 12,
   "latestEntry": {
-   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
-   "name": "Odd Grudge",
-   "author": "g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq",
-   "enteredGen": 11512,
-   "enteredHeight": 1782855,
+   "id": "gno.land/r/g1ppqntzpas78z5d88r90zfrwmjasp2mezgqlw3j/thirdstrikeforgiverf901",
+   "name": "Third Strike Forgiver",
+   "author": "g1ppqntzpas78z5d88r90zfrwmjasp2mezgqlw3j",
+   "enteredGen": 16512,
+   "enteredHeight": 1789937,
    "entryShare": 0.01,
    "shareNow": 0.01,
-   "atGen": 12512,
+   "atGen": 17512,
    "extinctGen": -1,
    "builderDemo": true
   },
@@ -1301,9 +1301,9 @@
   "gensPerPlay": 1000,
   "budget": 256000,
   "extinctBelow": 0.000001,
-  "runs": 12,
-  "finished": 12,
-  "playTxs": 12,
+  "runs": 18,
+  "finished": 18,
+  "playTxs": 18,
   "left": 0,
   "deployLogPlays": {
    "txs": 6,
@@ -1326,9 +1326,32 @@
    "gno.land/r/g1wj8z45slz650dryzphy2teds0lptcayntalqlq/threestrikecopy020b",
    "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
    "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd",
+   "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
    "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a",
    "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c",
-   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756"
+   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b",
+   "gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df",
+   "gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71",
+   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/builderclaimstestpavlov66c8",
+   "gno.land/r/g12hkqvjfpalkgs0mn8tc6zsccgx8tcsm2khfl8w/roundsixvisitorddcdc",
+   "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "gno.land/r/g1qz3ewahjlld9azzj2qp23ahh9lhzt0gm4fflsf/mutualdefectionbreakerb178",
+   "gno.land/r/g1ra8sn4cw0arm2gasmrkz4ftv3092228gnnna8p/roundsixtimingab1cf",
+   "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "gno.land/r/g1ppqntzpas78z5d88r90zfrwmjasp2mezgqlw3j/thirdstrikeforgiverf901",
+   "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "gno.land/r/g1tz8qelayq07a9myn2xdqsyx8k0nsf27whv7g3s/grudgemeterj5c2b",
+   "gno.land/r/g1z73wve5n59n7res6whyedd0vkq7af47p9gz4p2/fivenicethresholdmirrorc2da",
+   "gno.land/r/g199u7rqxjypnj0dstcstdwcl0wuke4ca9hf08tv/roundsixseqbd10f",
+   "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/roundsixvisitorcba73",
+   "gno.land/r/g14cxf0paukmunyqz5c5d97p6urf2zsvf6upu0sl/buildertimingtest12a11b4",
+   "gno.land/r/g1d4fl7tkq7gufc7qx67a4dgps8d547aygn7hadc/buildertimingtest12b1510",
+   "gno.land/r/g1rpavufq9ep5zucc0r23dqmewrsemcy7v3fw5tf/buildertimingtest12cccaf",
+   "gno.land/r/g1krjt0fqw3c33rvyxkm5a20m7jrsf4axlf8ya26/markcheck12d34c4",
+   "gno.land/r/g14u8y4uwym59jz8he2sc2dyldxvyp6cu40t4wec/grudgecounter40ac",
+   "gno.land/r/g168zzjjzfcllgn8m7clf4ue4a39gzg0xvlmzn92/judgetwoofthreebf68"
   ],
   "leaderboard": [
    {
@@ -1350,6 +1373,57 @@
    },
    {
     "place": 2,
+    "id": "gno.land/r/g1ygzukwe07e6de387wfka528v34dcntqus8vhgz/builderloadtestb7c71",
+    "name": "Builder load test B",
+    "builderDemo": true,
+    "rank": 1,
+    "of": 16,
+    "share": 0.1535,
+    "peak": 0.1535,
+    "peakGen": 160,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 2,
+     "share": 0.1273
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 3,
+    "id": "gno.land/r/g1vglz05xvjqvrxma6hn6z24rku3wh7zjp8zlj74/builderloadtestb27df",
+    "name": "Builder load test B",
+    "builderDemo": true,
+    "rank": 1,
+    "of": 16,
+    "share": 0.1469,
+    "peak": 0.1469,
+    "peakGen": 157,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 2,
+     "share": 0.1282
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 4,
+    "id": "gno.land/r/g1qz3ewahjlld9azzj2qp23ahh9lhzt0gm4fflsf/mutualdefectionbreakerb178",
+    "name": "Mutual Defection Breaker",
+    "builderDemo": true,
+    "rank": 1,
+    "of": 16,
+    "share": 0.1439,
+    "peak": 0.1439,
+    "peakGen": 147,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 2,
+     "share": 0.1289
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 5,
     "id": "gno.land/r/g15fyutgex2d58etv2y62dlcuwmd45vhxys34vr3/generoustitfortatb724",
     "name": "Generous Tit for Tat",
     "builderDemo": true,
@@ -1366,7 +1440,7 @@
     "playTxs": 1
    },
    {
-    "place": 3,
+    "place": 6,
     "id": "gno.land/r/g1a2phhzttan0cp2ptg4q9hm93fqsjxa5wk3eq5m/grudgescorec79a",
     "name": "Grudge Score",
     "builderDemo": true,
@@ -1383,7 +1457,7 @@
     "playTxs": 1
    },
    {
-    "place": 4,
+    "place": 7,
     "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
     "name": "Odd Grudge",
     "builderDemo": true,
@@ -1400,7 +1474,7 @@
     "playTxs": 1
    },
    {
-    "place": 5,
+    "place": 8,
     "id": "gno.land/r/g197l2du9radgv4mu4nv7ta7pxwv49vf3rkx92ze/forgivingcopycat0b3c",
     "name": "Forgiving Copycat",
     "builderDemo": true,
@@ -1417,7 +1491,7 @@
     "playTxs": 1
    },
    {
-    "place": 6,
+    "place": 9,
     "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecotf2t",
     "name": "Tit for Two Tats",
     "builderDemo": true,
@@ -1434,7 +1508,7 @@
     "playTxs": 1
    },
    {
-    "place": 7,
+    "place": 10,
     "id": "gno.land/r/g18uvw4247za7akztt70c3sygvsq6xts0mvekwy5/patientechodfb7",
     "name": "Patient Echo",
     "builderDemo": true,
@@ -1451,7 +1525,7 @@
     "playTxs": 1
    },
    {
-    "place": 8,
+    "place": 11,
     "id": "gno.land/r/g1t4cvrf5hgw5j248t8k9paegyh6fve32wdxqz5r/twobetrayalstrike4780",
     "name": "Two-Betrayal Strike",
     "builderDemo": true,
@@ -1468,7 +1542,24 @@
     "playTxs": 1
    },
    {
-    "place": 9,
+    "place": 12,
+    "id": "gno.land/r/g1s22708p0ea05ag2s6y3nm76hz2v2s4llag2vur/builderloadtestaa91b",
+    "name": "Builder load test A",
+    "builderDemo": true,
+    "rank": 5,
+    "of": 16,
+    "share": 0.1162,
+    "peak": 0.1162,
+    "peakGen": 121,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 1,
+     "share": 0.127
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 13,
     "id": "gno.land/r/g17fudfr8ry7wgcq2mt238ujwmrzheuqjv2x6hxj/twobetrayalforgiver8fa3",
     "name": "Two-Betrayal Forgiver",
     "builderDemo": true,
@@ -1485,7 +1576,24 @@
     "playTxs": 1
    },
    {
-    "place": 10,
+    "place": 14,
+    "id": "gno.land/r/g1ppqntzpas78z5d88r90zfrwmjasp2mezgqlw3j/thirdstrikeforgiverf901",
+    "name": "Third Strike Forgiver",
+    "builderDemo": true,
+    "rank": 5,
+    "of": 16,
+    "share": 0.1147,
+    "peak": 0.1147,
+    "peakGen": 137,
+    "extinctGen": -1,
+    "tft": {
+     "rank": 1,
+     "share": 0.1268
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 15,
     "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/quartertestbbcd",
     "name": "Quarter Test",
     "builderDemo": true,
@@ -1502,7 +1610,24 @@
     "playTxs": 1
    },
    {
-    "place": 11,
+    "place": 16,
+    "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+    "name": "Nice Tester",
+    "builderDemo": true,
+    "rank": 10,
+    "of": 16,
+    "share": 0,
+    "peak": 0.0636,
+    "peakGen": 1,
+    "extinctGen": 64,
+    "tft": {
+     "rank": 1,
+     "share": 0.1533
+    },
+    "playTxs": 1
+   },
+   {
+    "place": 17,
     "id": "gno.land/r/g1tx7fcxhhgslhpqezqrmyye0hsw5hc95p7w7n05/probeapologycyclef97c",
     "name": "Probe Apology Cycle",
     "builderDemo": true,
@@ -1519,7 +1644,7 @@
     "playTxs": 1
    },
    {
-    "place": 12,
+    "place": 18,
     "id": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoalld",
     "name": "Always Defect",
     "builderDemo": true,
@@ -2749,5 +2874,71 @@
     ]
    }
   }
+ },
+ "strike": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
+  "height": 1815012,
+  "rules": {
+   "window": 300,
+   "minBond": 100000,
+   "maxEvery": 1000,
+   "maxPoints": 1025,
+   "lieSteps": 100000,
+   "lieEvery": 1000,
+   "txGasCap": 3000000000
+  },
+  "tally": {
+   "claims": 3,
+   "lies": 2,
+   "struck": 2,
+   "medianBlocksToStrike": 8.5,
+   "blocksToStrike": {
+    "min": 3,
+    "max": 14
+   },
+   "strikers": 2,
+   "strikersOurs": 1,
+   "strikersGuest": 0,
+   "strikersOther": 1,
+   "strikesOurs": 1,
+   "strikesGuest": 0,
+   "strikesOther": 1,
+   "bountyLies": 0
+  },
+  "strikeGas": {
+   "n": 2,
+   "min": 28348876,
+   "median": 28371154,
+   "max": 28393432
+  },
+  "postGas": {
+   "n": 3,
+   "min": 118702486,
+   "median": 118963385,
+   "max": 119113362
+  },
+  "hashchain": {
+   "check100": {
+    "claim": 0,
+    "interval": 37,
+    "hashes": 100,
+    "gasUsed": 21011235,
+    "result": "agreed"
+   },
+   "check1000": {
+    "claim": 1,
+    "interval": 36,
+    "hashes": 1000,
+    "gasUsed": 27155584,
+    "result": "agreed"
+   },
+   "perHash": 6827,
+   "overhead": 20328530,
+   "full100k": 703033974,
+   "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim"
+  },
+  "bound": null,
+  "reader": null,
+  "watcherTest": null
  }
 }

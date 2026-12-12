@@ -15,12 +15,16 @@ const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
 const SECOND = ARENA.replace(/\/arena$/, "/second");
 class ChainError extends Error {}
 // the Onyx RPC sometimes times out or answers 502 HTML for a while: retry those, not the chain's own errors
+// every RPC in turn (GNO_RPCS, comma-separated): a heavy query that one node's query limit or wall clock refuses may pass on another
+const RPCS = (process.env.GNO_RPCS || [RPC, "https://gno-onyx-rpc.bonynode.online:443", "https://rpc.apollo-validator.eu/gnoland-onyx/"].join(",")).split(",");
 async function qeval(expr, pkg = ARENA) {
-  for (let i = 1; ; i++) {
-    try { return await qeval1(expr, pkg); } catch (e) { if (e instanceof ChainError || i >= 4) throw e; await new Promise((ok) => setTimeout(ok, 3000 * i)); }
+  let last;
+  for (let i = 1; i <= 2; i++) for (const u of RPCS) {
+    try { return await qeval1(expr, pkg, u); } catch (e) { last = e; if (e instanceof ChainError && !/Timeout|OutOfGas|CPUCycles/.test(String(e.message))) throw e; await new Promise((ok) => setTimeout(ok, 1000 * i)); }
   }
+  throw last;
 }
-async function qeval1(expr, pkg) {
+async function qeval1(expr, pkg, RPC) {
   const r = await fetch(RPC, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: Buffer.from(pkg + "." + expr).toString("base64") } }) });
   const rb = (await r.json()).result.response.ResponseBase;
@@ -91,10 +95,10 @@ const n = {
 async function pkgStatus(p) {
   // the Onyx RPC sometimes answers 502 HTML for a while: try a few times
   for (let i = 1; ; i++) {
-    try { return await pkgStatus1(p); } catch (e) { if (i >= 4) throw e; await new Promise((ok) => setTimeout(ok, 3000 * i)); }
+    try { return await pkgStatus1(p, RPCS[(i - 1) % RPCS.length]); } catch (e) { if (i >= 4) throw e; await new Promise((ok) => setTimeout(ok, 3000 * i)); }
   }
 }
-async function pkgStatus1(p) {
+async function pkgStatus1(p, RPC) {
   const r = await fetch(RPC, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qpkgmeta_json", data: Buffer.from(p).toString("base64") } }) });
   const rb = (await r.json()).result.response.ResponseBase;
@@ -252,7 +256,10 @@ n.noisy = await (async () => {
   const gas = (re) => { const x = L.filter((l) => re.test(l.step) && l.gasUsed); return x.length ? { txs: x.length, min: Math.min(...x.map((l) => l.gasUsed)), max: Math.max(...x.map((l) => l.gasUsed)) } : null; };
   const r4 = (x) => Math.round(Number(x) * 1e4) / 1e4;
   // the history (one record every 10 generations; an entry adds a record at its generation)
-  const h = await qeval("HistoryJSON(1)", NE).catch(() => qeval("HistoryJSON(2)", NE));
+  // noisy/ecology stopped at generation 18,000 on 11 December 2026 and never changes; when no node will answer the heavy
+  // history query (Onyx's main RPC answered 502 on 12 December), the last numbers.json computed from it is still exact
+  const h = await qeval("HistoryJSON(1)", NE).catch(() => qeval("HistoryJSON(2)", NE)).catch(() => null);
+  if (!h) { const prev = JSON.parse(fs.readFileSync(path.join(ROOT, "numbers.json"), "utf8")).noisy; if (prev && prev.deployed) return prev; throw new Error("noisy/ecology HistoryJSON: no node answered"); }
   // the record at generation g already holds a program entering at g (at its entry share, the others scaled down to make room):
   // the population just before that entry is the record without it, rescaled
   const rowAt = (g) => {
@@ -292,6 +299,8 @@ n.noisy = await (async () => {
 // for the submission text (2026-12-11): the Pavlov release's block times, every entry's replays (boards and checked claims),
 // the shared noisy population now and the checked chain against noisy/ecology and ecology/v1 (written by hand from the chain)
 n.claims = fs.existsSync(path.join(ROOT, "ref/claims/submission.json")) ? read("ref/claims/submission.json") : null;
+// "Strike a lie" (app/strike.mjs): measured gas of single-interval re-runs and the tally of checked/hashchain (tools/strike-numbers.mjs)
+n.strike = await (await import("./strike-numbers.mjs")).strikeNumbers(ROOT);
 const out = JSON.stringify(n, null, 1) + "\n";
 const file = path.join(ROOT, "numbers.json");
 if (process.argv.includes("--check")) {

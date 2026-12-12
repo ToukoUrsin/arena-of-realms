@@ -12,6 +12,7 @@ import { writeStrategy, writerReady } from "./writer.mjs";
 import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 import { claimsApi } from "./claims.mjs";
+import { strikeApi } from "./strike.mjs";
 import { gameApi, strategyFile, LEGEND_SLUGS, LEGEND_NAMES } from "./game.mjs";
 import { cardApi } from "./card.mjs";
 import { dailyApi } from "./daily.mjs";
@@ -288,13 +289,13 @@ async function account(addr) {
 const coins = (n) => (n ? n + "ugnot" : "");
 // sign and send msgs from key in one transaction. gas: a fixed gas wanted (no simulation), else the simulation's
 // gas plus 15%, at most max (the fee is charged on gas wanted). Called inside locked(key.name).
-async function sendMsgs(key, msgs, { max = GAS_MAX, gas = 0, simulateOnly = false } = {}) {
+async function sendMsgs(key, msgs, { max = GAS_MAX, gas = 0, simulateOnly = false, memo = "" } = {}) {
   const k = signers.get(key.name);
   const file = path.join(os.tmpdir(), "tx-" + crypto.randomBytes(6).toString("hex") + ".json");
   try {
     for (let attempt = 0; ; attempt++) {
       const acc = await account(k.addr);
-      const put = (g) => fs.writeFileSync(file, JSON.stringify(signTx(k, { msg: msgs, fee: { gas_wanted: String(g), gas_fee: feeFor(g) }, signatures: null, memo: "" }, CHAIN, acc.num, acc.seq)));
+      const put = (g) => fs.writeFileSync(file, JSON.stringify(signTx(k, { msg: msgs, fee: { gas_wanted: String(g), gas_fee: feeFor(g) }, signatures: null, memo }, CHAIN, acc.num, acc.seq)));
       let want = gas;
       if (!want) {
         put(max);
@@ -340,8 +341,8 @@ async function sendMsgs(key, msgs, { max = GAS_MAX, gas = 0, simulateOnly = fals
 const callMsg = (key, func, args, { pkg = PKG, deposit = 0, send = 0 } = {}) =>
   ({ "@type": "/vm.m_call", caller: key.addr, send: coins(send), max_deposit: coins(deposit), pkg_path: pkg, func, ...(args.length ? { args: args.map(String) } : {}) });
 // simulate first to learn the gas, then send with 15% headroom (the fee is charged on gas wanted)
-async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0, send = 0 } = {}) {
-  return sendMsgs(key, [callMsg(key, func, args, { pkg, deposit, send })], { max });
+async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0, send = 0, memo = "" } = {}) {
+  return sendMsgs(key, [callMsg(key, func, args, { pkg, deposit, send })], { max, memo });
 }
 // several calls from one key in one transaction (one block instead of one each)
 async function callMany(key, calls, { max = GAS_MAX } = {}) {
@@ -1057,6 +1058,25 @@ if (SEASON_AUTO) {
 const claims = claimsApi({ persist, asMap, abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, locked, call, callMany, balance, body, clientIp, getLane: TREASURY ? getLane : null,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) });
 Object.assign(handlers, claims.handlers);
+// "Strike a lie" (app/strike.mjs): the first screen. The bounty key is the treasury mnemonic's fourth address
+// (BIP44 index 3), funded once from tavern; it posts the bounty's lies and is our backstop watcher.
+let bountyKey = null;
+const NUMBERS = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "numbers.json"), "utf8")); } catch { return {}; } })();
+const strike = strikeApi({ rpcs: RPCS, gnoweb: GNOWEB, numbers: NUMBERS, persist, asMap, body, clientIp, balance, locked, call, guest,
+  hasTreasury: () => !!TREASURY,
+  getBounty: async () => (bountyKey = bountyKey || (await ensureKey(TREASURY, 3))),
+  ourKey: async (k) => (!TREASURY ? null : k === "bounty" ? (await ensureKey(TREASURY, 3)).addr : (await ensureKey(TREASURY)).addr),
+  // fill key up to need from the treasury, if the treasury stays at or above floor
+  topUp: async (key, need, floor) => {
+    const bal = await balance(key.addr);
+    if (bal >= need) return bal;
+    treasury = treasury || (await ensureKey(TREASURY));
+    const amt = need - bal + 50_000, tb = await balance(treasury.addr);
+    if (tb - amt < floor) throw Object.assign(new Error("the page's testnet GNOT for test lies is used up (the treasury keeps " + Math.round(floor / 1e6) + " GNOT for other visitors); run the open watcher with your own key: npx github:ToukoUrsin/arena-of-realms#ecology"), { code: 429 });
+    await locked(treasury.name, () => sendUgnot(treasury, key.addr, amt, 3_000_000));
+    return bal + amt;
+  } });
+Object.assign(handlers, strike.handlers);
 // season 2 (ECO_SEASON=2, with ECOLEAGUE, NOISY_LEAGUE and CHECKED set to the season2 realms): season 1's leagues are
 // full (45 entries) and stay as they are; their claims are served read-only under /api/eco/s1/*
 const ECO_SEASON = +process.env.ECO_SEASON || 1;
