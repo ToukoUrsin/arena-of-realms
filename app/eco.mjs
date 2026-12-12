@@ -12,6 +12,7 @@ import { execFile } from "node:child_process";
 import { runHeadline, memberPay, why } from "../tools/replay.mjs";
 import { isTestRelease, markLine, addTest } from "./ours.mjs";
 import { approverStatus, blockTime } from "./approver.mjs";
+import { slotInfo, tableFromBody, ruleBodyTable, learnTable, readTable, tableBody } from "./tables.mjs";
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+){1,4})$/;
@@ -402,6 +403,15 @@ export function ecoApi(h) {
     if (!PATH_RE.test(p)) throw new Error("bad realm path " + p);
     const d = path.join(SRC, p.replace(/^gno\.land\//, ""));
     if (fs.existsSync(path.join(d, ".ok"))) return d;
+    // a rule table's slot: its program is the table's own code (the slot realm keeps the table in its state)
+    const ts = slotInfo.get(p);
+    if (ts && ts.table) {
+      fs.mkdirSync(d, { recursive: true });
+      const w = h.wrap({ name: "Rule table", slug: p.split("/").pop(), author: p.split("/")[2], body: tableBody(ts.table, ts.name), eco: true });
+      for (const [f, s] of Object.entries(w.files)) fs.writeFileSync(path.join(d, f.replace(/^[a-z0-9]+(?=\.gno$)/, p.split("/").pop())), s);
+      fs.writeFileSync(path.join(d, ".ok"), "");
+      return d;
+    }
     const files = (await abci("vm/qfile", p)).split("\n").map((s) => s.trim()).filter((f) => /^[\w.-]+\.(gno|toml)$/.test(f) && !/_test\.gno$/.test(f));
     if (!files.some((f) => f.endsWith(".gno"))) throw new Error("no source for " + p);
     fs.mkdirSync(d, { recursive: true });
@@ -682,6 +692,115 @@ export function ecoApi(h) {
     for (const k of ["room:" + id, "rooms-list"]) { const x = snaps.get(k); if (x) x.t = 0; }
     return { id, entries: room.entries.length + 1, tx: { hash: tx.hash, height: tx.height, gasUsed: tx.gasUsed } };
   }
+  // ---- rule tables (app/tables.mjs, gno/tables/ruletable1): when Onyx's code approvers are slow or stopped, a program
+  // that fits a rule table enters through a slot realm Onyx enabled ahead of time, instead of waiting. It stays a
+  // table: the slot enters both leagues once, and its table never changes. The slots are deployed by the server itself
+  // (deploySlots), only while the approver is working, since a new package needs its approval too.
+  const TABLES = process.env.TABLES !== "off" && h.hasTreasury() && !!h.getTables;
+  const TABLE_SLOTS = +process.env.TABLE_SLOTS || 5;
+  const TABLE_FORCE = process.env.TABLE_FORCE === "1"; // local tests only: act as if Onyx's approver were down
+  const TABLE_DEPLOY = process.env.TABLE_DEPLOY === "1"; // local tests only: deploy the slots whatever Onyx's approver does
+  const TABLE_SWITCH_MS = +process.env.TABLE_SWITCH_MS || 10 * 60_000; // a release already deployed switches after this long
+  const TABLE_SRC = new URL("../gno/tables/ruletable1/", import.meta.url).pathname;
+  const reservedSlots = new Set();
+  let slotsAt = 0, slotsP = null, slotDeploys = new Map();
+  async function slotPaths() { const k = await h.getTables(); return [...Array(TABLE_SLOTS)].map((_, i) => `gno.land/r/${k.addr}/ruletable${i + 1}`); }
+  function readSlots(force = false) {
+    if (!TABLES) return Promise.resolve([]);
+    if (!force && slotsP && Date.now() - slotsAt < 60_000) return slotsP;
+    slotsAt = Date.now();
+    slotsP = (async () => {
+      const out = [];
+      for (const p of await slotPaths()) {
+        let x = { path: p, live: false };
+        // one query a slot: a slot Onyx has not enabled (or a node that lags behind) answers with an error
+        try { x = { path: p, live: true, ...(await q(p, "TableJSON()")) }; } catch { x.live = false; }
+        slotInfo.set(p, x); out.push(x);
+      }
+      return out;
+    })().catch((e) => { slotsAt = 0; throw e; });
+    return slotsP;
+  }
+  async function approverDown() {
+    if (TABLE_FORCE) return { slow: true, forced: true };
+    const a = await approverStatus().catch(() => null);
+    return a && a.slow ? a : null;
+  }
+  const minsAgo = (t) => Math.max(1, Math.round((Date.now() - t) / 60_000));
+  const downWhy = (a) => (a.forced ? " (forced for a local test)" : a.lastEnableAt ? " (last approval " + minsAgo(a.lastEnableAt) + " min ago" + (a.degraded && a.checker && a.checker.lastPass ? "; its package checker last ran at " + new Date(a.checker.lastPass).toISOString().slice(11, 16) + " UTC" : "") + ")" : "");
+  // the table for a program, if it fits one exactly; else why not
+  async function tableFor(w) {
+    let t = tableFromBody(w.body);
+    if (t) return { ok: true, table: t, how: "is your program's own code" };
+    t = ruleBodyTable(w.body);
+    if (t) return { ok: true, table: t, how: "makes the same moves as your code under every seed (your code is a rule read from a game: a first move and an answer to the opponent's last move)" };
+    if (!h.withProgram || !w.files) return { ok: false, why: "this server cannot run programs natively" };
+    const r = await h.withProgram(w.files, (run) => learnTable(run)).catch((e) => ({ ok: false, why: "it did not run natively (" + String(e.message || e).slice(0, 120) + ")" }));
+    if (!r) return { ok: false, why: "it uses a map or cap(), which only the GnoVM runs exactly" };
+    return r.ok ? { ok: true, table: r.table, how: `was learned from your code and made exactly your code's moves against all ${r.checked} test sequences of 199 moves, under two seeds` } : { ok: false, why: r.why };
+  }
+  // enter the program as a table through a free slot; false when no slot is free
+  async function tableEntry(job, w, tb, ip, owner, standsFor, down) {
+    const slots = await readSlots(true).catch(() => []);
+    const slot = slots.find((s) => s.live && s.table === "" && !reservedSlots.has(s.path));
+    if (!slot) return false;
+    reservedSlots.add(slot.path);
+    try {
+      const k = await h.getTables();
+      const nm = (w.name + " (rule table)").length <= 48 ? w.name + " (rule table)" : w.name.slice(0, 48);
+      h.step(job, "table", { label: "Onyx's package approval is down right now" + downWhy(down) + ", so your program enters as a rule table, through " + slot.path + ", a slot realm Onyx enabled ahead of time" + (standsFor ? "; your own realm stays deployed but does not enter, so the program is not in the leagues twice" : "") + ". The table " + tb.how + ". It stays a rule table: it never changes, and the leagues, the ecology and its claims treat it like any entrant." });
+      let tx;
+      try {
+        tx = await h.locked(k.name, () => h.callMany(k, [{ func: "Enter", args: [nm, owner || "", standsFor || "", tb.table], pkg: slot.path }, { func: "Play", args: [String(playState.k)], pkg: LEAGUE, deposit: 3_000_000 }], { max: PLAY_GAS }));
+        logTx(job, "table", "slot Enter + league.Play", tx);
+      } catch (e) {
+        console.error("eco job " + job.id + ": table Enter with the league Play refused, sending Enter alone: " + String(e.message || e).slice(0, 300));
+        tx = await h.locked(k.name, () => h.call(k, "Enter", [nm, owner || "", standsFor || "", tb.table], { pkg: slot.path, max: 60_000_000 }));
+      }
+      for (let i = 0; i < 30 && (await h.height()) <= tx.height; i++) await sleep(700);
+      job.table = { slot: slot.path, table: tb.table, reading: readTable(tb.table), how: tb.how, standsFor: standsFor || "" };
+      job.path = slot.path;
+      slotInfo.set(slot.path, { ...slot, name: nm, owner: owner || "", replaces: standsFor || "", table: tb.table, entered: tx.height });
+      slotsAt = 0;
+      h.step(job, "table", { status: "ok", tx, slot: slot.path, table: tb.table });
+      h.step(job, "enter", { label: "The slot calls Enter: the program joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league)", status: "ok", tx });
+      await afterEnter(job, { ...w, path: slot.path }, ip);
+      return true;
+    } finally { reservedSlots.delete(slot.path); }
+  }
+  // the slot realms are deployed by the table key while Onyx's approver is working, one every tick
+  async function deploySlots() {
+    if (!TABLES) return;
+    try {
+      const a = TABLE_DEPLOY ? { slow: false } : await approverStatus().catch(() => null);
+      if (!a || a.slow) return; // a new package needs the approver too: wait until it works
+      const slots = await readSlots(true);
+      const todo = slots.find((s) => !s.live && !(slotDeploys.get(s.path) > Date.now() - 30 * 60_000));
+      if (!todo) return;
+      const k = await h.getTables();
+      const n = /ruletable(\d+)$/.exec(todo.path)[1];
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "slot-"));
+      try {
+        for (const f of fs.readdirSync(TABLE_SRC)) {
+          if (!f.endsWith(".gno") || f.endsWith("_test.gno")) continue;
+          fs.writeFileSync(path.join(dir, f.replace("ruletable1", "ruletable" + n)), fs.readFileSync(path.join(TABLE_SRC, f), "utf8").replace(/\bruletable1\b/g, "ruletable" + n));
+        }
+        fs.writeFileSync(path.join(dir, "gnomod.toml"), `module = "${todo.path}"\ngno = "0.9"\n`);
+        slotDeploys.set(todo.path, Date.now());
+        const tx = await h.locked(k.name, () => h.addpkg(k, dir, todo.path, 8_000_000));
+        console.error("eco: deployed the rule table slot " + todo.path + " at block " + tx.height);
+      } finally { fs.rm(dir, { recursive: true, force: true }, () => {}); }
+    } catch (e) { console.error("eco: deploying a rule table slot: " + String(e.message || e).slice(0, 300)); }
+  }
+  if (TABLES) { setTimeout(deploySlots, 20_000).unref?.(); setInterval(deploySlots, 5 * 60_000).unref?.(); }
+  // the leagues' room: each league realm caps the entries after the 15 programs of 1980 (MaxEntries, 45), so one
+  // generation of the ecology fits in one transaction's gas; the realms have no admin key, so nobody can remove one
+  async function leagueRoom() {
+    const [a, b] = await Promise.all([qL("LeagueJSON()"), NW.on ? NW.qL("LeagueJSON()").catch(() => null) : null]);
+    const left = (x) => (x ? x.maxEntries - (x.size - 15) : Infinity);
+    return { left: Math.min(left(a), left(b)), max: a.maxEntries, clean: left(a), noisy: b ? left(b) : null };
+  }
+
   // everything after the deploy: Onyx's approval, Enter, the leagues and the claims. Also run by resumeJob for a
   // release whose wait was cut short (a restart, a deploy of this server): the realm's path is all it needs.
   async function finishEntry(job, w, key, ip) {
@@ -693,6 +812,20 @@ export function ecoApi(h) {
       // a slow approver never ends the release: the server keeps asking every RPC it knows for up to
       // LIVE_WAIT_MS (90 min) and goes on by itself; the visitor can leave and come back to the job or program URL
       for (let n = 0; !(await h.isLive(w.path)); n++) {
+        // a long wait while Onyx's approver is down: a program that fits a rule table enters as one instead (once)
+        if (TABLES && w.body && !job.tableTried && Date.now() - job.deployedAt > TABLE_SWITCH_MS && n % 10 === 5) {
+          const down = await approverDown();
+          if (down) {
+            const sl = await readSlots().catch(() => []);
+            if (sl.some((s) => s.live && s.table === "" && !reservedSlots.has(s.path))) job.tableTried = true;
+            const tb = job.tableTried ? await tableFor(w).catch((e) => ({ ok: false, why: String(e.message || e).slice(0, 200) })) : { ok: false, why: "no rule table slot is free" };
+            if (tb.ok) {
+              h.step(job, "live", { status: "ok", label: "Wait for Onyx's code approvers to enable the package: stopped after " + Math.round((Date.now() - job.deployedAt) / 60_000) + " min, Onyx's approval is down", seconds: Math.round((Date.now() - job.deployedAt) / 1000) });
+              if (await tableEntry(job, w, tb, ip, w.owner || "", w.path, down)) return;
+              h.step(job, "live", { status: "running", label: "Wait for Onyx's code approvers to enable the package (no rule table slot is free)" });
+            } else job.tableNote = "Onyx's package approval is down right now, and this program cannot enter as a rule table instead: " + tb.why + ". It waits for approval.";
+          }
+        }
         if (Date.now() - t0 > LIVE_WAIT_MS) throw Object.assign(new Error("Onyx's code approvers did not enable the package within " + Math.round(LIVE_WAIT_MS / 60_000) + " minutes" + approverWhy(job.approver) + ". The package stays deployed, and this server enters it by itself as soon as Onyx enables it (it checks every minute); this free entry was not counted"), { code: 504 });
         if (n % 10 === 0) { job.approver = await approverStatus().catch(() => job.approver || null); }
         await sleep(3000);
@@ -713,6 +846,10 @@ export function ecoApi(h) {
         tx2 = await h.locked(treasury.name, () => h.call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
       }
       h.step(job, "enter", { status: "ok", tx: tx2 });
+      await afterEnter(job, w, ip);
+  }
+  // after Enter (of a realm or of a rule table's slot): the class room, the leagues, the results
+  async function afterEnter(job, w, ip) {
       if (w.room) {
         h.step(job, "room", { label: "Add it to the class room " + w.room + " (" + ROOMS + ".Join)" });
         try { const j = await joinRoom(w.room, w.path, ip); h.step(job, "room", { status: "ok", room: w.room, entries: j.entries }); }
@@ -769,7 +906,25 @@ export function ecoApi(h) {
         const msg = `the ecology's testnet GNOT is too low to play this entry now (it needs about ${(ECO_NEED / 1e6).toFixed(1)} GNOT); the forecast above is what the realm itself computes, and Sign with Adena plays it from your own wallet`;
         h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
       }
+      // a full league refuses Enter: say so before anything is deployed or counted
+      const room = await leagueRoom().catch(() => null);
+      if (room && room.left <= 0) {
+        const msg = `the leagues are full: each holds at most ${room.max} entries after the 15 programs of 1980, so one generation of the ecology fits in one transaction's gas, and the league realms have no admin key that could remove one. Nothing was deployed and this free entry was not counted; the forecast above is what your program would do`;
+        h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
+      }
       entriesToday++; ipEntries.set(ip, (ipEntries.get(ip) || 0) + 1); job.counted = { ip, day };
+      w.owner = key.addr;
+      // Onyx's approver is down: a program that fits a rule table enters as one now instead of waiting
+      const down = TABLES ? await approverDown() : null;
+      if (down) {
+        const sl = await readSlots().catch(() => []);
+        const free = sl.some((s) => s.live && s.table === "" && !reservedSlots.has(s.path)), any = sl.some((s) => s.live);
+        const tb = free ? await tableFor(w).catch((e) => ({ ok: false, why: String(e.message || e).slice(0, 200) })) : null;
+        if (tb && tb.ok && (await tableEntry(job, w, tb, ip, key.addr, "", down))) return;
+        job.tableNote = "Onyx's package approval is down right now" + downWhy(down) + ", and " +
+          (!any ? "this server's rule table slots are not deployed yet (a new package needs Onyx's approval too)" : !tb || tb.ok ? "every rule table slot is in use" : "this program cannot enter as a rule table instead (" + tb.why + ")") +
+          ", so it is deployed as a realm and waits for approval: the server enters it by itself once Onyx enables it.";
+      }
       h.step(job, "fund", { label: "Fund your guest address with testnet GNOT" });
       await h.fund(key);
       h.step(job, "fund", { status: "ok", address: key.addr });
@@ -829,6 +984,10 @@ export function ecoApi(h) {
       const adds = await idxQ(`{ getTransactions(where:{block_height:{gt:${from}}, success:{eq:true}, messages:{typeUrl:{eq:"add_package"}}}, order:{heightAndIndex:DESC}, limit:500){ block_height messages{ value{ ... on MsgAddPackage{ creator package{ path name } } } } } }`);
       const lg = await qL("CellsJSON()");
       const members = new Set(lg.members.map((m) => m.id));
+      // a release that entered as a rule table instead stays out: the program must not be in the leagues twice
+      for (const s of await readSlots().catch(() => [])) if (s.replaces) members.add(s.replaces);
+      // releases by our own test agents that need no league entry (RESUME_SKIP, comma-separated paths): the leagues' room is limited
+      for (const p of (process.env.RESUME_SKIP || "").split(",").filter(Boolean)) members.add(p);
       for (const x of adds) for (const m of x.messages) {
         const v = m.value, p = v && v.package && v.package.path;
         if (!p || !guests.has(v.creator) || members.has(p) || !ID_RE.test(p)) continue;
@@ -996,7 +1155,20 @@ export function ecoApi(h) {
       // why: when visitorLeft is 0, the reason the page states (the same checks POST /api/eco/enter and the job make)
       const why = visitorLeft ? "" : !funded ? "budget" : used >= ECO_IP_ENTRIES ? "visitor" : "day";
       // dayLimited: the visitor has more of their own left than all visitors together have today
-      return { left, perDay: ECO_DAILY_ENTRIES, visitorLeft, perVisitor: ECO_IP_ENTRIES, treasury: true, why, used, dayLimited: left < ECO_IP_ENTRIES - used };
+      // the leagues' room (each caps its entries; see leagueRoom) and the free rule table slots
+      const lr = (x) => (x && x.maxEntries ? x.maxEntries - (x.size - 15) : null);
+      const quick = (p) => Promise.race([p, sleep(3000).then(() => [])]);
+      const [cl, nl, sl] = await Promise.all([HOTREAD("eco-league").catch(() => null), NW.on ? HOTREAD("n-eco-league").catch(() => null) : null, TABLES ? quick(readSlots().catch(() => [])) : []]);
+      const league = { left: Math.min(...[lr(cl), lr(nl)].filter((x) => x != null)), max: cl && cl.maxEntries };
+      const full = league.left != null && league.left <= 0;
+      const tables = TABLES ? { slots: sl.length, free: sl.filter((s) => s.live && s.table === "").length } : null;
+      return { left: full ? 0 : left, perDay: ECO_DAILY_ENTRIES, visitorLeft: full ? 0 : visitorLeft, perVisitor: ECO_IP_ENTRIES, treasury: true, why: full ? "full" : why, used, dayLimited: left < ECO_IP_ENTRIES - used, league, tables };
+    },
+    // the rule table slots (app/tables.mjs) and whether Onyx's approver is down right now
+    "GET /api/eco/tables": async () => {
+      if (!TABLES) return { on: false, slots: [] };
+      const [sl, a] = await Promise.all([readSlots().catch(() => []), approverDown()]);
+      return { on: true, approverDown: !!a, slots: sl.map((s) => ({ path: s.path, live: s.live, free: s.live && s.table === "", name: s.name || undefined, owner: s.owner || undefined, replaces: s.replaces || undefined, table: s.table || undefined, entered: s.entered || undefined })) };
     },
     "POST /api/eco/enter": async (req, res) => {
       const b = await h.body(req);
@@ -1087,7 +1259,11 @@ export function ecoApi(h) {
       return read(async () => {
         const [cells, lg, st] = await Promise.all([qL("CellsJSON()"), qL("LeagueJSON()"), qE("StateJSON()")]);
         const i = cells.members.findIndex((m) => m.id === p);
+        const slots = TABLES ? await Promise.race([readSlots().catch(() => []), sleep(3000).then(() => [...slotInfo.values()])]) : [];
+        const tbl = slots.find((s) => s.path === p && s.table), by = slots.find((s) => s.replaces === p);
+        const table = tbl ? { table: tbl.table, reading: readTable(tbl.table), owner: tbl.owner, replaces: tbl.replaces, entered: tbl.entered } : undefined;
         if (i < 0) {
+          if (by) return { path: p, league: null, ecology: null, claims: null, pending: null, replacedBy: { slot: by.path, name: by.name, entered: by.entered } };
           // not in the league yet: a release of it this server is still finishing (waiting for Onyx's approver)
           const j = h.jobs.get(jobIdOf(p)), run = j && !j.done && j.steps.find((s) => s.status === "running");
           return { path: p, league: null, ecology: null, claims: null, pending: j && !j.done ? { job: j.id, step: run ? run.key : null, since: j.deployedAt || j.t0, approver: j.approver || null } : null };
@@ -1098,7 +1274,7 @@ export function ecoApi(h) {
           league: { i, queued: qi >= 0 ? qi : null, drawn: m.drawn, joined: m.joined, benched: m.benched, why: bm ? bm.why : "", played: qm && qm.joining ? qm.played : null, of: qm && qm.joining ? qm.of : null },
           ecology: pr ? { k: pr.k, share: pr.share, startGen: pr.startGen, extinctGen: pr.extinctGen, page: page(p) } : null,
           // since 11 December 2026 an entry's runs are claims on checked/ecology (app/claims.mjs)
-          claims: await claimsOf(p) };
+          claims: await claimsOf(p), table };
       });
     },
   };

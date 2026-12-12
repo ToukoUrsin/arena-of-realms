@@ -89,6 +89,9 @@ export function gameApi(h) {
   const srcs = new Map();
   async function entrySource(p) {
     if (srcs.has(p)) return srcs.get(p);
+    // a rule table's slot realm (app/tables.mjs): the program is its table's own code
+    const ts = h.tableSource ? await h.tableSource(p) : null;
+    if (ts) { srcs.set(p, ts); return ts; }
     const files = {};
     const baked = path.join(BAKED, p.replace(/^gno\.land\//, ""));
     if (fs.existsSync(baked)) for (const f of fs.readdirSync(baked)) if (f.endsWith(".gno")) files[f] = fs.readFileSync(path.join(baked, f), "utf8");
@@ -235,6 +238,21 @@ export function gameApi(h) {
           } catch { out.plays.push(null); }
         }
         return out;
+      } finally { bins.delete(key); fs.rm(path.join(DIR, key), { recursive: true, force: true }, () => {}); }
+    },
+    // a program's moves against many opponent strings at once (app/tables.mjs learnTable): fn gets run(seqs, seed),
+    // which returns the program's moves against each string; the binary is removed afterwards
+    async withProgram(files, fn) {
+      const src = typeof files === "string" ? files : strategyFile(files);
+      if (!ready() || !src || /\bmap\s*\[/.test(src) || /\bcap\s*\(/.test(src)) return null;
+      const key = "t" + crypto.createHash("sha256").update(src).digest("hex").slice(0, 24);
+      try {
+        const bin = await build(key, nativeStrat(src));
+        return await fn(async (seqs, seed) => {
+          const out = [];
+          for (let i = 0; i < seqs.length; i += 40) out.push(...(await exec(bin, "many -1 " + seed + " " + seqs.slice(i, i + 40).map((s) => s || "-").join(","))).moves);
+          return out;
+        });
       } finally { bins.delete(key); fs.rm(path.join(DIR, key), { recursive: true, force: true }, () => {}); }
     },
     describe: async (id) => (LEGEND_RE.test(id) ? { name: LEGEND_NAMES[LEGEND_SLUGS.indexOf(LEGEND_RE.exec(id)[1])] || id, rule: "" } : describe(await entrySource(id))),

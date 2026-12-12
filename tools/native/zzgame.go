@@ -11,6 +11,8 @@
 //   play K SEED HUMAN       the program's moves for rounds 1..len(HUMAN): its move in
 //                           round t sees only the visitor's moves before t.
 //                           K = -1: the program in this binary; 0..14: a 1980 program
+//   many K SEED H1,H2,...   "play" for each of several HUMAN strings at once (the rule tables
+//                           of app/tables.mjs learn and check a program with it)
 //   like SEED HUMAN THEIRS  for each 1980 program: in how many rounds it would have made
 //                           the visitor's move, given the same moves before (agree)
 // SEED is the player's seed (decimal uint64); HUMAN, THEIRS are strings of C and D, or "-".
@@ -140,6 +142,25 @@ func main() {
 		}
 		moves := zzPlay(zzStrat(k), seed, zzMoves(f[3]))
 		os.Stdout.WriteString("{\"name\":" + strconv.Quote(zzStrat(k).Name()) + ",\"moves\":\"" + moves + "\"}\n")
+	case f[0] == "many" && len(f) == 4:
+		k, err := strconv.Atoi(f[1])
+		if err != nil || k < -1 || k >= zzlegends.Count {
+			panic("zzgame: bad program")
+		}
+		seed, err := strconv.ParseUint(f[2], 10, 64)
+		if err != nil {
+			panic("zzgame: bad seed")
+		}
+		var sb strings.Builder
+		sb.WriteString("{\"moves\":[")
+		for i, h := range strings.Split(f[3], ",") {
+			if i > 0 {
+				sb.WriteString(",")
+			}
+			zzRound = 0
+			sb.WriteString("\"" + zzPlay(zzStrat(k), seed, zzMoves(h)) + "\"")
+		}
+		os.Stdout.WriteString(sb.String() + "]}\n")
 	case f[0] == "like" && len(f) == 4:
 		seed, err := strconv.ParseUint(f[1], 10, 64)
 		if err != nil {

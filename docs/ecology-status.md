@@ -1,7 +1,55 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 04:00 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 07:15 UTC.
+
+## Rule tables: entering while Onyx's approval is down (12 December 2026, app v=82)
+
+- **Why.** Since about 05:11 UTC Onyx's code approvers enable no new packages (see the next section), so a
+  release that deploys a new realm waits until they come back. A rule table needs no new package per
+  program: the program enters as data into a slot realm that is already enabled.
+- **The slot realm** (gno/tables/ruletable1, copied as ruletable1 to ruletable5 under the tables address).
+  It holds one finite-state machine: at most 10 states, 9 characters each (the permille chance of C, then
+  the next state after CC, CD, DC, DD, counting its own move first), start in state 0. Tit for Tat is
+  `10000101,00000101`. `Enter` may be called once, only by the address that deployed the slot, and enters the
+  slot into both leagues (ecoleague/v1 and the noisy world's league) like any program; after that the table
+  cannot change. Render shows the program's name, the address it was released for, the realm it stands in
+  for (if any) and the table state by state. The player steps one state per move instead of replaying the
+  game (the replaying version cost 495M gas per self-play match); a unit test checks both give the same moves.
+- **The tables key** is the treasury mnemonic's third address. It is not in the realm's `builders` list, so
+  a table entry is not marked as ours; the release's own owner address is stored in the slot.
+- **When a release becomes a table.** Only when the approver is down and a slot is free. Exact table code and
+  the rule read from a game become the table directly. Other code becomes a table only if it is
+  deterministic (two seeds give the same moves) and a table of at most 10 states, learned from its play,
+  makes exactly its moves on 68 test sequences of 199 moves under both seeds (app/tables.mjs `learnTable`).
+  Random programs and programs no small table fits keep the normal path and wait for approval; the page says
+  why. A release already waiting 10 min for approval switches to a free slot once; the slot then says which
+  realm it stands in for, and the waiting realm is not entered later (the leagues would hold the same program
+  twice). A table stays a table.
+- **Slots go live only after the approver returns.** The server deploys free slots by itself every 5 min, and
+  only while approvals work, so this fallback does not cover the outage that started at 05:11 UTC; it covers
+  the next one. Until then `GET /api/eco/tables` lists the slots as not live and the page says so.
+- **Tests (all on drun).** Gno unit tests (known tables: TFT, grim, TF2T, Pavlov, AllD; bad tables refused;
+  stepped player = replay; random states) and a filetest (a stranger is refused, a bad table is refused, one
+  Enter adds one entry to each league, a second Enter is refused, TableJSON, MemberJSON, a match against
+  1980/tft, Render). tools/tables-test.mjs checks that the realm's Go code matches the JS copy, round trips,
+  the classics and learning (grim, TF2T, a cycle learned; a countdown and a random program refused). The
+  native engine played rule body against table body: 190 of 190 identical plays for both tables tested, 5
+  seeds. A local gnodev end-to-end run: the server deployed 2 slots itself, plain Tit for Tat code was
+  learned as `10000101,00000101` and entered slot 1 (both worlds played, replayed and posted claims), a
+  play-read rule entered slot 2 as `10001212,00001212,05001212`, a game against the slot gave moves, and a
+  release with every slot in use took the normal path. The only failures were local test funding.
+
+## League capacity (12 December 2026)
+
+- ecoleague/v1 and the noisy league each take 45 entries after the 15 legends; at 45 `Enter` panics "the
+  league is full". There is no admin key, no removal and no rotation; a side that does not move is only
+  benched. On 12 December 07:00 UTC each league held 35 entries (10 left).
+- The app now checks the room before deploying or counting a free release. When a league is full it says
+  so and deploys nothing. `/api/eco/quota` returns `league {left, max}` and the page shows the room left
+  once 10 or fewer remain. Our test agents no longer spend entries unless a test needs one: Judge Two of
+  Three (a builder test) is not resumed when approval returns (`RESUME_SKIP` in fly.eco.toml); Grudge
+  Counter still is.
 
 ## Slow approvals, resumed releases, refunds (12 December 2026, app v=81)
 

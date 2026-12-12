@@ -17,6 +17,7 @@ import { cardApi } from "./card.mjs";
 import { mcpApi } from "./mcp.mjs";
 import { markOurs, displayName, startMarkCheck, testCookie } from "./ours.mjs";
 import { keyFrom, signTx } from "./signer.mjs";
+import { slotInfo, tableBody } from "./tables.mjs";
 
 const PORT = +process.env.PORT || 8080;
 // Entries made by us are labelled in every /api/eco answer (ours: true, and test: true with the name shown as
@@ -415,6 +416,22 @@ async function getLane() {
     }
   }
   return lane;
+}
+// The rule tables' key (app/tables.mjs): the treasury mnemonic's third address (BIP44 index 2). It deploys the slot
+// realms gno.land/r/<it>/ruletable1..N and fills them; it is not in the leagues' builders list, so the chain does not
+// mark a visitor's table as the builder's. Topped up from the treasury like the lane.
+let tablesKey = null, tablesChecked = 0;
+async function getTables() {
+  tablesKey = tablesKey || (await ensureKey(TREASURY, 2));
+  if (Date.now() - tablesChecked > 60_000) {
+    tablesChecked = Date.now();
+    const bal = await balance(tablesKey.addr).catch(() => null);
+    if (bal != null && bal < LANE_LOW) {
+      treasury = treasury || (await ensureKey(TREASURY));
+      await locked(treasury.name, () => sendUgnot(treasury, tablesKey.addr, LANE_FILL - bal, 3_000_000)).catch((e) => console.error(new Date().toISOString(), "tables top-up", String(e.message || e).slice(0, 200)));
+    }
+  }
+  return tablesKey;
 }
 async function sweep(key) {
   const amt = (await balance(key.addr)) - 1000;
@@ -1000,11 +1017,19 @@ const handlers = {
 const claims = claimsApi({ persist, asMap, abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, locked, call, callMany, balance, body, clientIp, getLane: TREASURY ? getLane : null,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) });
 Object.assign(handlers, claims.handlers);
-Object.assign(handlers, ecoApi({ persist, asMap, boot: BOOT, claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, callMany, simulate, getLane: TREASURY ? getLane : null, addpkg, isLive, fund, sweep, guest, balance, body,
+Object.assign(handlers, ecoApi({ persist, asMap, boot: BOOT, claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, callMany, simulate, getLane: TREASURY ? getLane : null, getTables: TREASURY ? getTables : null, withProgram: (files, fn) => game.withProgram(files, fn), addpkg, isLive, fund, sweep, guest, balance, body,
   cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));
 // ---------- "Play it yourself" (app/game.mjs), the share cards (app/card.mjs), the MCP server (app/mcp.mjs) ----------
-const game = gameApi({ abci, bad, body, clientIp, live: () => handlers["GET /api/eco/live"]() });
+// a rule table's program page and game opponent: the table's own code (app/tables.mjs tableBody), wrapped as a realm
+async function tableSource(p) {
+  const x = slotInfo.get(p);
+  if (!x || !x.table) return null;
+  const files = (name) => wrap({ name, slug: p.split("/").pop(), author: p.split("/")[2], body: tableBody(x.table, x.name), eco: true }).files;
+  let f; try { f = files(x.name); } catch { f = files("Rule table"); }
+  return strategyFile(f);
+}
+const game = gameApi({ abci, bad, body, clientIp, tableSource, live: () => handlers["GET /api/eco/live"]() });
 Object.assign(handlers, game.handlers);
 const originOf = (req) => (req.headers["x-forwarded-proto"] || (req.socket.encrypted ? "https" : "http")) + "://" + (req.headers.host || "localhost");
 startMarkCheck({ source: game.source, persist });

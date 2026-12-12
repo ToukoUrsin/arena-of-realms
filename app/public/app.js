@@ -820,6 +820,7 @@ async function renderProgram(id) {
       if (w?.claims && (w.claims.clean || w.claims.noisy || w.claims.list.length)) { renderClaimProgram(id, w); return; }
       if (w?.league && !w.league.benched && w.league.queued == null && w.league.joined) msg = "It has played all its league matches; its replay and its population run are posted as claims on checked/ecology within a minute or two. This page shows them once they land.";
       else if (w?.league) msg = w.league.benched ? "The league benched this program" + (w.league.why ? ": " + w.league.why : "") + ". It never entered the population." : w.league.queued != null ? "It is in the league's queue" + (w.league.played != null ? ", " + w.league.played + " of " + w.league.of + " matches played" : "") + ". It enters the population when the league has played all its matches and the ecology's next Play runs." : msg;
+      else if (w?.replacedBy) msg = "This release entered the leagues as a rule table instead, through " + w.replacedBy.slot + " (\u201c" + (w.replacedBy.name || "") + "\u201d, block " + fmt(w.replacedBy.entered) + "), because Onyx's package approval was down. Its realm here stays deployed but does not enter, so the program is not in the leagues twice; the table's own page is under its slot's path.";
       else if (w?.pending) msg = "Its release is still running on this server: " + (w.pending.step === "live" ? "the package is deployed and waits for Onyx's code approvers to enable it. " + approverLine(w.pending.approver, w.pending.since) + " " : "step " + (w.pending.step || "next") + ". ") + "The server enters it by itself as soon as Onyx enables it; this page shows it once it has played.";
       else if (w) msg = "No program with this id has entered the league or the population. The link may be mistyped.";
     }
@@ -837,6 +838,8 @@ async function renderProgram(id) {
   if (p.extinctGen >= 0) v += "It died out at generation " + fmt(p.extinctGen) + (p.legend ? "" : ", " + after(p.extinctGen) + " generations later") + "." + (p.taker ? " The program that gained most as it declined: <b>" + esc(nameOf(p.taker)) + "</b>." : "");
   else if (p.benchedGen >= 0) v += "The league benched it at generation " + fmt(p.benchedGen) + ".";
   else v += "At generation " + fmt(now) + " it holds <b>" + pct(p.share) + "</b>" + (p.peak > p.share * 1.002 ? ", down from a peak of " + pct(p.peak) + " at generation " + fmt(p.peakGen) : p.share > p.startShare * 1.002 ? ", its highest yet" : "") + ".";
+  const ts = TABLESTATE?.slots?.find((x) => x.path === id && x.table);
+  if (ts) v += " It entered at block " + fmt(ts.entered) + " as a rule table, because Onyx's package approval was down; it stays a rule table (table <code>" + esc(ts.table) + "</code>, in the slot realm " + esc(ts.path) + ").";
   $("prog-verdict").innerHTML = v;
   // the same program in the noisy world's shared population (its claims), when it is there
   if (d.claims) noisyPop().then((np) => {
@@ -877,7 +880,8 @@ function renderClaimProgram(id, w) {
   const what = (x) => (x.world === "noisy" ? "noisy world, " : "") + (x.kind === "replay" ? "its replay of 1980" : "the shared population's run it joined") + ", " + esc(x.status) + (x.status === "open" && x.until ? " until block " + fmt(x.until) : "");
   const world = (x, label) => x ? "<b>" + label + "</b>: " + (x.extinctGen >= 0 ? "died out at generation " + fmt(x.extinctGen) : "holds <b>" + pct(+x.share) + "</b> of the population at generation " + fmt(x.gen)) + (+x.peak > +x.share * 1.002 ? " (peak " + pct(+x.peak) + " at generation " + fmt(x.peakGen) + ")" : "") + ", from claim " + x.claim + " (" + esc(x.status) + ")." : "";
   $("prog-verdict").innerHTML = "<b>" + esc(nm) + "</b> joined the shared population after 11 December 2026, when its runs became claims on checked/ecology: the server runs the replicator and posts the result, and anyone can challenge any interval of it, which the chain then recomputes in a transaction (p/claimcheck). " +
-    [world(c.noisy, "Noisy world"), world(c.clean, "Clean world")].filter(Boolean).join(" ");
+    [world(c.noisy, "Noisy world"), world(c.clean, "Clean world")].filter(Boolean).join(" ") +
+    (w.table ? " <br>It entered at block " + fmt(w.table.entered) + " as a <b>rule table</b>, because Onyx's package approval was down; it stays a rule table. " + w.table.reading.map(esc).join(" ") + " (table <code>" + esc(w.table.table) + "</code>)" : "");
   $("prog-facts").innerHTML = c.list.length ? "<dt>Its claims</dt><dd>" + c.list.map((x) => claimLink(x) + " <small>" + what(x) + "</small>").join("<br>") + "</dd>" : "";
   $("prog-cap").innerHTML = "Read from checked/ecology's claims (each claim's final state is on chain; the generations in between are this server's run of the same arithmetic, which the chain recomputes for any interval on challenge). " + '<a href="#claims">The claims table</a>.';
   $("prog-links").innerHTML = '<a href="' + esc(sourceURL({ id })) + '">Its realm and source</a>.';
@@ -1391,6 +1395,8 @@ function txLink(h) {
 function renderJob(j, ol, expect = null, labels = ELABELS) {
   ol.hidden = false;
   const steps = [...j.steps];
+  // a release that entered as a rule table has no deploy of its own after the table step
+  if (expect && j.table) expect = expect.filter((k) => !["fund", "deploy", "live"].includes(k) || steps.some((s) => s.key === k));
   if (expect && !j.done) for (const k of expect) if (!steps.some((s) => s.key === k)) steps.push({ key: k, status: "waiting" });
   ol.innerHTML = steps.map((s) => {
     const secs = s.t0 ? Math.round(((s.t1 || Date.now()) - s.t0) / 1000) : null;
@@ -1411,6 +1417,8 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if (s.key === "live" && s.seconds) sub.push("enabled after " + s.seconds + " s");
     if (s.key === "live" && s.status === "running" && j.approver) sub.push(esc(approverLine(j.approver, j.deployedAt || s.t0)) + (j.path ? ' You can leave this page: the server finishes the release by itself, and <a href="' + esc(link(j.path)) + '" data-p="' + esc(j.path) + '">its program page</a> shows where it is.' : ""));
     if (j.note && s.key === "deploy") sub.push(esc(j.note));
+    if (j.tableNote && s.key === (steps.some((x) => x.key === "deploy") ? "deploy" : "check")) sub.push(esc(j.tableNote));
+    if (s.key === "table" && j.table) sub.push(tableHtml(j.table));
     if (s.key === "unstick" && s.benched) sub.push("benched: " + esc(s.benched));
     if (s.key.startsWith("write") && s.how) sub.push(esc(s.model || "") + " · " + (s.lines || "?") + " lines · “" + esc(s.how) + "”");
     if (s.error) sub.push(esc(s.error));
@@ -1453,6 +1461,12 @@ function etaText(j, steps) {
   const a = j.approver, live = steps.find((s) => s.key === "live");
   if (a && a.slow && live && live.status !== "ok") return "Time left: unknown. " + esc(approverLine(a, j.deployedAt || live.t0)) + " The release keeps waiting for up to 90 minutes and finishes by itself.";
   return "Time left: " + t + " (each step's usual length in " + esc(j.expectFrom || "earlier releases") + "; " + (a && a.recent && a.recent.length ? "Onyx's code approvers took " + Math.min(...a.recent) + " to " + Math.max(...a.recent) + " s for the last " + a.recent.length + " packages they enabled" : "Onyx's code approvers usually take 20 to 45 s") + ").";
+}
+// a rule table (app/tables.mjs), in plain words: why it is a table, and its states
+function tableHtml(t) {
+  return "<b>Entered as a rule table, because Onyx's package approval is down right now.</b> It stays a rule table: " +
+    "the slot realm " + esc(t.slot || "") + " holds it, and it never changes" + (t.standsFor ? "; your own realm " + esc(t.standsFor) + " stays deployed but does not enter" : "") + ". " +
+    (t.how ? "The table " + esc(t.how) + ". " : "") + (t.reading || []).map(esc).join(" ") + " (table <code>" + esc(t.table) + "</code>)";
 }
 // Onyx's package approver, live (GET /api/eco/approver): slower than usual, or how long it takes now
 function approverLine(a, since) {
@@ -1607,8 +1621,12 @@ const leagueData = () => (leagueCache ||= api("/api/eco/league").catch((e) => { 
 let QSEQ = 0;
 const relKey = () => "eco:rel:" + new Date().toISOString().slice(0, 10);
 const myReleasesToday = () => Number(load(relKey()) || 0) || 0;
+// the rule table slots (GET /api/eco/tables): which programs are tables, and whether Onyx's approval is down
+let TABLESTATE = null;
+const loadTables = () => api("/api/eco/tables").then((t) => { TABLESTATE = t; return t; }).catch(() => null);
 async function loadQuota() {
   if (MOCK) return;
+  await loadTables();
   const s = $("quota"), seq = ++QSEQ;
   let q;
   try { q = await api("/api/eco/quota"); } catch { if (seq === QSEQ) s.hidden = true; return; }
@@ -1620,12 +1638,19 @@ async function loadQuota() {
   const why = n ? "" : !q.treasury ? ": this server has no treasury key to pay the testnet fees"
     : q.why === "budget" ? ": the server's testnet GNOT for today is too low to pay for another"
     : q.why === "visitor" ? ": your network address has used its " + fmt(q.perVisitor) + " for today" + from
-    : q.why === "day" ? ": all " + fmt(q.perDay) + " for today (all visitors) are used" : "";
+    : q.why === "day" ? ": all " + fmt(q.perDay) + " for today (all visitors) are used"
+    : q.why === "full" ? ": the leagues are full (each holds at most " + fmt(q.league?.max || 45) + " entries after the 15 programs of 1980, so one generation of the ecology fits in one transaction's gas; the league realms have no admin key that could remove one)" : "";
+  // the leagues' room, when it runs low, and the rule tables while Onyx's package approval is down
+  const room = q.league && q.league.left != null && q.league.left > 0 && q.league.left <= 10 ? " The leagues have room for " + fmt(q.league.left) + " more " + (q.league.left === 1 ? "entry" : "entries") + " (" + fmt(q.league.max) + " at most); after that no new program can enter." : "";
+  const nfree = TABLESTATE ? TABLESTATE.slots.filter((x) => x.free).length : 0;
+  const tb = !TABLESTATE || !TABLESTATE.approverDown ? "" : nfree ? " Onyx's package approval is down right now: a program that fits a rule table (" + fmt(nfree) + " of " + fmt(TABLESTATE.slots.length) + " slots free) enters as one at once; any other waits for approval, and the server finishes it by itself."
+    : " Onyx's package approval is down right now, so a release waits for it (up to 90 minutes; the server finishes it by itself).";
   s.textContent = n && q.dayLimited
     ? fmt(n) + " free no-wallet " + (n === 1 ? "entry" : "entries") + " left today (UTC) for all visitors together (" + fmt(q.perDay) + " a day; your network address has used " + fmt(q.used || 0) + " of its " + fmt(q.perVisitor) + "). An entry counts only once its realm is deployed and entered. Sign with Adena has no daily limit."
     : n
     ? fmt(n) + " of " + fmt(q.perVisitor) + " free no-wallet entries left today (UTC) for your network address" + (n < q.perVisitor ? from : "") + ". They are counted per address, so others on the same network (an office, a VPN) use the same ones; an entry counts only once its realm is deployed and entered. Sign with Adena has no daily limit."
     : "No free no-wallet entries left today (UTC)" + why + ". They are counted per network address. The forecast still works, and Sign with Adena plays from your own wallet.";
+  s.textContent += room + tb;
   s.hidden = false;
   $("enter").disabled = BUSY || !n;
 }
