@@ -38,6 +38,9 @@ swap_size_mb = 1024
   # no-wallet ecology releases a day (all visitors; per visitor); ECO_DAILY_BUDGET (60 GNOT) caps the spend
   ECO_DAILY_ENTRIES = "12"
   ECO_IP_ENTRIES = "3"
+  # a release spends about 7.6 GNOT of testnet fees and storage deposits (measured 12 December 2026, 4 releases),
+  # plus 4 GNOT of claim bonds that come back after the 300-block window (not counted as spent)
+  ECO_DAILY_BUDGET = "100000000"
   TREASURY_RESERVE = "3800000"
   BUILDER_UNTIL = "1687511"
   REPO_URL = "https://github.com/ToukoUrsin/arena-of-realms"

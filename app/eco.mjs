@@ -150,7 +150,9 @@ export function ecoApi(h) {
   async function budgetLeft() {
     // the treasury and its noisy lane (the treasury's second address, topped up from it) count as one purse
     const t = await h.getTreasury(), ln = h.getLane ? await h.getLane().catch(() => null) : null;
-    const bal = (await h.balance(t.addr)) + (ln ? await h.balance(ln.addr).catch(() => 0) : 0), d = new Date().toISOString().slice(0, 10);
+    // claim bonds come back when a claim's window passes (or go to whoever strikes it): a bond still held is not spent
+    const held = (h.claims?.state?.claims || []).filter((c) => (c.poster === t.addr || (ln && c.poster === ln.addr)) && !c.released && c.status !== "struck").reduce((a, c) => a + (Number(c.bond) || 0), 0);
+    const bal = (await h.balance(t.addr)) + (ln ? await h.balance(ln.addr).catch(() => 0) : 0) + held, d = new Date().toISOString().slice(0, 10);
     if (d !== day) { day = d; dayStart = bal; entriesToday = 0; ipEntries.clear(); }
     return { bal, left: ECO_DAILY_BUDGET - Math.max(0, dayStart - bal) };
   }
