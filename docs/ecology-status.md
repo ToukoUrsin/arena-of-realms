@@ -1,7 +1,7 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 07:55 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 09:25 UTC.
 
 ## Season 2: a league with room for 1,000 entries (12 December 2026, built and tested; realms not deployed yet)
 
@@ -52,6 +52,10 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
   tools/tables-test.mjs; the season 2 rule table filetest (gno/tests/s2_table_enter, 1.79B gas); and an end to end
   run on a local gnodev chain (a realm release and a rule table release into season 2, claims posted and found
   right by the watcher, season 1 read-only endpoints, where and worlds).
+- **Deploy status:** season2/league was submitted at block 1,802,250 (08:40 UTC); Onyx's approver has enabled no
+  package since 05:10:55 UTC (checked every 10 minutes until 09:40 UTC). season2/noisy and season2/claims are
+  submitted by the same command once the league is live (the claims realm imports it), then both leagues are
+  founded. A season 2 Check has not been measured on chain yet; the 470M figure is the fit's.
 - **Deploy** (needs Onyx's approver, down since about 05:11 UTC):
   `hsec exec --only GNO_KEYBASE_PASSWORD -- node tools/deploy-eco.mjs --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 --log gno/deploy-log.jsonl --only season2`,
   the app needs no change: it switches by itself when season 1 is full (above).
