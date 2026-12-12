@@ -35,6 +35,9 @@ swap_size_mb = 1024
   KEYHOME = "/tmp/gnokeys"
   DAILY_ENTRIES = "3"
   IP_ENTRIES_PER_DAY = "2"
+  # no-wallet ecology releases a day (all visitors; per visitor); ECO_DAILY_BUDGET (60 GNOT) caps the spend
+  ECO_DAILY_ENTRIES = "12"
+  ECO_IP_ENTRIES = "3"
   TREASURY_RESERVE = "3800000"
   BUILDER_UNTIL = "1687511"
   REPO_URL = "https://github.com/ToukoUrsin/arena-of-realms"

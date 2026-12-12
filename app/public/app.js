@@ -742,7 +742,7 @@ async function loadPop() {
 let PROG_ID = "";
 async function renderProgram(id) {
   const sec = $("prog");
-  sec.hidden = false; $("hero").hidden = true; PROG_ID = id;
+  sec.hidden = false; $("hero").hidden = $("first").hidden = true; PROG_ID = id;
   renderReplay(id);
   $("prog-name").textContent = nameOf(id) === id ? id.split("/").pop() : nameOf(id);
   $("prog-verdict").textContent = "Reading its curve from the chain…";
@@ -831,7 +831,7 @@ function route(scroll) {
   if (id) { renderProgram(id); if (scroll) scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" }); }
   else {
     // back on the population: the program view is emptied, not only hidden, so nothing of it is left on the page
-    $("prog").hidden = true; $("hero").hidden = false; REDRAW.prog = null; PROG_ID = "";
+    $("prog").hidden = true; $("hero").hidden = $("first").hidden = false; REDRAW.prog = null; PROG_ID = "";
     for (const id of ["prog-name", "prog-verdict", "prog-facts", "prog-links", "prog-league", "prog-chart", "prog-cap", "prog-replay"]) { const e = $(id); if (e) e.innerHTML = ""; }
     const rp = $("prog-replay-wrap"); if (rp) rp.hidden = true;
     document.title = "Arena of Realms: Axelrod's 1980 population, evolving on gno.land";
@@ -868,18 +868,23 @@ const load = (k) => { try { return localStorage.getItem(k); } catch { return nul
 function lines() { const n = code.value.split("\n").length; gutter.textContent = Array.from({ length: Math.max(n, 10) }, (_, i) => i + 1).join("\n"); }
 function saveCode() { store("eco:code", code.value); store("eco:name", nameIn.value); store("eco:codeAt", String(Date.now())); }
 function pressed(k) { for (const [j, b] of [...$("templates").children].entries()) b.setAttribute("aria-pressed", String(j === k)); }
+function showGno(open) { const d = $("gno-wrap"); if (open) d.open = true; const n = code.value.trim() ? code.value.split("\n").length : 0; $("gno-sum").textContent = n ? "The Gno code (" + n + " line" + (n === 1 ? "" : "s") + (nameIn.value ? ", “" + nameIn.value + "”" : "") + "), or start from a known strategy" : "The Gno code, or start from a known strategy"; }
+// the words the code in the editor was written from: Forecast and Release write new code first when the words changed
+let IDEA_OF_CODE = load("eco:ideaOfCode");
+const ideaIsNew = () => { const i = ideaIn.value.trim(); return i.length >= 3 && i !== IDEA_OF_CODE; };
 function staleForecast() { $("fc").hidden = true; $("fc-status").hidden = true; REDRAW.fc = null; }
-code.addEventListener("input", () => { lines(); saveCode(); pressed(-1); staleForecast(); showMismatch(); });
+code.addEventListener("input", () => { lines(); saveCode(); pressed(-1); staleForecast(); showMismatch(); IDEA_OF_CODE = ideaIn.value.trim(); store("eco:ideaOfCode", IDEA_OF_CODE); showGno(); });
 nameIn.addEventListener("input", saveCode);
 code.addEventListener("scroll", () => { gutter.scrollTop = code.scrollTop; });
 code.addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "\t"); } });
-function useTemplate(k) { const [n, body] = TEMPLATES[k]; code.value = body; nameIn.value = n; lines(); saveCode(); pressed(k); staleForecast(); try { localStorage.removeItem("eco:differs"); } catch {} $("mismatch").hidden = true; }
+function useTemplate(k) { const [n, body] = TEMPLATES[k]; code.value = body; nameIn.value = n; lines(); saveCode(); pressed(k); ideaIn.value = ""; IDEA_OF_CODE = ""; store("eco:ideaOfCode", ""); showGno(true); staleForecast(); try { localStorage.removeItem("eco:differs"); } catch {} $("mismatch").hidden = true; }
 TEMPLATES.forEach(([n], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", () => useTemplate(k)); $("templates").append(b); });
 // The editor opens on the visitor's own code from the last 2 hours, else on a neutral starter (not one of the programs above)
 const STARTER = ["My strategy", "// Your program. Return C to cooperate or D to defect.\n// mine and theirs are the moves so far; pick a strategy above, ask the AI\n// in plain words, or edit this one. This starter is Tit for Two Tats: it\n// defects only when the opponent defected on both of the last two moves.\nn := len(theirs)\nif n >= 2 && theirs[n-1] == D && theirs[n-2] == D {\n\treturn D\n}\nreturn C"];
 { const saved = load("eco:code"), at = +load("eco:codeAt") || 0;
   if (saved && saved.trim() && Date.now() - at < 2 * 3600_000) { code.value = saved; nameIn.value = load("eco:name") || ""; lines(); pressed(TEMPLATES.findIndex(([, b]) => b === saved)); }
   else { code.value = STARTER[1]; nameIn.value = STARTER[0]; lines(); pressed(-1); } }
+showGno();
 const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.className = "out " + cls; o.innerHTML = html; };
 
 // The idea field holds at most 500 characters (the server's limit too). The counter shows the
@@ -928,7 +933,7 @@ $("ask").addEventListener("submit", async (ev) => {
     if (j.error) throw new Error(j.error);
     const res = j.result;
     const differs = res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim()) ? res.differs.trim() : "";
-    code.value = res.body; nameIn.value = res.name; lines(); saveCode(); pressed(-1); staleForecast();
+    code.value = res.body; nameIn.value = res.name; lines(); saveCode(); pressed(-1); staleForecast(); IDEA_OF_CODE = idea; store("eco:ideaOfCode", idea); showGno(true);
     setMismatch(res.body, differs);
     code.classList.remove("fresh"); void code.offsetWidth; code.classList.add("fresh");
     const partsHtml = Array.isArray(res.parts) && res.parts.length ? '<ul class="parts">' + res.parts.map((p) => "<li>“" + esc(p.asked) + "” → " + esc(p.code) + "</li>").join("") + "</ul>" : "";
@@ -939,18 +944,19 @@ $("ask").addEventListener("submit", async (ev) => {
       if (differs || partsHtml) $("askout").innerHTML += (differs ? "<br><b>Not exactly what you asked.</b> " + esc(differs) : "") + partsHtml;
       return;
     }
-    let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it below" + (res.replay ? "; its forecast is in step 2." : "; the forecast runs now.");
+    let h = "<b>" + esc(res.model) + "</b> wrote <b>" + esc(res.name) + "</b> from your words" + (res.attempts > 1 ? ", on its " + ord(res.attempts) + " try" : "") + ". Read it in the Gno code below" + (res.replay ? "; its forecast is under the buttons." : "; the forecast runs now.");
     if (differs) h = "<b>Not exactly what you asked.</b> " + esc(differs) + "<br>" + h;
     if (partsHtml) h += "<br>Each part of your words, and what the code does for it:" + partsHtml;
     say("askout", h, differs ? "warn" : "");
     $("wprogress").hidden = true;
-    if (res.replay) { $("fc-status").hidden = true; renderForecast(res, res.ms); } else forecast();
+    if (res.replay) { $("fc-status").hidden = true; renderForecast(res, res.ms); } else await forecast();
+    if (WRITE_THEN === "enter") { WRITE_THEN = ""; b.disabled = false; $("enter").click(); }
   } catch (e) { say("askout", esc(cap1(e.message)) + ".", "bad"); }
-  finally { b.disabled = BUSY; b.textContent = "Write it"; }
+  finally { WRITE_THEN = ""; b.disabled = BUSY; b.textContent = "Write it"; }
 });
 
 // ---------- the forecast ----------
-let FORECASTING = false;
+let FORECASTING = false, WRITE_THEN = "";
 async function forecast() {
   if (FORECASTING) return;
   if (!code.value.trim()) { say("fc-status", "The function body is empty: write a strategy, pick a known one, or describe one in plain words.", "bad"); code.focus(); return; }
@@ -978,7 +984,7 @@ async function forecast() {
   } catch (e) { clearInterval(iv); say("fc-status", esc(cap1(e.message)) + ".", "bad"); }
   finally { FORECASTING = false; b.disabled = false; b.textContent = "Forecast it"; }
 }
-$("forecast").addEventListener("click", forecast);
+$("forecast").addEventListener("click", () => { if (ideaIsNew()) $("ask").requestSubmit(); else forecast(); });
 function renderForecast(res, ms) {
   const R = res && res.replay;
   if (!R) { say("fc-status", "This server's dry run sent no replay forecast.", "bad"); return; }
@@ -1097,8 +1103,23 @@ async function loadReplays() {
 }
 
 
+// ---------- the shared population now: the latest population claim of each world (GET /api/eco/live) ----------
+async function loadLive() {
+  if (MOCK) { $("live").hidden = true; return; }
+  let r;
+  try { r = await api("/api/eco/live"); } catch (e) { $("live-head").textContent = "Could not read the population claims: " + e.message + "."; return; }
+  const c = r.clean, n = r.noisy, mine = mineId();
+  if (!c) { $("live-head").textContent = "No population claim yet."; return; }
+  $("live-head").innerHTML = "Generation " + fmt(c.gen) + ", " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on checked/ecology.";
+  const top = c.programs.slice(0, 8), me = c.programs.find((p) => p.id === mine);
+  if (me && !top.includes(me)) top.push(me);
+  $("live-list").innerHTML = top.map((p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(p.name) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(p.name) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>').join("");
+  const nt = n && n.programs[0];
+  $("live-cap").innerHTML = (c.programs.length > top.length ? fmt(c.programs.length - top.length) + " more in the population. " : "") + (nt ? "Noisy world (1% of moves misread), generation " + fmt(n.gen) + ": " + esc(nt.name) + " leads with " + pct(nt.share) + ". " : "") + '<a href="#population">The chart of every run</a>.';
+}
+
 // ---------- claims (checked/ecology): each run is a claim the chain checks on challenge ----------
-let CLAIMS = null;
+let CLAIMS = null, CLAIMS_ALL = false;
 function claimStatus(c, height) {
   const blk = (n) => "block " + fmt(n);
   if (c.status === "struck") return '<span class="st struck">struck</span> at ' + blk(c.struckAt) + ", interval " + c.interval + " (generations " + fmt(c.base + c.interval * c.every) + " to " + fmt(c.base + Math.min((c.interval + 1) * c.every, c.steps)) + "), " + (c.struckAt - c.posted) + " blocks after it was posted";
@@ -1119,13 +1140,19 @@ async function loadClaims() {
   CLAIMS = r;
   const cs = r.claims.slice().reverse(), n = (s) => r.claims.filter((c) => c.status === s).length;
   let t = '<caption class="sr">Claims, newest first</caption><thead><tr><th class="n">#</th><th>Claim</th><th class="n hide-s">Posted</th><th>Status</th></tr></thead><tbody>';
-  for (const c of cs.slice(0, 80)) {
+  const keep = new Set([...cs.slice(0, 5), ...cs.filter((c) => c.status === "struck" || /^TEST/.test(c.note || ""))]);
+  for (const c of cs) {
     const test = /^TEST/.test(c.note || "");
-    t += '<tr class="' + (test ? "test" : "") + '"><td class="n">' + c.id + "</td><td>" + claimWhat(c) + (test ? '<span class="tag">' + esc(c.note) + "</span>" : "") +
+    t += '<tr class="' + (test ? "test" : "") + (keep.has(c) ? "" : " more-row") + '"' + (keep.has(c) || CLAIMS_ALL ? "" : " hidden") + '><td class="n">' + c.id + "</td><td>" + claimWhat(c) + (test ? '<span class="tag">' + esc(c.note) + "</span>" : "") +
       '<span class="who">' + fmt(c.steps) + " generations, " + (c.points - 1) + " intervals of " + c.every + ", bond " + fmt(c.bond / 1e6, 0) + " GNOT</span></td>" +
       '<td class="n hide-s">' + fmt(c.posted) + "</td><td>" + claimStatus(c, r.height) + "</td></tr>";
   }
   $("claims-table").innerHTML = t + "</tbody>";
+  const more = cs.length - keep.size;
+  let mb = $("claims-more");
+  if (!mb) { mb = document.createElement("button"); mb.type = "button"; mb.id = "claims-more"; mb.className = "quiet claims-more"; $("claims-table").parentElement.after(mb); mb.addEventListener("click", () => { CLAIMS_ALL = !CLAIMS_ALL; for (const r of document.querySelectorAll("#claims-table .more-row")) r.hidden = !CLAIMS_ALL; mb.textContent = CLAIMS_ALL ? "Show only the 5 latest and the struck claim" : "Show all " + fmt(cs.length) + " claims"; }); }
+  mb.hidden = more <= 0;
+  mb.textContent = CLAIMS_ALL ? "Show only the 5 latest and the struck claim" : "Show all " + fmt(cs.length) + " claims";
   const struck = r.claims.filter((c) => c.status === "struck");
   const first = struck[0];
   $("claims-lede").innerHTML = fmt(r.claims.length) + " claims: " + n("open") + " in their window, " + n("final") + " final, " + struck.length + " struck, " + n("void") + " void." +
@@ -1293,7 +1320,7 @@ async function followJob(job, path, expect, labels) {
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
       if (MOCK && j.result) sessionStorage.setItem("eco:mockprog", JSON.stringify(j.result));
-      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop();
+      await loadPop(); leagueCache = null; loadLeague(); loadQuota(); loadReplays(); loadClaims(); loadLive(); loadRooms(); loadNoisy(); loadNoisyPop();
       if (path) go(path);
       return j;
     }
@@ -1302,6 +1329,8 @@ async function followJob(job, path, expect, labels) {
 }
 $("enter").addEventListener("click", async () => {
   if (BUSY) return;
+  // new words in the box: the writer turns them into code (and forecasts it) first, then the release goes on
+  if (ideaIsNew()) { WRITE_THEN = "enter"; $("ask").requestSubmit(); return; }
   $("error").hidden = true; busy(true, "enter");
   try {
     const r = await api("/api/eco/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, room: ROOM() || undefined }) });
@@ -1489,7 +1518,8 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
 (async () => {
   if (MOCK) { $("mockbar").hidden = false; for (const a of document.querySelectorAll('a[href="./"]')) a.href = HOME; }
   try { CFG = { ...CFG, ...(await api("/api/config")) }; } catch {}
-  if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = true; }
+  if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = $("first").hidden = true; }
+  loadLive();
   await loadPop();
   route(false);
   showMismatch();

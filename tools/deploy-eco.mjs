@@ -12,7 +12,8 @@
 //
 // --only claims deploys p/claimcheck, r/checked/ecology and r/checked/hashchain;
 // --only noisy deploys and plays the noisy world (see below); --only addecology deploys
-// r/addecology (the how-to realm: p/replicator in a game of your own); --floor N stops
+// r/addecology (the how-to realm: p/replicator in a game of your own); --only addclaimcheck deploys
+// r/addclaimcheck (the same for p/claimcheck); --floor N stops
 // before the key's balance falls under N GNOT.
 // --key (default tavern) pays and deploys; --home is gnokey's home (default
 // gnokey's own). The packages' paths are under the admin address, so on
@@ -237,6 +238,8 @@ if (ONLY && ONLY.has("claims")) {
   }
 }
 if (ONLY && ONLY.has("addecology")) { floor(); await deployPkg("extra:addpkg:addecology", `gno.land/r/${ADMIN}/addecology`, path.join(ROOT, "gno/r", ADMIN, "addecology")); }
+// --only addclaimcheck: r/addclaimcheck, the smallest realm that uses p/claimcheck (its machine, Book, Post and Check)
+if (ONLY && ONLY.has("addclaimcheck")) { floor(); await deployPkg("extra:addpkg:addclaimcheck", `gno.land/r/${ADMIN}/addclaimcheck`, path.join(ROOT, "gno/r", ADMIN, "addclaimcheck")); }
 // --only noisy: the noisy world (r/noisy/league, r/noisy/ecology, r/noisy/replay), its founding,
 // the builder's re-entries of the clean league's entries (gno/r/ADMIN/noisy/e/*, in the clean league's
 // order, from ref/noisy/v1-entries.json), and each member's own noisy replay.

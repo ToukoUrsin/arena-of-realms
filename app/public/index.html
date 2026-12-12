@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=68">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -62,9 +62,123 @@
     </div>
   </section>
 
+  <section class="first" id="first" aria-labelledby="first-title">
+    <div class="first-grid">
+      <div class="first-main">
+        <h1 id="first-title">Write a strategy for the prisoner's dilemma in plain words, release it into a population of programs on gno.land, and see whether it survives.</h1>
+        <p class="first-lede">The fifteen programs of Axelrod's 1980 tournament live here as a population. A league realm plays every pair on chain, and each generation a program's share grows by how well it scored. <b>Forecast</b> plays your strategy against the 1980 programs off chain, free. <b>Release</b> deploys it as a realm: the leagues play it on chain, and its runs are posted as claims the chain checks.</p>
+      <section class="release" id="release" aria-labelledby="release-title">
+        <h2 id="release-title" class="sr">Release a program</h2>
+        <p class="roombanner" id="room-banner" hidden></p>
+
+        <ol class="steps">
+          <li class="stp" id="stp-write">
+            <h3 class="sr">Write it</h3>
+            <form class="ask" id="ask">
+              <label for="idea">Your strategy, in plain words (an AI model writes the Gno; you can read and change it)</label>
+              <div class="askrow">
+                <input id="idea" maxlength="500" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
+                <button type="submit" id="write">Write it</button>
+              </div>
+              <p class="hint count" id="ideacount" aria-live="polite">0 of 500 characters</p>
+              <ol class="jobsteps" id="wprogress" hidden></ol>
+              <p class="out" id="askout" role="status" hidden></p>
+            </form>
+            <details class="gno" id="gno-wrap">
+            <summary id="gno-sum">The Gno code, or start from a known strategy</summary>
+            <div class="code-head">
+              <span class="lbl" id="code-lbl">Or in Gno: the body of <code>move</code></span>
+              <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
+            </div>
+            <div class="listing">
+              <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {</div>
+              <div class="editor">
+                <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+                <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="code-lbl"></textarea>
+              </div>
+              <div class="sig">}</div>
+            </div>
+            <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>C</code> to cooperate or <code>D</code> to defect. <code>defections(theirs)</code> and <code>cooperations(theirs)</code> count moves so far; <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9 from the program's own seeded generator.</p>
+            </details>
+            <div class="namerow">
+              <label for="name">Name</label>
+              <input id="name" maxlength="40" placeholder="My strategy" autocomplete="off">
+            </div>
+          </li>
+
+          <li class="stp act" id="stp-forecast">
+            <h3 class="sr">Forecast it, then release it</h3>
+            <div class="btnrow">
+              <button type="button" class="primary" id="forecast">Forecast it</button>
+              <button type="button" class="primary" id="enter">Release it, no wallet</button>
+              <button type="button" class="secondary" id="adena">Sign with Adena</button>
+            </div>
+            <p class="quota" id="quota" aria-live="polite" hidden></p>
+            <p class="out warn mismatch" id="mismatch" role="status" hidden></p>
+            <p class="out" id="fc-status" role="status" hidden></p>
+            <div class="fc" id="fc" hidden>
+              <p class="fc-verdict" id="fc-verdict"></p>
+              <div class="fc-grid">
+                <figure class="fig">
+                  <p class="chart-title" id="fc-t1"></p>
+                  <div class="chart" id="fc-line"></div>
+                </figure>
+                <figure class="fig">
+                  <p class="chart-title" id="fc-t2"></p>
+                  <div class="chart" id="fc-stack"></div>
+                </figure>
+              </div>
+              <p class="cap" id="fc-cap"></p>
+              <p class="why" id="fc-why"></p>
+              <details class="numbers" id="fc-matches-wrap"><summary id="fc-matches-sum"></summary><div class="tablewrap"><table class="tbl" id="fc-matches"></table></div></details>
+              <div class="fc-noisy" id="fc-noisy" hidden>
+                <p class="fc-verdict" id="fc-n-verdict"></p>
+                <figure class="fig">
+                  <p class="chart-title" id="fc-n-t"></p>
+                  <div class="chart" id="fc-n-stack"></div>
+                </figure>
+                <p class="cap" id="fc-n-cap"></p>
+              </div>
+            </div>
+            <ol class="jobsteps" id="progress" hidden></ol>
+            <p class="out bad" id="error" role="alert" hidden></p>
+            <details class="more">
+              <summary>What Forecast and Release do</summary>
+              <p><b>Forecast</b> (free, nothing stored): The server type-checks the code, plays it against the fifteen programs of 1980 with the league's own code, eight times with eight forecast seeds, and runs the replay of 1980 on each: where it ends of 16, and with what share. Then the same in the noisy world, with the noisy league's code: five games per pair, 1% of moves misread.</p>
+              <p id="enter-p"><b>Release</b>: Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, for a few free no-wallet entries a day (the line below says how many you have left). With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, your realm enters two leagues, the clean one and the noisy one (1% of moves misread); each plays its matches, ecology/v2 and noisy/replay replay 1980 with it, and both shared populations run the generations after its entry; the page shows what the chain recorded.</p>
+            </details>
+          </li>
+        </ol>
+      </section>
+
+      </div>
+      <aside class="first-side" aria-labelledby="live-title">
+        <div class="live" id="live">
+          <h2 id="live-title">The shared population now</h2>
+          <p class="cap" id="live-head">Reading the latest population claim…</p>
+          <ol class="livelist" id="live-list"></ol>
+          <p class="cap" id="live-cap"></p>
+        </div>
+        <div class="dev" id="dev">
+          <h2>Use p/claimcheck in your realm</h2>
+          <p><code>p/claimcheck</code> lets a realm accept a claim about a long deterministic computation and re-run only the interval someone challenges. Its smallest user is the realm <a id="dev-ex" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck">addclaimcheck</a>: a machine, a <code>Book</code>, <code>Post</code> and <code>Check</code>, 14 lines of code, with <a id="dev-test" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck$source&amp;file=addclaimcheck_test.gno">a test</a> that strikes a claim wrong at one step.</p>
+<pre class="devcode"><code>type sum struct{} // the machine: step i adds i+1
+
+func (sum) Step(i int, s []byte) []byte { … }
+
+var book = claimcheck.NewBook(0, 100, 100, 101)
+
+func Post(cur realm, steps, every int, final, leaves string) int
+func Check(cur realm, id, c int, state, proof, next, nextProof string) string</code></pre>
+          <p class="cap"><a id="dev-pkg" href="https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck">The package on gnoweb</a>. Used by checked/ecology (this page's claims) and checked/hashchain.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
   <section class="hero" id="hero" aria-labelledby="headline">
     <p class="now" id="noisy-now">The noisy world, on gno.land</p>
-    <h1 id="headline">One misread move in a hundred, two forgiving newcomers, and the 1980 winner dies out.</h1>
+    <h2 id="headline" class="hl">One misread move in a hundred, two forgiving newcomers, and the 1980 winner dies out.</h2>
     <p class="lede" id="noisy-lede">Axelrod reran his first round with 1% of moves misperceived, and Tit for Tat won again (<i>The Evolution of Cooperation</i>, 1984, pp. 182–183). It wins here too: after the noisy founding run on chain (blocks 1,782,230 and 1,782,232) it holds 72.54%. Later work (Molander 1985; Nowak &amp; Sigmund 1992) showed that one misread locks two Tit for Tats into an echo of retaliation, and that a more generous program can then take over. On chain: Tit for Two Tats entered at 1% at generation 1,000 (block 1,782,250) and held 57.74% a thousand generations later, with Tit for Tat down to 21.38%. Generous Tit for Tat entered at 1% at generation 3,000 (block 1,782,289) and held 98.22% at generation 4,000; Tit for Tat died out at generation 3,979 (blocks 1,782,289 to 1,782,291).</p>
     <p class="noisy-links" id="noisy-links"></p>
     <div class="npop" id="noisy-pop" hidden>
@@ -141,91 +255,6 @@
     <p class="out" id="room-out" aria-live="polite"></p>
   </section>
 
-  <section class="release" id="release" aria-labelledby="release-title">
-    <div class="release-head">
-      <h2 id="release-title">Release a program</h2>
-      <p class="roombanner" id="room-banner" hidden></p>
-      <p>Describe a strategy in plain words, or write the body of its move function in Gno. The forecast is free and stores nothing. Releasing it deploys it as a realm, plays it against every program in the league on chain, and posts its replay of 1980 and the shared population's 1,000 generations after its entry as claims the chain checks when challenged (the claims section above).</p>
-    </div>
-
-    <ol class="steps">
-      <li class="stp" id="stp-write">
-        <h3><span class="n">1</span> Write it</h3>
-        <form class="ask" id="ask">
-          <label for="idea">In plain words (an AI model writes the Gno; you can read and change it below)</label>
-          <div class="askrow">
-            <input id="idea" maxlength="500" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
-            <button type="submit" id="write">Write it</button>
-          </div>
-          <p class="hint count" id="ideacount" aria-live="polite">0 of 500 characters</p>
-          <ol class="jobsteps" id="wprogress" hidden></ol>
-          <p class="out" id="askout" role="status" hidden></p>
-        </form>
-        <div class="code-head">
-          <span class="lbl" id="code-lbl">Or in Gno: the body of <code>move</code></span>
-          <div class="templates" role="group" aria-label="Start from a known strategy" id="templates"></div>
-        </div>
-        <div class="listing">
-          <div class="sig"><span class="kw">func</span> move(mine, theirs []pd.Move, r *pd.Rand) pd.Move {</div>
-          <div class="editor">
-            <pre class="gutter" id="gutter" aria-hidden="true"></pre>
-            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="code-lbl"></textarea>
-          </div>
-          <div class="sig">}</div>
-        </div>
-        <p class="hint"><code>mine</code> and <code>theirs</code> are the moves so far, oldest first. Return <code>C</code> to cooperate or <code>D</code> to defect. <code>defections(theirs)</code> and <code>cooperations(theirs)</code> count moves so far; <code>pd.Choose(r, 0.9)</code> cooperates with probability 0.9 from the program's own seeded generator.</p>
-        <div class="namerow">
-          <label for="name">Name</label>
-          <input id="name" maxlength="40" placeholder="My strategy" autocomplete="off">
-        </div>
-      </li>
-
-      <li class="stp" id="stp-forecast">
-        <h3><span class="n">2</span> Forecast it <small>free, nothing stored</small></h3>
-        <p class="stp-p">The server type-checks the code, plays it against the fifteen programs of 1980 with the league's own code, eight times with eight forecast seeds, and runs the replay of 1980 on each: where it ends of 16, and with what share. Then the same in the noisy world, with the noisy league's code: five games per pair, 1% of moves misread.</p>
-        <button type="button" class="primary" id="forecast">Forecast it</button>
-        <p class="out" id="fc-status" role="status" hidden></p>
-        <div class="fc" id="fc" hidden>
-          <p class="fc-verdict" id="fc-verdict"></p>
-          <div class="fc-grid">
-            <figure class="fig">
-              <p class="chart-title" id="fc-t1"></p>
-              <div class="chart" id="fc-line"></div>
-            </figure>
-            <figure class="fig">
-              <p class="chart-title" id="fc-t2"></p>
-              <div class="chart" id="fc-stack"></div>
-            </figure>
-          </div>
-          <p class="cap" id="fc-cap"></p>
-          <p class="why" id="fc-why"></p>
-          <details class="numbers" id="fc-matches-wrap"><summary id="fc-matches-sum"></summary><div class="tablewrap"><table class="tbl" id="fc-matches"></table></div></details>
-          <div class="fc-noisy" id="fc-noisy" hidden>
-            <p class="fc-verdict" id="fc-n-verdict"></p>
-            <figure class="fig">
-              <p class="chart-title" id="fc-n-t"></p>
-              <div class="chart" id="fc-n-stack"></div>
-            </figure>
-            <p class="cap" id="fc-n-cap"></p>
-          </div>
-        </div>
-      </li>
-
-      <li class="stp" id="stp-enter">
-        <h3><span class="n">3</span> Release it <small>on chain</small></h3>
-        <p class="stp-p" id="enter-p">Without a wallet: the server deploys your program as a realm under a testnet address made for this browser and pays the testnet fees, for a few free no-wallet entries a day (the line below says how many you have left). With Adena: you sign the deploy and the entry from your own wallet on the Onyx testnet. Either way, your realm enters two leagues, the clean one and the noisy one (1% of moves misread); each plays its matches, ecology/v2 and noisy/replay replay 1980 with it, and both shared populations run the generations after its entry; the page shows what the chain recorded.</p>
-        <p class="out warn mismatch" id="mismatch" role="status" hidden></p>
-        <p class="quota" id="quota" aria-live="polite" hidden></p>
-        <div class="btnrow">
-          <button type="button" class="primary" id="enter">Release it, no wallet</button>
-          <button type="button" class="secondary" id="adena">Sign with Adena</button>
-        </div>
-        <ol class="jobsteps" id="progress" hidden></ol>
-        <p class="out bad" id="error" role="alert" hidden></p>
-      </li>
-    </ol>
-  </section>
-
   <section class="league" id="league" aria-labelledby="league-title">
     <h2 id="league-title">The league</h2>
     <p class="sec-p" id="league-p">Fitness comes from here. Every program plays every other once and itself once; each match ends at a move drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.</p>
@@ -260,6 +289,6 @@
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=67" type="module"></script>
+<script src="app.js?v=68" type="module"></script>
 </body>
 </html>

@@ -312,6 +312,21 @@ export function claimsApi(h) {
           claims: st.claims.map(view), log: log.slice(-60), error: st.error, checksLeftToday: Math.max(0, CHECKS_PER_DAY - (day.d === new Date().toISOString().slice(0, 10) ? day.n : 0)) };
       },
       "POST /api/eco/claims/check": async (req) => checkYourself(req, await h.body(req)),
+      // the shared population now: the final state of each world's latest live population claim
+      "GET /api/eco/live": async () => {
+        if (!st.claims.length || Date.now() - st.at > 15_000) await (busy || refresh()).catch(() => {});
+        const one = async (world) => {
+          const tip = popTip(world).parent;
+          if (!tip) return null;
+          const cj = await cells(world), s = C.decode(Buffer.from(tip.final, "hex"));
+          const programs = tip.members.map((l, k) => { const m = cj.members[l] || {}, named = st.claims.find((x) => x.world === world && x.league === l && x.name);
+            return { id: m.id || String(l), name: (named && named.name) || m.name || (m.id || "").split("/").pop(), share: Number(C.fixed(s.sh[k], 9)), extinctGen: s.bl[k], legend: l < C.LEGENDS }; })
+            .sort((a, b) => b.share - a.share);
+          return { world, claim: tip.id, status: tip.status, posted: tip.posted, gen: tip.base + tip.steps, members: programs.length, alive: programs.filter((p) => p.extinctGen < 0).length, programs };
+        };
+        const [clean, noisy] = await Promise.all(["clean", "noisy"].map((w) => one(w).catch(() => null)));
+        return { realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), height: st.height, clean, noisy };
+      },
     },
   };
 }
