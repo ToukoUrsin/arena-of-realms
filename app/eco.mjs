@@ -85,6 +85,15 @@ export function ecoApi(h) {
     snapP.set(key, p);
     return p;
   }
+  // tft: Tit for Tat's share at the end of every finished replay of 1980 (lowest, highest, how many below
+  // 0.01%), with the block it was read at, so a sentence can quote "in all N replays" as of a block
+  const replaySummary = async (b) => {
+    if (!b || !Array.isArray(b.entries)) return b;
+    const xs = b.entries.filter((e) => e && e.done !== false && e.tft && typeof e.tft.share === "number").map((e) => e.tft.share);
+    if (!xs.length) return b;
+    const height = (b.asOf && b.asOf.height) || (await heightNow()) || null;
+    return { ...b, tft: { replays: xs.length, min: Math.min(...xs), max: Math.max(...xs), below0001: xs.filter((x) => x < 0.0001).length, gens: b.gens, height } };
+  };
   const roomAsOf = (k) => { const x = snaps.get(k); return x ? { height: x.height || null, at: new Date(x.at).toISOString(), live: true } : undefined; };
   const labelled = (x, why) => (x.v && typeof x.v === "object" && !Array.isArray(x.v) ? { ...x.v, asOf: { height: x.height || null, at: new Date(x.at).toISOString(), live: false, why: why || undefined } } : x.v);
   // ttl: how old an answer may be and still count as fresh; wait: how long a request waits for a new read
@@ -817,7 +826,7 @@ export function ecoApi(h) {
     },
     // every entry's replay of 1980 (ecology/v2): the leaderboard, and one entry's run
     "GET /api/eco/pace": async () => pace(),
-    "GET /api/eco/replays": async () => HOTREAD("eco-replays"),
+    "GET /api/eco/replays": async () => replaySummary(await HOTREAD("eco-replays")),
     "GET /api/eco/replay": async (req, res, url) => {
       const id = url.searchParams.get("id") || "";
       if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");
@@ -944,7 +953,7 @@ export function ecoApi(h) {
         return { ...(await NW.qE("ProgJSON(" + JSON.stringify(id) + ")")), page: h.gnoweb + "/r/" + NECO.replace(/^gno\.land\/r\//, "") + ":prog/" + id };
       }));
     },
-    "GET /api/eco/noisy/replays": async () => HOTREAD("n-eco-replays"),
+    "GET /api/eco/noisy/replays": async () => replaySummary(await HOTREAD("n-eco-replays")),
     "GET /api/eco/noisy/replay": async (req, res, url) => {
       const id = url.searchParams.get("id") || "";
       if (!PATH_RE.test(id)) throw bad("bad entry id: a realm path gno.land/r/<address>/<name>");

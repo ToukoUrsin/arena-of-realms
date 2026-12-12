@@ -131,7 +131,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 details.numbers { margin: 16px 0 0; }
 details.numbers > summary { cursor: pointer; font: 600 0.84rem/1.4 var(--sans); color: var(--ink); width: fit-content; padding: 6px 0; }
 details.numbers > summary:hover { color: var(--coop); }
-.tablewrap { overflow-x: auto; }
+.tablewrap { overflow-x: auto; max-width: 100%; }
 .tbl { width: 100%; border-collapse: collapse; font: 400 0.88rem/1.35 var(--sans); margin-top: 6px; }
 .tbl th { text-align: left; font: 600 0.74rem/1.3 var(--sans); color: var(--ink-2); padding: 6px 10px 6px 0; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
 .tbl td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
@@ -389,7 +389,7 @@ ul.parts { margin: 6px 0 0; padding-left: 1.2em; font-size: 0.92rem; }
 .game-score b { font-size: 1.25rem; }
 .game-hist { overflow-x: auto; padding-bottom: 4px; }
 .game-hist .hrow { display: flex; align-items: center; gap: 3px; white-space: nowrap; margin: 3px 0; }
-.game-hist .who { font: 600 0.78rem/1 var(--sans); color: var(--ink-2); flex: 0 0 9.5em; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; position: sticky; left: 0; background: var(--paper-2); }
+.game-hist .who { font: 600 0.78rem/24px var(--sans); color: var(--ink-2); flex: 0 0 9.5em; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; position: sticky; left: 0; z-index: 1; background: var(--paper-2); }
 .game-hist .chip { flex: 0 0 auto; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 3px; font: 600 0.74rem/1 var(--mono); color: var(--paper); }
 .game-hist .chip.c { background: var(--coop); }
 .game-hist .chip.d { background: var(--defect); }
@@ -409,3 +409,7 @@ details.builders > summary .cap { display: block; margin: 4px 0 0; }
   .game-hist .who { flex-basis: 5.5em; }
   .gbtn { min-height: 64px; }
 }
+#claims-table tr.hl td { background: var(--you-wash); }
+/* nothing wider than the screen on a phone: grid and flex children may shrink, wide content scrolls in its own box */
+.first-grid > *, .page > section, main section, details { min-width: 0; }
+pre, .devcode, .tablewrap, .chart { max-width: 100%; }

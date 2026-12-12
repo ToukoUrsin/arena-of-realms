@@ -8,6 +8,7 @@
 // It also serves /api/eco/claims (every claim and its status, with blocks) and "Check it yourself"
 // (POST /api/eco/claims/check: the treasury challenges the interval a visitor picks; capped per day).
 import * as C from "../tools/claims.mjs";
+import { LEGEND_NAMES, LEGEND_SLUGS } from "./game.mjs";
 import { trialJSON, legendPayFromCells, runHeadline } from "../tools/replay.mjs";
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
@@ -251,7 +252,7 @@ export function claimsApi(h) {
     delete r.forecast; delete r.note;
     const fin = C.decode(Buffer.from(c.final, "hex"));
     const same = r.programs.every((p, k) => Number(C.fixed(fin.sh[k], 9)) === Number(p.share));
-    Object.assign(r, { league: l, finished: c.posted, claim: { id: c.id, status: c.status, posted: c.posted, until: c.until, realm: REALM, matchesClaim: same },
+    Object.assign(r, { league: l, finished: c.posted, claim: { id: c.id, status: c.status, posted: c.posted, until: c.until, poster: c.poster, struckAt: c.struckAt, checks: c.checks, realm: REALM, matchesClaim: same },
       source: "the claim's final state is on chain (" + REALM + ", claim " + c.id + "); the 10-generation history rows are this server's run of the same arithmetic (tools/replay.mjs), which reaches the same final state" });
     r.headline = runHeadline(r);
     replayMemo.set(c.id, r);
@@ -268,7 +269,7 @@ export function claimsApi(h) {
     const k = c.members.indexOf(l), s = C.decode(Buffer.from(c.final, "hex"));
     const named = st.claims.find((x) => x.world === world && x.league === l && x.name);
     return { program: { id, name: (named && named.name) || id, share: C.fixed(s.sh[k], 9), peak: C.fixed(s.pk[k], 9), peakGen: s.pg[k], extinctGen: s.bl[k], gen: c.base + c.steps },
-      claim: { id: c.id, status: c.status, posted: c.posted, until: c.until, realm: REALM }, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, "") };
+      claim: { id: c.id, status: c.status, posted: c.posted, until: c.until, poster: c.poster, struckAt: c.struckAt, checks: c.checks, realm: REALM }, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, "") };
   }
 
   // ---- "Check it yourself"
@@ -298,6 +299,72 @@ export function claimsApi(h) {
     return { id, interval, result: r.result, height: r.height, gasUsed: r.gasUsed, hash: r.hash, generations: [c.base + C.at(interval, c.steps, c.every), c.base + C.at(interval + 1, c.steps, c.every)], realm: REALM };
   }
 
+  // ---- the shared population as one run: every live population claim of a world, in order, recomputed here
+  // from the league's stored matches (tools/claims.mjs, the code the poster and the watcher use) with its state
+  // every 25 generations; each recomputed claim must end on the final the chain holds, else the run stops at
+  // the claim before it. Kept between calls and extended when a new claim is posted.
+  const popViews = new Map(); // "world:stride" -> { t, p }: the answer, kept 15 s
+  const popRuns = { clean: { ids: [], runs: [] }, noisy: { ids: [], runs: [] } };
+  const ONE = 1n << 40n, u16 = (x) => Number((x * 65535n + ONE / 2n) >> 40n);
+  async function popRun(world) {
+    if (!st.claims.length || Date.now() - st.at > 15_000) await (busy || refresh()).catch(() => {});
+    const latest = [];
+    for (const c of st.claims) if (c.world === world && c.kind === "population") latest[c.seq] = c;
+    const chain = [];
+    for (let s = 0; s < latest.length && live(latest[s]); s++) chain.push(latest[s]);
+    const P = popRuns[world];
+    let keep = 0;
+    while (keep < P.ids.length && keep < chain.length && P.ids[keep] === chain[keep].id) keep++;
+    P.ids.length = keep; P.runs.length = keep;
+    let cj = null, stop = null;
+    if (keep < chain.length) {
+      cj = await cells(world);
+      const L = C.league(cj);
+      for (let s = keep; s < chain.length; s++) {
+        const run = C.population(L, P.runs[s - 1] || null);
+        if (!run || C.hex(run.final) !== chain[s].final) { stop = chain[s]; break; }
+        P.runs.push(run); P.ids.push(chain[s].id);
+        await new Promise((r) => setImmediate(r)); // let requests in between claims
+      }
+    }
+    return { chain: chain.slice(0, P.runs.length), runs: P.runs, stop, cj: cj || (await cells(world)) };
+  }
+  async function popView(world, stride) {
+    const { chain, runs, stop, cj } = await popRun(world);
+    if (!runs.length) return null;
+    const tip = chain.at(-1), last = runs.at(-1), members = last.members, n = members.length;
+    const named = (l) => st.claims.find((x) => x.world === world && x.league === l && x.name);
+    const ids = members.map((l) => (cj.members[l] || {}).id || String(l));
+    const names = members.map((l, k) => (named(l) && named(l).name) || (l < C.LEGENDS ? LEGEND_NAMES[LEGEND_SLUGS.indexOf(ids[k].replace(/^1980\//, ""))] || ids[k] : ids[k].split("/").pop()));
+    // rows: generation, then each program's share in 1/65535 (0 before it entered); one row every 25
+    // generations; an entry's generation has the row after it joined at 1%
+    const rows = [];
+    runs.forEach((r, i) => r.states.forEach((b, c) => {
+      if (c === r.states.length - 1 && i < runs.length - 1) return; // the next claim starts at this generation
+      const s = C.decode(b), row = [C.at(c, r.steps, r.every) + r.base];
+      for (let k = 0; k < n; k++) row.push(k < s.sh.length ? u16(s.sh[k]) : 0);
+      rows.push(row);
+    }));
+    const s = C.decode(last.final), startOf = new Map();
+    runs.forEach((r) => { if (r.l >= 0) startOf.set(r.l, r.base); });
+    const programs = members.map((l, k) => {
+      const m = cj.members[l] || {}, ext = s.bl[k];
+      let taker = "";
+      if (ext >= 0) { // the program that gained most between this one's peak and its extinction
+        const a = rows.findIndex((r) => r[0] >= s.pg[k]), b = rows.findIndex((r) => r[0] >= ext);
+        if (a >= 0 && b > a) { let best = 0; for (let j = 0; j < n; j++) if (j !== k && rows[b][1 + j] - rows[a][1 + j] > best) { best = rows[b][1 + j] - rows[a][1 + j]; taker = ids[j]; } }
+      }
+      return { k, league: l, id: ids[k], name: names[k], author: l < C.LEGENDS ? "" : (/^gno\.land\/r\/(g1[0-9a-z]+)\//.exec(ids[k]) || [])[1] || "", legend: l < C.LEGENDS ? 1 : 0,
+        startGen: l < C.LEGENDS ? 0 : startOf.get(l) ?? 0, startShare: l < C.LEGENDS ? 1 / C.LEGENDS : 0.01,
+        share: Number(C.fixed(s.sh[k], 9)), shareExact: Number(s.sh[k]), peak: Number(C.fixed(s.pk[k], 9)), peakGen: s.pg[k], extinctGen: ext, taker,
+        benchedGen: +m.benched ? (startOf.get(l) ?? -1) : -1, enteredHeight: m.joined || 0 };
+    });
+    const pay = C.matrix(C.league(cj), members).map((r) => r.map(Number));
+    const f = Math.max(1, Math.floor(+stride || 1)), out = rows.filter((r, i) => i % f === 0 || i === rows.length - 1);
+    return { world, source: "checked/ecology", claim: tip.id, claims: chain.map((c) => c.id), status: tip.status, posted: tip.posted, until: tip.posted + st.window, height: st.height,
+      poster: tip.poster, gen: tip.base + tip.steps, every: C.POP_EVERY, stride: f, unit: 65535, entryShare: 0.01, left: 0, leagueDone: n, stoppedAt: stop ? stop.id : undefined,
+      programs, matrix: { payOne: 1048576, ids, pay }, hist: { unit: 65535, every: C.POP_EVERY, stride: f, ids, names, rows: out } };
+  }
   const view = (c) => ({ id: c.id, topic: c.topic, world: c.world, kind: c.kind, entry: c.entry, name: c.name, league: c.league, seq: c.seq, status: c.status, note: c.note,
     poster: c.poster, bond: c.bond, posted: c.posted, until: c.until, steps: c.steps, every: c.every, points: c.points, base: c.base, parent: c.parent, root: c.root,
     struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
@@ -312,6 +379,17 @@ export function claimsApi(h) {
           claims: st.claims.map(view), log: log.slice(-60), error: st.error, checksLeftToday: Math.max(0, CHECKS_PER_DAY - (day.d === new Date().toISOString().slice(0, 10) ? day.n : 0)) };
       },
       "POST /api/eco/claims/check": async (req) => checkYourself(req, await h.body(req)),
+      // the shared population as one run (see popView); ?world=clean|noisy, ?stride= thins the rows
+      "GET /api/eco/pop": async (req, res, url) => {
+        const world = url.searchParams.get("world") || "clean";
+        if (!["clean", "noisy"].includes(world)) throw Object.assign(new Error("world is clean or noisy"), { code: 400 });
+        const s = +(url.searchParams.get("stride") || 1);
+        if (!Number.isInteger(s) || s < 1 || s > 1000) throw Object.assign(new Error("stride is a whole number from 1 to 1000"), { code: 400 });
+        const k = world + ":" + s, c = popViews.get(k);
+        if (c && Date.now() - c.t < 15_000) return c.p;
+        const p = popView(world, s); popViews.set(k, { t: Date.now(), p }); p.catch(() => popViews.delete(k));
+        return p;
+      },
       // the shared population now: the final state of each world's latest live population claim
       "GET /api/eco/live": async () => {
         if (!st.claims.length || Date.now() - st.at > 15_000) await (busy || refresh()).catch(() => {});
