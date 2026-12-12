@@ -60,6 +60,8 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g1d4fl7tkq7gufc7qx67a4dgps8d547aygn7hadc/buildertimingtest12b1510", // the builder's release timing test
   "gno.land/r/g1rpavufq9ep5zucc0r23dqmewrsemcy7v3fw5tf/buildertimingtest12cccaf", // the builder's release timing test
   "gno.land/r/g1krjt0fqw3c33rvyxkm5a20m7jrsf4axlf8ya26/markcheck12d34c4", // the builder's check of the test mark, 2026-12-12
+  "gno.land/r/g14u8y4uwym59jz8he2sc2dyldxvyp6cu40t4wec/grudgecounter40ac", // entered by one of our test agents, 2026-12-12 (waited for Onyx's approver)
+  "gno.land/r/g168zzjjzfcllgn8m7clf4ue4a39gzg0xvlmzn92/judgetwoofthreebf68", // entered by one of our test agents, 2026-12-12 (waited for Onyx's approver)
 ]);
 function markBuilder(j) {
   const mark = (p) => { if (p && BUILDER_TESTS.has(p.id || p.path)) { p.ours = true; p.test = true; if (typeof p.name === "string" && !/^builder\b/i.test(p.name.trim())) p.name = "Builder test: " + p.name; } };
@@ -89,7 +91,8 @@ async function pollJob(id) {
   const t0 = Date.now();
   for (;;) {
     try { return await api("/api/job?id=" + id); }
-    catch (e) { if (!(e instanceof ApiError) || ![0, 502, 503].includes(e.code) || Date.now() - t0 > 60_000) throw e; await sleep(2000); }
+    // 404: a deploy of this server restarted it; a release stuck after its deploy comes back under the same id within a minute
+    catch (e) { if (!(e instanceof ApiError) || ![0, 404, 502, 503].includes(e.code) || Date.now() - t0 > (e.code === 404 ? 90_000 : 60_000)) throw e; await sleep(2000); }
   }
 }
 const mockFile = async (f) => { const r = await fetch("mock/" + f); if (!r.ok) throw new ApiError("no mock file " + f, 404); return r.json(); };
@@ -817,6 +820,7 @@ async function renderProgram(id) {
       if (w?.claims && (w.claims.clean || w.claims.noisy || w.claims.list.length)) { renderClaimProgram(id, w); return; }
       if (w?.league && !w.league.benched && w.league.queued == null && w.league.joined) msg = "It has played all its league matches; its replay and its population run are posted as claims on checked/ecology within a minute or two. This page shows them once they land.";
       else if (w?.league) msg = w.league.benched ? "The league benched this program" + (w.league.why ? ": " + w.league.why : "") + ". It never entered the population." : w.league.queued != null ? "It is in the league's queue" + (w.league.played != null ? ", " + w.league.played + " of " + w.league.of + " matches played" : "") + ". It enters the population when the league has played all its matches and the ecology's next Play runs." : msg;
+      else if (w?.pending) msg = "Its release is still running on this server: " + (w.pending.step === "live" ? "the package is deployed and waits for Onyx's code approvers to enable it. " + approverLine(w.pending.approver, w.pending.since) + " " : "step " + (w.pending.step || "next") + ". ") + "The server enters it by itself as soon as Onyx enables it; this page shows it once it has played.";
       else if (w) msg = "No program with this id has entered the league or the population. The link may be mistyped.";
     }
     $("prog-verdict").textContent = msg;
@@ -1405,6 +1409,8 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if (s.key === "ecology" && j.result && j.result.program) { const p = j.result.program; sub.push("<b>On chain, clean world: " + esc(p.name || "your program") + (p.extinctGen >= 0 ? " died out at generation " + fmt(p.extinctGen) : " has " + pct(p.share) + " of the shared population") + "</b>" + (j.result.claim ? " (generation " + fmt(p.gen) + ", claim " + j.result.claim.id + " in checked/ecology, " + esc(j.result.claim.status) + ")" : "") + (j.done ? "" : " · the noisy world plays next") + (j.result.page ? ' · <a href="' + esc(j.result.page) + '" target="_blank" rel="noopener">its page on gnoweb</a>' : "")); }
     if (s.status === "waiting" && j.expect && j.expect[s.key] != null) sub.push("usually about " + j.expect[s.key] + " s");
     if (s.key === "live" && s.seconds) sub.push("enabled after " + s.seconds + " s");
+    if (s.key === "live" && s.status === "running" && j.approver) sub.push(esc(approverLine(j.approver, j.deployedAt || s.t0)) + (j.path ? ' You can leave this page: the server finishes the release by itself, and <a href="' + esc(link(j.path)) + '" data-p="' + esc(j.path) + '">its program page</a> shows where it is.' : ""));
+    if (j.note && s.key === "deploy") sub.push(esc(j.note));
     if (s.key === "unstick" && s.benched) sub.push("benched: " + esc(s.benched));
     if (s.key.startsWith("write") && s.how) sub.push(esc(s.model || "") + " · " + (s.lines || "?") + " lines · “" + esc(s.how) + "”");
     if (s.error) sub.push(esc(s.error));
@@ -1444,7 +1450,17 @@ function etaText(j, steps) {
     else if (s.status === "running") left += Math.max(5, e - Math.round((Date.now() - s.t0) / 1000));
   }
   const t = left < 45 ? "under a minute" : left < 100 ? "about 1 to 2 minutes" : "about " + Math.floor(left / 60) + " to " + Math.ceil(left / 60 + 0.5) + " minutes";
-  return "Time left: " + t + " (each step's usual length in " + esc(j.expectFrom || "earlier releases") + "; Onyx's code approvers take 20 to 45 s).";
+  const a = j.approver, live = steps.find((s) => s.key === "live");
+  if (a && a.slow && live && live.status !== "ok") return "Time left: unknown. " + esc(approverLine(a, j.deployedAt || live.t0)) + " The release keeps waiting for up to 90 minutes and finishes by itself.";
+  return "Time left: " + t + " (each step's usual length in " + esc(j.expectFrom || "earlier releases") + "; " + (a && a.recent && a.recent.length ? "Onyx's code approvers took " + Math.min(...a.recent) + " to " + Math.max(...a.recent) + " s for the last " + a.recent.length + " packages they enabled" : "Onyx's code approvers usually take 20 to 45 s") + ").";
+}
+// Onyx's package approver, live (GET /api/eco/approver): slower than usual, or how long it takes now
+function approverLine(a, since) {
+  if (!a) return "";
+  const ago = a.lastEnableAt ? Math.max(1, Math.round((Date.now() - a.lastEnableAt) / 60_000)) : null;
+  const waited = since ? Math.round((Date.now() - since) / 1000) : 0;
+  if (a.slow) return "Onyx's approvers are slower than usual right now (last approval " + (ago != null ? ago + " min ago" : "not found") + (a.degraded && a.checker && a.checker.lastPass ? "; their package checker last ran at " + new Date(a.checker.lastPass).toISOString().slice(11, 16) + " UTC" : "") + ")" + (waited > 60 ? "; this package has waited " + mmss(waited) : "") + ".";
+  return a.median != null ? "Onyx's code approvers took about " + a.median + " s (median) for the last " + a.recent.length + " packages; the last approval was " + (ago != null ? ago + " min ago" : "recent") + "." : "";
 }
 // a step's transactions (its own tx and the txs logged under it), each once
 function stepTxs(s) {
@@ -1475,6 +1491,8 @@ async function followJob(job, path, expect, labels) {
     if (!counted && j.steps.some((s) => s.key === "fund")) { counted = true; if (!load("eco:relc:" + job)) { store("eco:relc:" + job, "1"); store(relKey(), String(myReleasesToday() + 1)); } loadQuota(); }
     if (j.done) {
       try { localStorage.removeItem("eco:job"); } catch {}
+      // the server gives a free entry back when the release ends before its realm entered
+      if (j.refunded && load("eco:relc:" + job) === "1") { store("eco:relc:" + job, "0"); store(relKey(), String(Math.max(0, myReleasesToday() - 1))); loadQuota(); }
       if (j.error) throw new Error(j.error);
       if (path) store("eco:mine", path);
       if (path && j.kind === "eco-enter") store("eco:justReleased", JSON.stringify({ path, t: Date.now(), clean: j.result || null, noisy: j.noisyResult || null, replay: j.replay?.headline || "", noisyReplay: j.noisyReplay?.headline || "" }));
@@ -1544,7 +1562,7 @@ $("adena").addEventListener("click", async () => {
     cur = "live"; step("live");
     for (let i = 0; ; i++) {
       if ((await api("/api/live?path=" + encodeURIComponent(wr.path))).live) break;
-      if (i > 300) throw new Error("Onyx has not enabled the package after 10 minutes; it may still be in the approvers' queue. Its Enter can be called later from gnoweb");
+      if (i > 1800) throw new Error("Onyx has not enabled the package after 60 minutes; it may still be in the approvers' queue. Its Enter can be called later from gnoweb");
       await sleep(2000);
     }
     step("live", { status: "ok" });
@@ -1603,8 +1621,10 @@ async function loadQuota() {
     : q.why === "budget" ? ": the server's testnet GNOT for today is too low to pay for another"
     : q.why === "visitor" ? ": your network address has used its " + fmt(q.perVisitor) + " for today" + from
     : q.why === "day" ? ": all " + fmt(q.perDay) + " for today (all visitors) are used" : "";
-  s.textContent = n
-    ? fmt(n) + " of " + fmt(q.perVisitor) + " free no-wallet entries left today (UTC) for your network address" + (n < q.perVisitor ? from : "") + ". They are counted per address, so others on the same network (an office, a VPN) use the same ones. Sign with Adena has no daily limit."
+  s.textContent = n && q.dayLimited
+    ? fmt(n) + " free no-wallet " + (n === 1 ? "entry" : "entries") + " left today (UTC) for all visitors together (" + fmt(q.perDay) + " a day; your network address has used " + fmt(q.used || 0) + " of its " + fmt(q.perVisitor) + "). An entry counts only once its realm is deployed and entered. Sign with Adena has no daily limit."
+    : n
+    ? fmt(n) + " of " + fmt(q.perVisitor) + " free no-wallet entries left today (UTC) for your network address" + (n < q.perVisitor ? from : "") + ". They are counted per address, so others on the same network (an office, a VPN) use the same ones; an entry counts only once its realm is deployed and entered. Sign with Adena has no daily limit."
     : "No free no-wallet entries left today (UTC)" + why + ". They are counted per network address. The forecast still works, and Sign with Adena plays from your own wallet.";
   s.hidden = false;
   $("enter").disabled = BUSY || !n;
@@ -1758,6 +1778,40 @@ function nameOfRule(rule) {
   const onC = /^cooperate/.test(m[2]) ? "" : " and " + q(m[2]) + "Exploiter";
   return ((m[1] === "Cooperate" ? "Nice " : "Wary ") + onD + onC).replace(/\s+/g, " ").slice(0, 40);
 }
+// the Gno body of a rule ruleOf wrote (it only writes these shapes), so the page can forecast it without the AI writer
+function bodyOfRule(rule) {
+  if (/Tit for Tat/.test(rule)) return "if len(theirs) == 0 {\n\treturn C\n}\nreturn theirs[len(theirs)-1]";
+  if (/^Always cooperate/.test(rule)) return "return C";
+  if (/^Always defect/.test(rule)) return "return D";
+  if (/^Cooperate until the opponent defects once/.test(rule)) return "if defections(theirs) > 0 {\n\treturn D\n}\nreturn C";
+  const m = /^(Cooperate|Defect) on the first move\. After the opponent cooperates, ([^.]+)\. After the opponent defects, ([^.]+)\./.exec(rule);
+  if (!m) return null;
+  const mv = (s) => { if (/^cooperate/.test(s)) return "C"; const q = /defect (\d+)%/.exec(s); return q ? "pd.Choose(r, " + (1 - q[1] / 100).toFixed(1) + ")" : "D"; };
+  return "if len(theirs) == 0 {\n\treturn " + m[1][0] + "\n}\nif theirs[len(theirs)-1] == C {\n\treturn " + mv(m[2]) + "\n}\nreturn " + mv(m[3]);
+}
+// one stronger rule to offer next to a weak one: nice, retaliates, forgives 1 in 10 (Generous Tit for Tat)
+const VARIANT = "Cooperate on the first move. After the opponent cooperates, cooperate. After the opponent defects, defect 90% of the time, at random.";
+// a rule is weak when its forecast (the replay of 1980, off chain) has it die out in every seed or end under 1% in all
+const weakOf = (r) => r && r.ok && r.replay && ((r.replay.extinct && r.replay.extinct.seeds === r.replay.seeds) || (r.replay.share && r.replay.share[1] < 0.01));
+async function checkRule(rule, name) {
+  const body = bodyOfRule(rule);
+  if (!body) return null;
+  return api("/api/eco/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, body }) }).catch(() => null);
+}
+async function weakNote(rule) {
+  const box = $("game-weak"), b2 = $("game-make2"), g = G.game;
+  box.hidden = true; b2.hidden = true;
+  if (MOCK || /Tit for Tat|^Always cooperate|^Cooperate until/.test(rule)) return;
+  box.textContent = "Forecasting this rule in the replay of 1980 (off chain)…"; box.hidden = false;
+  const r = await checkRule(rule, nameOfRule(rule));
+  if (G.game !== g) return;
+  if (!weakOf(r)) { box.hidden = !r || !r.ok; if (r && r.ok) box.innerHTML = "Forecast for this rule, off chain: " + esc(r.replay.headline); return; }
+  box.innerHTML = "<b>This rule is a weak one.</b> Forecast, off chain: " + esc(r.replay.headline) + " A stronger variant: <b>" + esc(VARIANT) + "</b> (it cooperates, hits back, and forgives one defection in ten). Forecasting it…";
+  const v = await checkRule(VARIANT, "Generous Copy");
+  if (G.game !== g) return;
+  box.innerHTML = "<b>This rule is a weak one.</b> Forecast, off chain: " + esc(r.replay.headline) + " A stronger variant: <b>" + esc(VARIANT) + "</b> (it cooperates, hits back, and forgives one defection in ten)." + (v && v.ok ? " Its forecast: " + esc(v.replay.headline) : "");
+  b2.hidden = false;
+}
 async function endGame() {
   const [a, b] = gameScore(), n = G.theirs.length, best = 3 * n;
   $("game-end").hidden = false;
@@ -1767,6 +1821,7 @@ async function endGame() {
   $("game-rule").innerHTML = "As a program, the way you played reads: <b>" + esc(rule) + "</b>";
   $("game-rule-note").textContent = notes.join(" ");
   G.rule = rule;
+  weakNote(rule);
   $("game-like").textContent = "Comparing your moves with the fifteen programs of 1980…";
   try {
     const r = await api("/api/eco/game/like", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ game: G.game, mine: G.mine, theirs: G.theirs }) });
@@ -1794,14 +1849,15 @@ $("game-opp").addEventListener("change", () => startGame($("game-opp").value));
 $("game-c").addEventListener("click", () => gameMove("C"));
 $("game-d").addEventListener("click", () => gameMove("D"));
 $("game-again").addEventListener("click", () => { startGame(G.opp); $("game").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
-$("game-make").addEventListener("click", () => {
-  if (!G.rule) return;
-  ideaIn.value = G.rule; ideaIn.dispatchEvent(new Event("input"));
+function makeMine(rule, name) {
+  ideaIn.value = rule; ideaIn.dispatchEvent(new Event("input"));
   // a name from the rule now; the writer's own name for the code replaces it when the code comes back
-  nameIn.value = nameOfRule(G.rule); saveCode();
+  nameIn.value = name; saveCode();
   $("release").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" });
   $("forecast").click();
-});
+}
+$("game-make").addEventListener("click", () => { if (G.rule) makeMine(G.rule, nameOfRule(G.rule)); });
+$("game-make2").addEventListener("click", () => makeMine(VARIANT, "Generous Copy"));
 // the claims are for builders: folded, and opened when a link points at them
 // #claims opens the folded claims section; #claim-<id> also shows that claim's row (a link to one claim)
 function openClaims() {
@@ -1859,7 +1915,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   showMismatch();
   loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
-  if (pending && Date.now() - pending.t < 30 * 60_000 && !MOCK) {
+  if (pending && Date.now() - pending.t < 120 * 60_000 && !MOCK) {
     busy(true, "enter");
     followJob(pending.job, pending.path, EXPECT, ELABELS).catch((e) => fail(e.message)).finally(() => busy(false, "enter"));
   }

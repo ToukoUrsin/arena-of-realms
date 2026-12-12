@@ -11,6 +11,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { runHeadline, memberPay, why } from "../tools/replay.mjs";
 import { isTestRelease, markLine, addTest } from "./ours.mjs";
+import { approverStatus } from "./approver.mjs";
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+){1,4})$/;
@@ -25,6 +26,10 @@ export function ecoApi(h) {
   const ECO2 = process.env.ECOLOGY2 || `gno.land/r/${ADMIN}/ecology/v2`;
   const ECODRY = process.env.ECODRY || "";
   const ECO_NEED = +process.env.ECO_NEED || 15_000_000;       // what one guest entry may cost the treasury in both worlds: matches, 1,000 generations in each realm, storage (the noisy world measured 4.1 to 5 GNOT per entry plus its replay's 1.3)
+  const LIVE_WAIT_MS = +process.env.LIVE_WAIT_MS || 90 * 60_000, RESUME_BLOCKS = +process.env.RESUME_BLOCKS || 8000;
+  const IDXQ = process.env.GNO_INDEXER || "https://indexer.onyx.testnets.gno.land/graphql/query";
+  // " (Onyx's package checker last ran N min ago)": why the approver is slow, when it says so
+  const approverWhy = (a) => (a && a.checker && a.checker.lastPass && a.degraded ? " (Onyx's package checker has not run since " + new Date(a.checker.lastPass).toISOString().slice(11, 16) + " UTC)" : "");
   const ECO_DAILY_ENTRIES = +process.env.ECO_DAILY_ENTRIES || 4, ECO_IP_ENTRIES = +process.env.ECO_IP_ENTRIES || 2;
   const ECO_DAILY_BUDGET = +process.env.ECO_DAILY_BUDGET || 60_000_000; // ugnot the treasury may spend on the ecology per UTC day
   const PLAY_GAS = 2_900_000_000;
@@ -677,56 +682,21 @@ export function ecoApi(h) {
     for (const k of ["room:" + id, "rooms-list"]) { const x = snaps.get(k); if (x) x.t = 0; }
     return { id, entries: room.entries.length + 1, tx: { hash: tx.hash, height: tx.height, gasUsed: tx.gasUsed } };
   }
-  async function enterJob(job, key, w, ip) {
-    job.expect = expectS(); job.expectFrom = [...stepTimes.values()].some((o) => !o.seed) ? "the last releases on this server" : "two releases of 12 December 2026";
-    // releases started before this one and still running: they go first wherever two releases share a key or a
-    // world's league (the server key's transactions and each world's Play and claims run one at a time)
-    Object.defineProperty(job, "ahead", { enumerable: true, get: () => (job.done ? 0 : [...h.jobs.values()].filter((x) => x !== job && !x.done && x.kind === "eco-enter" && x.t0 < job.t0).length) });
-    Object.defineProperty(job, "onClean", { enumerable: false, value: async () => {
-      job.replay = await replayOf(w.path).catch(() => null);
-      const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
-      // an entry that joined after 11 December 2026 is in the claims, not in ecology/v1
-      job.result = p ? { ...p, page: page(w.path) } : await h.claims.programOf("clean", w.path).catch(() => null);
-      job.cleanAt = Date.now();
-    } });
-    try {
-      const CL = "Type-check it on GnoVM, play it against the 15 programs of 1980 (the league's code and yours, compiled to Go from the same Gno source) and replay 1980 with it under 8 forecast seeds, off chain: the forecast.";
-      h.step(job, "check", { label: CL + paceNote() });
-      let r;
-      const prev = passedByCode.get(hashOf([w.name, w.body]));
-      if (prev && Date.now() - prev.at < REUSE_MS) {
-        // the forecast already ran for this exact code: the release uses it
-        const now = lastState ? lastState.s.cells.members.length : null, ago = Math.max(1, Math.round((Date.now() - prev.at) / 1000));
-        r = { ...prev.r, cached: true, checkedAt: new Date(prev.at).toISOString(),
-          reuseLabel: `The forecast for this exact code passed ${ago < 90 ? ago + " s" : Math.round(ago / 60) + " min"} ago, with ${prev.members} programs in the league${now != null && now !== prev.members ? ` (${now} now)` : ""}, so the release uses it and does not run it again` };
-      } else {
-        try { r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body }, (n) => h.step(job, "check", { label: CL + ` Waiting: ${n} check${n > 1 ? "s" : ""} ahead of yours (the server runs one at a time).` })); }
-        catch (e) { if (!e.busy) throw e; r = { ok: false, stage: "busy", error: e.message }; }
-      }
-      if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
-      h.step(job, "check", { status: "ok", label: r.reuseLabel || (r.cached ? "The forecast for this exact code passed " + Math.max(1, Math.round((Date.now() - Date.parse(r.checkedAt)) / 1000)) + " s ago with the league as it is now, so it is not run again" : CL), cached: !!r.cached, replay: brief(r.replay), forecast: r.forecast || undefined, noisyReplay: r.noisy ? brief(r.noisy.replay) : undefined });
-      job.forecast = r.forecast; job.replayForecast = brief(r.replay); job.noisyReplayForecast = r.noisy ? brief(r.noisy.replay) : null;
+  // everything after the deploy: Onyx's approval, Enter, the leagues and the claims. Also run by resumeJob for a
+  // release whose wait was cut short (a restart, a deploy of this server): the realm's path is all it needs.
+  async function finishEntry(job, w, key, ip) {
       const treasury = await h.getTreasury();
-      const { bal, left } = await budgetLeft();
-      if (bal < ECO_NEED + h.reserve || left < ECO_NEED) {
-        const msg = `the ecology's testnet GNOT is too low to play this entry now (it needs about ${(ECO_NEED / 1e6).toFixed(1)} GNOT); the forecast above is what the realm itself computes, and Sign with Adena plays it from your own wallet`;
-        h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
-      }
-      entriesToday++; ipEntries.set(ip, (ipEntries.get(ip) || 0) + 1);
-      h.step(job, "fund", { label: "Fund your guest address with testnet GNOT" });
-      await h.fund(key);
-      h.step(job, "fund", { status: "ok", address: key.addr });
-      h.step(job, "deploy", { label: "Deploy your strategy as a realm under your address" });
-      const tx1 = await h.locked(key.name, () => h.addpkg(key, w.dir, w.path, 1_000_000));
-      h.step(job, "deploy", { status: "ok", tx: tx1, path: w.path });
       h.step(job, "live", { label: "Wait for Onyx's code approvers to enable the package" });
-      const t0 = Date.now();
-      while (!(await h.isLive(w.path))) {
-        if (Date.now() - t0 > 600_000) throw Object.assign(new Error("the package was not enabled within 10 minutes; it stays deployed, and its Enter can be called once Onyx enables it"), { code: 504 });
-        await sleep(1500);
+      const t0 = job.deployedAt || Date.now(); job.deployedAt = t0;
+      // a slow approver never ends the release: the server keeps asking every RPC it knows for up to
+      // LIVE_WAIT_MS (90 min) and goes on by itself; the visitor can leave and come back to the job or program URL
+      for (let n = 0; !(await h.isLive(w.path)); n++) {
+        if (Date.now() - t0 > LIVE_WAIT_MS) throw Object.assign(new Error("Onyx's code approvers did not enable the package within " + Math.round(LIVE_WAIT_MS / 60_000) + " minutes" + approverWhy(job.approver) + ". The package stays deployed, and this server enters it by itself as soon as Onyx enables it (it checks every minute); this free entry was not counted"), { code: 504 });
+        if (n % 10 === 0) { job.approver = await approverStatus().catch(() => job.approver || null); }
+        await sleep(3000);
       }
       h.step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
-      h.sweep(key).catch(() => {});
+      if (key) h.sweep(key).catch(() => {});
       // Enter and the clean league's next Play go in one transaction: the Play right after an Enter draws the
       // joining program's seed (or plays a program queued before it), so the matches can be played one block later
       h.step(job, "enter", { label: "Your realm calls Enter: it joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league); the clean league's next Play (the seed draw) goes in the same transaction" });
@@ -761,15 +731,122 @@ export function ecoApi(h) {
       learnTimes(job);
       h.bust(); expire();
       job.done = true;
-    } catch (e) {
-      const code = typeof e.code === "number" ? e.code : 0;
-      const msg = code ? e.message : h.chainError(e);
-      if (!code) console.error("eco job " + job.id + ": " + String(e && e.stack || e).slice(0, 1500));
-      const s = job.steps.find((x) => x.status === "running");
-      if (s) h.step(job, s.key, { status: "failed", error: msg });
-      job.error = msg; job.done = true;
-    } finally { if (w.dir) fs.rm(w.dir, { recursive: true, force: true }, () => {}); }
   }
+  async function enterJob(job, key, w, ip) {
+    job.expect = expectS(); job.expectFrom = [...stepTimes.values()].some((o) => !o.seed) ? "the last releases on this server" : "two releases of 12 December 2026";
+    // releases started before this one and still running: they go first wherever two releases share a key or a
+    // world's league (the server key's transactions and each world's Play and claims run one at a time)
+    Object.defineProperty(job, "ahead", { enumerable: true, get: () => (job.done ? 0 : [...h.jobs.values()].filter((x) => x !== job && !x.done && x.kind === "eco-enter" && x.t0 < job.t0 && !x.steps.some((s) => s.key === "live" && s.status === "running")).length) });
+    Object.defineProperty(job, "onClean", { enumerable: false, value: async () => {
+      job.replay = await replayOf(w.path).catch(() => null);
+      const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
+      // an entry that joined after 11 December 2026 is in the claims, not in ecology/v1
+      job.result = p ? { ...p, page: page(w.path) } : await h.claims.programOf("clean", w.path).catch(() => null);
+      job.cleanAt = Date.now();
+    } });
+    try {
+      const CL = "Type-check it on GnoVM, play it against the 15 programs of 1980 (the league's code and yours, compiled to Go from the same Gno source) and replay 1980 with it under 8 forecast seeds, off chain: the forecast.";
+      h.step(job, "check", { label: CL + paceNote() });
+      let r;
+      const prev = passedByCode.get(hashOf([w.name, w.body]));
+      if (prev && Date.now() - prev.at < REUSE_MS) {
+        // the forecast already ran for this exact code: the release uses it
+        const now = lastState ? lastState.s.cells.members.length : null, ago = Math.max(1, Math.round((Date.now() - prev.at) / 1000));
+        r = { ...prev.r, cached: true, checkedAt: new Date(prev.at).toISOString(),
+          reuseLabel: `The forecast for this exact code passed ${ago < 90 ? ago + " s" : Math.round(ago / 60) + " min"} ago, with ${prev.members} programs in the league${now != null && now !== prev.members ? ` (${now} now)` : ""}, so the release uses it and does not run it again` };
+      } else {
+        try { r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body }, (n) => h.step(job, "check", { label: CL + ` Waiting: ${n} check${n > 1 ? "s" : ""} ahead of yours (the server runs one at a time).` })); }
+        catch (e) { if (!e.busy) throw e; r = { ok: false, stage: "busy", error: e.message }; }
+      }
+      if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
+      h.step(job, "check", { status: "ok", label: r.reuseLabel || (r.cached ? "The forecast for this exact code passed " + Math.max(1, Math.round((Date.now() - Date.parse(r.checkedAt)) / 1000)) + " s ago with the league as it is now, so it is not run again" : CL), cached: !!r.cached, replay: brief(r.replay), forecast: r.forecast || undefined, noisyReplay: r.noisy ? brief(r.noisy.replay) : undefined });
+      job.forecast = r.forecast; job.replayForecast = brief(r.replay); job.noisyReplayForecast = r.noisy ? brief(r.noisy.replay) : null;
+      const treasury = await h.getTreasury();
+      const { bal, left } = await budgetLeft();
+      if (bal < ECO_NEED + h.reserve || left < ECO_NEED) {
+        const msg = `the ecology's testnet GNOT is too low to play this entry now (it needs about ${(ECO_NEED / 1e6).toFixed(1)} GNOT); the forecast above is what the realm itself computes, and Sign with Adena plays it from your own wallet`;
+        h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
+      }
+      entriesToday++; ipEntries.set(ip, (ipEntries.get(ip) || 0) + 1); job.counted = { ip, day };
+      h.step(job, "fund", { label: "Fund your guest address with testnet GNOT" });
+      await h.fund(key);
+      h.step(job, "fund", { status: "ok", address: key.addr });
+      h.step(job, "deploy", { label: "Deploy your strategy as a realm under your address" });
+      const tx1 = await h.locked(key.name, () => h.addpkg(key, w.dir, w.path, 1_000_000));
+      h.step(job, "deploy", { status: "ok", tx: tx1, path: w.path });
+      await finishEntry(job, w, key, ip);
+    } catch (e) { failJob(job, e); }
+    finally { if (w.dir) fs.rm(w.dir, { recursive: true, force: true }, () => {}); }
+  }
+  // a release that ends before its realm entered gives the visitor's free entry back: a free entry is counted only
+  // when the realm is deployed and entered, whatever stopped it (our server, the RPC or Onyx's approver)
+  function refund(job) {
+    const c = job.counted;
+    if (!c || job.steps.some((s) => s.key === "enter" && s.status === "ok")) return;
+    job.counted = null;
+    if (c.day === day) { entriesToday = Math.max(0, entriesToday - 1); ipEntries.set(c.ip, Math.max(0, (ipEntries.get(c.ip) || 1) - 1)); }
+    job.refunded = true;
+  }
+  function failJob(job, e) {
+    const code = typeof e.code === "number" ? e.code : 0;
+    const msg = code ? e.message : h.chainError(e);
+    if (!code) console.error("eco job " + job.id + ": " + String(e && e.stack || e).slice(0, 1500));
+    refund(job);
+    const s = job.steps.find((x) => x.status === "running");
+    if (s) h.step(job, s.key, { status: "failed", error: msg + (job.refunded && !/not counted/.test(msg) ? " (this free entry was not counted against today's quota)" : "") });
+    job.error = msg; job.done = true;
+  }
+  // ---- releases stuck after their deploy (a slow approver, a restart or a deploy of this server): found again from
+  // the chain (the treasury funded the guest address, the guest address deployed the package, the package is not in
+  // the clean league) and from this server's own unfinished jobs, then finished by finishEntry
+  const jobIdOf = (p) => crypto.createHash("sha256").update("eco-job|" + p).digest("hex").slice(0, 16);
+  const resumeTries = new Map();
+  async function resumeJob(job, w) {
+    if (job.resuming) return;
+    job.resuming = true; job.done = false; job.error = undefined; job.restarted = undefined;
+    job.steps = job.steps.filter((s) => s.status === "ok");
+    if (!job.expect) { job.expect = expectS(); job.expectFrom = "the last releases on this server"; }
+    try { await finishEntry(job, w, null, job.counted ? job.counted.ip : ""); }
+    catch (e) { failJob(job, e); }
+    finally { job.resuming = false; }
+  }
+  async function idxQ(query) {
+    const r = await fetch(IDXQ, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }), signal: AbortSignal.timeout(15000) });
+    const j = await r.json(); if (j.errors) throw new Error(j.errors[0].message); return j.data.getTransactions || [];
+  }
+  let scanning = false;
+  async function scanStuck() {
+    if (scanning || !h.hasTreasury()) return;
+    scanning = true;
+    try {
+      const t = await h.getTreasury(), ln = h.getLane ? await h.getLane().catch(() => null) : null;
+      const H = await h.height(), from = H - RESUME_BLOCKS;
+      const froms = [t.addr, ln && ln.addr].filter(Boolean);
+      const guests = new Set();
+      for (const f of froms) for (const x of await idxQ(`{ getTransactions(where:{block_height:{gt:${from}}, success:{eq:true}, messages:{value:{BankMsgSend:{from_address:{eq:"${f}"}}}}}, order:{heightAndIndex:DESC}, limit:500){ messages{ value{ ... on BankMsgSend{ to_address } } } } }`)) for (const m of x.messages) if (m.value && m.value.to_address) guests.add(m.value.to_address);
+      const adds = await idxQ(`{ getTransactions(where:{block_height:{gt:${from}}, success:{eq:true}, messages:{typeUrl:{eq:"add_package"}}}, order:{heightAndIndex:DESC}, limit:500){ block_height messages{ value{ ... on MsgAddPackage{ creator package{ path name } } } } } }`);
+      const lg = await qL("CellsJSON()");
+      const members = new Set(lg.members.map((m) => m.id));
+      for (const x of adds) for (const m of x.messages) {
+        const v = m.value, p = v && v.package && v.package.path;
+        if (!p || !guests.has(v.creator) || members.has(p) || !ID_RE.test(p)) continue;
+        const id = jobIdOf(p), old = h.jobs.get(id);
+        if (old && (!old.done || old.steps.some((s) => s.key === "enter" && s.status !== "waiting"))) continue; // running, or it reached Enter
+        if ((resumeTries.get(p) || 0) >= 3) continue;
+        resumeTries.set(p, (resumeTries.get(p) || 0) + 1);
+        const job = old || { id, kind: "eco-enter", path: p, name: v.package.name, steps: [], t0: Date.now(), done: false, resumed: true };
+        if (!old) {
+          job.steps.push({ key: "deploy", label: "Deploy your strategy as a realm under your address", status: "ok", path: p, tx: { height: x.block_height }, t0: Date.now(), t1: Date.now() });
+          h.jobs.set(id, job);
+        }
+        job.note = "Picked up again by the server at " + new Date().toISOString().slice(11, 19) + " UTC: its package was deployed at block " + x.block_height + " and had not entered the league yet.";
+        console.error("eco: resuming the release of " + p + " (deployed at block " + x.block_height + ")");
+        resumeJob(job, { path: p, name: v.package.name });
+      }
+    } catch (e) { console.error("eco: scan for stuck releases: " + String(e.message || e).slice(0, 300)); }
+    finally { scanning = false; }
+  }
+  if (h.hasTreasury() && process.env.RESUME !== "off") { setTimeout(scanStuck, 5000).unref?.(); setInterval(scanStuck, 60_000).unref?.(); }
 
   // the reads every visitor's first page makes, kept warm (see snap above)
   const HOTREADS = {
@@ -904,6 +981,8 @@ export function ecoApi(h) {
         replay: r.replay, forecast: r.forecast, noisy: r.noisy || undefined, league: LEAGUE, ecology: ECO, ecology2: ECO2, noisyLeague: NLEAGUE, noisyEcology: NECO, noisyReplay: NREPLAY, chain: h.chain, rpc: h.rpc };
     },
     // what is left today (UTC) of the no-wallet ecology entries, for everyone and for this visitor
+    // Onyx's package approver right now: the last enables on chain, how long they took, its checker's status
+    "GET /api/eco/approver": async () => approverStatus(),
     "GET /api/eco/quota": async (req) => {
       if (!h.hasTreasury()) return { left: 0, perDay: ECO_DAILY_ENTRIES, visitorLeft: 0, perVisitor: ECO_IP_ENTRIES, treasury: false, why: "treasury" };
       const b = await budgetLeft();
@@ -913,7 +992,8 @@ export function ecoApi(h) {
       const visitorLeft = Math.min(left, Math.max(0, ECO_IP_ENTRIES - used));
       // why: when visitorLeft is 0, the reason the page states (the same checks POST /api/eco/enter and the job make)
       const why = visitorLeft ? "" : !funded ? "budget" : used >= ECO_IP_ENTRIES ? "visitor" : "day";
-      return { left, perDay: ECO_DAILY_ENTRIES, visitorLeft, perVisitor: ECO_IP_ENTRIES, treasury: true, why };
+      // dayLimited: the visitor has more of their own left than all visitors together have today
+      return { left, perDay: ECO_DAILY_ENTRIES, visitorLeft, perVisitor: ECO_IP_ENTRIES, treasury: true, why, used, dayLimited: left < ECO_IP_ENTRIES - used };
     },
     "POST /api/eco/enter": async (req, res) => {
       const b = await h.body(req);
@@ -935,7 +1015,7 @@ export function ecoApi(h) {
       if (test) addTest(w.path);
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eco-strat-"));
       for (const [f, src] of Object.entries(w.files)) fs.writeFileSync(path.join(dir, f), src);
-      const job = { id: crypto.randomBytes(8).toString("hex"), kind: "eco-enter", path: w.path, name, steps: [], t0: Date.now(), done: false };
+      const job = { id: jobIdOf(w.path), kind: "eco-enter", path: w.path, name, steps: [], t0: Date.now(), done: false };
       h.jobs.set(job.id, job);
       const room = typeof b.room === "string" && ROOM_ID.test(b.room) ? b.room : "";
       enterJob(job, key, { ...w, name, slug, body, dir, room }, ip);
@@ -1004,7 +1084,11 @@ export function ecoApi(h) {
       return read(async () => {
         const [cells, lg, st] = await Promise.all([qL("CellsJSON()"), qL("LeagueJSON()"), qE("StateJSON()")]);
         const i = cells.members.findIndex((m) => m.id === p);
-        if (i < 0) return { path: p, league: null, ecology: null, claims: null };
+        if (i < 0) {
+          // not in the league yet: a release of it this server is still finishing (waiting for Onyx's approver)
+          const j = h.jobs.get(jobIdOf(p)), run = j && !j.done && j.steps.find((s) => s.status === "running");
+          return { path: p, league: null, ecology: null, claims: null, pending: j && !j.done ? { job: j.id, step: run ? run.key : null, since: j.deployedAt || j.t0, approver: j.approver || null } : null };
+        }
         const m = cells.members[i], qi = lg.queue.findIndex((x) => x.i === i), qm = lg.queue[qi], bm = lg.benched.find((x) => x.i === i);
         const pr = st.programs.find((x) => x.id === p);
         return { path: p,

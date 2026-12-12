@@ -340,6 +340,8 @@ main p, main li, main dd, main figcaption { overflow-wrap: break-word; }
 .first-grid { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 20px 40px; align-items: start; }
 .first h1 { font: 800 clamp(1.45rem, 2.4vw, 1.95rem)/1.12 var(--sans); letter-spacing: -0.02em; margin: 0; max-width: 34ch; }
 .first-lede { font: 400 1rem/1.5 var(--serif); color: var(--ink-2); margin: 8px 0 0; max-width: 70ch; }
+.game-weak { font-size: .9rem; line-height: 1.45; margin: 8px 0 0; }
+.first-claims { font-size: .875rem; line-height: 1.45; color: var(--ink-2); margin: 6px 0 0; max-width: 70ch; }
 .first .release { margin: 14px 0 0; }
 .first .stp { display: block; padding: 0 0 12px; border-bottom: 0; }
 .first .stp.act { padding-top: 4px; }

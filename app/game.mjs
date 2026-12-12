@@ -158,13 +158,14 @@ export function gameApi(h) {
     };
     const both = (w, id, lead) => { const o = w === "noisy" ? "clean" : "noisy", s = standing(o, id); return (lead ? "leads the shared " + w + " population: it " : "") + standing(w, id) + "; " + (/^is not/.test(s) ? "it " + s : "in the " + o + " world it " + s.replace(/ (in|of) the (clean|noisy) world/, "")); };
     // note: short, for the selector (its world and generation are in the group's label); detail: both worlds, for the line under it
-    for (const p of nz.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: (p === nz[0] ? "leads, " : "") + pc(+p.share), detail: both("noisy", p.id, p === nz[0]), world: "noisy", gen: gen("noisy"), share: +p.share });
-    for (const p of cl.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: pc(+p.share), detail: both("clean", p.id, false), world: "clean", gen: gen("clean"), share: +p.share });
+    for (const p of nz.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: (p === nz[0] ? "leads the noisy world, " : "noisy world, ") + pc(+p.share), detail: both("noisy", p.id, p === nz[0]), world: "noisy", gen: gen("noisy"), share: +p.share });
+    for (const p of cl.filter((p) => !p.legend).slice(0, 3)) add({ id: p.id, name: p.name, legend: false, note: "clean world, " + pc(+p.share), detail: both("clean", p.id, false), world: "clean", gen: gen("clean"), share: +p.share });
     LEGEND_SLUGS.forEach((s, k) => {
       const c = (lv?.clean?.programs || []).find((p) => p.id === "1980/" + s);
-      add({ id: "1980/" + s, name: LEGEND_NAMES[k], legend: true, note: c ? (c.extinctGen >= 0 ? "extinct" : pc(+c.share)) : "", detail: "one of the fifteen programs of 1980; it " + both("clean", "1980/" + s, false), world: "clean", gen: gen("clean"), share: c ? +c.share : 0 });
+      add({ id: "1980/" + s, name: LEGEND_NAMES[k], legend: true, note: c ? (c.extinctGen >= 0 ? "extinct in the clean world" : "clean world, " + pc(+c.share)) : "", detail: "one of the fifteen programs of 1980; it " + both("clean", "1980/" + s, false), world: "clean", gen: gen("clean"), share: c ? +c.share : 0 });
     });
-    const v = { ready: ready(), default: out[0]?.id || "1980/tft", opponents: out, gens: { clean: gen("clean"), noisy: gen("noisy") }, height: lv?.height || null };
+    // the default opponent: Tit for Tat, the winner of 1980 (the others stay in the list)
+    const v = { ready: ready(), default: out.some((x) => x.id === "1980/tft") ? "1980/tft" : out[0]?.id || "1980/tft", opponents: out, gens: { clean: gen("clean"), noisy: gen("noisy") }, height: lv?.height || null };
     oppC = { t: Date.now(), v };
     return v;
   }

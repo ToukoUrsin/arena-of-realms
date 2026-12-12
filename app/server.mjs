@@ -361,8 +361,11 @@ async function addpkg(key, dir, pkgpath, depositUgnot) {
   if (!name) throw new Error("no package clause in " + dir);
   return sendMsgs(key, [{ "@type": "/vm.m_addpkg", creator: key.addr, package: { name, path: pkgpath, files }, send: "", max_deposit: coins(depositUgnot) }], { gas: GAS_MAX });
 }
+// a package is live once any RPC we know answers its files (a node that lags behind still says "invalid package")
 async function isLive(pkgpath) {
-  try { const s = await abci("vm/qfile", pkgpath); return s.length > 0; } catch { return false; }
+  try { const s = await abci("vm/qfile", pkgpath); if (s.length > 0) return true; } catch {}
+  for (const u of RPCS.slice(1)) { try { const s = await abciAt(u, "vm/qfile", pkgpath); if (s && s.length > 0) return true; } catch {} }
+  return false;
 }
 
 // ---------- guests ----------
@@ -468,8 +471,10 @@ persist("jobs", () => [...jobs.values()].filter((j) => Date.now() - j.t0 < 2 * 3
   for (const j of xs) {
     if (!j.done) {
       const run = (j.steps || []).find((s) => s.status === "running"), entered = (j.steps || []).some((s) => s.key === "enter" && s.status === "ok");
+      const deployed = j.kind === "eco-enter" && (j.steps || []).some((s) => s.key === "deploy" && s.status === "ok");
       const msg = `the server process restarted at ${BOOT.slice(11, 19)} UTC while this ran${run ? ` (at: ${String(run.label || run.key).split(/[.:;]/)[0]})` : ""}.` +
-        (entered ? " Your realm had already entered: the league plays it and the server's regular rounds post its claims within a few minutes; its program page shows them." : " Nothing of it reached the chain after the last step marked done.");
+        (entered ? " Your realm had already entered: the league plays it and the server's regular rounds post its claims within a few minutes; its program page shows them."
+          : deployed ? " Your realm is deployed: the server picks this release up again within a minute and finishes it (this page keeps following it)." : " Nothing of it reached the chain after the last step marked done.");
       if (run) Object.assign(run, { status: "failed", error: msg, t1: Date.now() });
       Object.assign(j, { done: true, error: msg, restarted: true });
     }
