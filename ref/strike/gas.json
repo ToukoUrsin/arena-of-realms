@@ -20,6 +20,23 @@
   "perHash": 6827,
   "overhead": 20328530,
   "full100k": 703033974,
-  "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim"
+  "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim",
+  "wholeLie": 3433828530
+ },
+ "postSimulated": {
+  "method": "gnokey maketx call Post -simulate only (tavern), 12 December 2026 22:05 UTC",
+  "byHashes": {
+   "450000": {
+    "points": 451,
+    "gasUsed": 512452498
+   },
+   "500000": {
+    "points": 501,
+    "gasUsed": 568533242
+   }
+  },
+  "storageBytes": 3022,
+  "chosen": 500000,
+  "why": "the largest-margin length under 600M Post gas whose whole re-run (about 3.43B) is over the 3B cap; 450,000 would be about 3.09B"
  }
 }

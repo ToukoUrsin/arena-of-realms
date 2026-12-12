@@ -36,6 +36,14 @@ const out = { at: new Date().toISOString(), method: "gnokey maketx call -simulat
 // hashchain
 const hg = JSON.parse(fs.readFileSync(path.join(ROOT, "ref/strike/gas.json"), "utf8")).hashchain;
 out.hashchain = { realm: S.HASHCHAIN, maxEvery: S.MAX_EVERY, unit: "hashes", heaviest: hg.check1000.gasUsed, pctOfCap: share(hg.check1000.gasUsed), basis: "Check of a 1,000-hash interval (the most the realm allows), claim " + hg.check1000.claim + " interval " + hg.check1000.interval };
+// the test lies are now 500,000 hashes (501 checkpoints, a longer Merkle path): a right interval of the latest one, --hc ID
+if (A.hc != null) {
+  const cl = await R.claim(+A.hc), post = S.postOf(cl, await R.txs(cl.posted));
+  const v = S.verdict(post), iv = v.interval > 0 ? v.interval - 1 : 0;
+  const sim = tx(S.HASHCHAIN, "Check", S.checkArgs(cl.id, iv, v.honest, post.leaves));
+  out.hashchain.lie = { claim: cl.id, points: cl.points, interval: iv, gasUsed: sim.gasUsed, result: sim.result };
+  if (sim.gasUsed > out.hashchain.heaviest) Object.assign(out.hashchain, { heaviest: sim.gasUsed, pctOfCap: share(sim.gasUsed), basis: "Check of a 1,000-hash interval of a 500,000-hash test lie (claim " + cl.id + ", " + cl.points + " checkpoints, interval " + iv + ")" });
+}
 
 // addclaimcheck: the sum machine (step i adds i+1, the state in decimal)
 {

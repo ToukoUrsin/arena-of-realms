@@ -2877,45 +2877,45 @@
  },
  "strike": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
-  "height": 1815696,
+  "height": 1815955,
   "rules": {
    "window": 300,
    "minBond": 100000,
    "maxEvery": 1000,
    "maxPoints": 1025,
-   "lieSteps": 100000,
+   "lieSteps": 500000,
    "lieEvery": 1000,
    "txGasCap": 3000000000
   },
   "tally": {
-   "claims": 10,
-   "lies": 9,
-   "struck": 8,
-   "medianBlocksToStrike": 23.5,
+   "claims": 12,
+   "lies": 11,
+   "struck": 11,
+   "medianBlocksToStrike": 14,
    "blocksToStrike": {
     "min": 1,
     "max": 209
    },
-   "strikers": 6,
-   "strikersOurs": 6,
+   "strikers": 8,
+   "strikersOurs": 8,
    "strikersGuest": 0,
    "strikersOther": 0,
-   "strikesOurs": 8,
+   "strikesOurs": 11,
    "strikesGuest": 0,
    "strikesOther": 0,
    "bountyLies": 2
   },
   "strikeGas": {
-   "n": 8,
+   "n": 11,
    "min": 21712668,
-   "median": 28215916,
-   "max": 28393432
+   "median": 28342565,
+   "max": 32793685
   },
   "postGas": {
-   "n": 10,
+   "n": 12,
    "min": 118702486,
-   "median": 119330003.5,
-   "max": 119978000
+   "median": 119474323,
+   "max": 569124509
   },
   "hashchain": {
    "check100": {
@@ -2935,26 +2935,27 @@
    "perHash": 6827,
    "overhead": 20328530,
    "full100k": 703033974,
-   "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim"
+   "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim",
+   "wholeLie": 3433828530
   },
   "bound": {
-   "at": "2026-12-12T21:32:53.572Z",
+   "at": "2026-12-12T22:09:37.847Z",
    "method": "gnokey maketx call -simulate only on Onyx (https://rpc.apollo-validator.eu/gnoland-onyx/)",
    "txGasCap": 3000000000,
    "hashchain": {
     "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
     "maxEvery": 1000,
     "unit": "hashes",
-    "heaviest": 27155584,
-    "pctOfCap": 0.91,
-    "basis": "Check of a 1,000-hash interval (the most the realm allows), claim 1 interval 36"
-   },
-   "addclaimcheckPost": {
-    "id": 0,
-    "gasUsed": 117607393,
-    "height": 1815307,
-    "hash": "Cb07abkIJWaDvHxr6YFbkrc84vWADuQw0vgSDIPGM48=",
-    "result": "0"
+    "heaviest": 31969898,
+    "pctOfCap": 1.07,
+    "basis": "Check of a 1,000-hash interval of a 500,000-hash test lie (claim 11, 501 checkpoints, interval 320)",
+    "lie": {
+     "claim": 11,
+     "points": 501,
+     "interval": 320,
+     "gasUsed": 31969898,
+     "result": "agreed"
+    }
    },
    "addclaimcheck": {
     "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
@@ -2962,8 +2963,8 @@
     "unit": "steps of sum",
     "claim": 0,
     "interval": 50,
-    "heaviest": 28244039,
-    "result": "open",
+    "heaviest": 28244234,
+    "result": "final",
     "pctOfCap": 0.94,
     "basis": "Check of a 100-step interval (the most the realm allows)"
    },
