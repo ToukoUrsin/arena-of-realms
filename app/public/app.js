@@ -1689,7 +1689,8 @@ async function showClaim(id) {
   tr.hidden = false;
   for (const o of document.querySelectorAll("#claims-table tr.hl")) o.classList.remove("hl");
   tr.classList.add("hl");
-  tr.scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" });
+  // the charts above it draw while the page loads and push it down: scroll again once they have
+  for (const ms of [0, 1500, 4000]) setTimeout(() => { if (location.hash === "#claim-" + id) tr.scrollIntoView({ block: "center" }); }, ms);
 }
 const CLAIMS_HASH = /^#claims$|^#claim-\d+$/;
 if (CLAIMS_HASH.test(location.hash)) openClaims();
