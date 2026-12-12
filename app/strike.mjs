@@ -156,6 +156,8 @@ export function strikeApi(h) {
     if (!v.honest) v.honest = S.honest(posts.get(c.id).seed, c.steps, c.every);
     const args = S.checkArgs(c.id, v.interval, v.honest, posts.get(c.id).leaves);
     const r = await h.locked(key.name, () => h.call(key, "Check", args, { pkg: REALM, max: 150_000_000, memo }));
+    // the tally reads who struck from the transaction's memo: keep this one until the tx indexer has it
+    if (r.hash && !st.txs.some((t) => t.hash === r.hash)) st.txs.push({ hash: r.hash, block_height: r.height, gas_used: r.gasUsed, memo, messages: [{ value: { func: "Check", caller: key.addr, args: [String(c.id), String(v.interval)] } }] });
     refresh().catch(() => {});
     return { result: r.result, height: r.height, gasUsed: r.gasUsed, hash: r.hash, link: txLink(r.hash), interval: v.interval, hashes: [S.at(v.interval, c.steps, c.every), S.at(v.interval + 1, c.steps, c.every)] };
   }

@@ -53,6 +53,10 @@ swap_size_mb = 1024
   # full, or have 2 or fewer places left and no season 1 release is still on its way, the server switches itself to
   # season 2 (when season 2's realms are live), and season 1 stays readable under /api/eco/s1 (app/server.mjs)
   ECO_SEASON = "auto"
+  # "Strike a lie" (app/strike.mjs): the bounty bot's lies (1 GNOT bond, about 0.5 GNOT of fee and storage each besides
+  # the bond), about one an hour, at most 18 a day, so the bounty key's 55 GNOT last to the end of the hackathon
+  STRIKE_BOUNTY_PER_DAY = "18"
+  STRIKE_BOUNTY_MEAN_MIN = "60"
 
 [http_service]
   internal_port = 8080

@@ -1,7 +1,59 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 10:10 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 21:45 UTC.
+
+## Round 11: "Strike a lie", p/claimcheck as the one product (12 December 2026, from 21:00 UTC)
+
+The first screen is now the problem in one line (one transaction may spend at most 3B gas; longer work is posted as a
+bonded claim the chain checks one interval at a time), a two-button console and a tally. The prisoner's dilemma ecology
+is "the live world these claims run", folded below (`#world`; a program page, a shared result, a room or a link into it
+opens it). Every number below is in `numbers.json` (`strike`, `tools/strike-numbers.mjs`).
+
+- **Console** (`app/strike.mjs`, `app/public/strike.js`; `GET /api/strike`, `POST /api/strike/lie`,
+  `POST /api/strike/catch`). "Post a lie": the browser's guest key (created on first use, funded from the treasury only
+  while the treasury stays at or above 31 GNOT) posts to the deployed `checked/hashchain` a claim that 100,000 sha256
+  rounds from a fresh seed end in a hash they do not: one wrong step in the interval the visitor picks (or only the final
+  hash), a checkpoint every 1,000 hashes, the minimum 0.1 GNOT bond. The seed and the tx memo say it is a test lie from the
+  page. "Catch it": the server recomputes the chain from the seed (the Post's arguments, from the tx indexer or its own
+  record), finds the first wrong interval and sends `Check` from the same guest key; the chain re-runs 1,000 hashes,
+  strikes the claim and pays the bond to the guest. The page shows the tx links (gnoscan), blocks from lie to strike, the
+  gas against the 3B cap and the full-run estimate, and the guest balance before and after. Open lies, anyone's, have a
+  Catch button. Limits: 2 lies and 6 catches per network address a day, 20 and 60 in all. No ecology lies: a wrong
+  population claim can only be posted when a new entry has played, and it would hold up the real chain of claims.
+- **Builder tests are labelled on chain.** A request with our builder-test token (header `x-builder-test` or the
+  `ar_bt` cookie) posts with the memo "... (Arena of Realms, ours)"; the tally counts it as ours. The two guest keys of
+  our first test runs (before the memo) are listed in `tools/strike-core.mjs` `OUR_KEYS`.
+- **Bounty** (in the app server): the bounty key is the treasury mnemonic's fourth address
+  (g1f2gxsgygzpazj43yzjjkvvlemy4czdk2aj5ks7), funded with 40 GNOT from tavern (block 1,814,856) and 15 more (block 1815483). At random times
+  (exponential, mean 60 min, kept between 20 and 180 min; at most one open at a time and 18 a day, fly.eco.toml) it posts a wrong claim
+  with a 1 GNOT bond, memo "strike-a-lie bounty: ... (Arena of Realms, ours)". The same key is our backstop: it strikes any
+  wrong open claim only after 200 of its 300 blocks, so the page's visitors and outside watchers can win first. A lie
+  costs the poster about 0.49 GNOT besides the bond (0.14 fee, about 0.31 storage deposit; measured on claim 1), so 18 a
+  day take about 9.4 GNOT and the 55 GNOT last past the deadline (18 December 01:00 UTC); the bot stops below 3 GNOT. First bounty lie: claim 5, block 1,815,247.
+- **Tally** (on the page, from the chain and the indexer's memos): lies posted (by us, by page visitors, by others),
+  struck, median blocks from lie to strike, distinct striking addresses split into ours, page visitors' test keys and
+  others. Every strike so far is ours.
+- **Open watcher**: `tools/strike-watch.mjs` (Node 18+, no packages; fetches gnokey v1.8.1 if it is not on PATH), run
+  as `npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY` (root `package.json` `bin`); `lie` posts a
+  test lie, `status` prints the tally. Tested on the box against Onyx: posted claim 1 and struck it 3 blocks later
+  (28,348,876 gas). Fresh-directory test on drun: see below.
+- **Every claim stays challengeable** (`tools/strike-gas.mjs`, `tools/strike-bound.mjs`, by gnokey `-simulate only`):
+  heaviest single-interval re-run per user: checked/hashchain 27.2M (1,000 hashes, 0.91% of 3B), addclaimcheck 28.2M
+  (100 steps, 0.94%; its first claim, 10,000 steps, posted at block 1,815,307 for the measurement), checked/ecology 318.4M
+  (claim 139, 50 programs, 25 generations, 10.6%). Fit a + b n^2 over the population Checks gives 402.8M at 60 programs
+  (a full season 1 league, 13.4%) and the cap at about 173 programs. No new package version is needed. Gas per hash
+  6,827 (two measured Checks), so a whole 100,000-hash claim would be about 0.70B: it fits in one transaction, the
+  ecology's whole claims (about 12.7B) do not.
+- **A realm that is not the poster's** (`gno/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders`, key
+  `claimreader`, mnemonic in hsec GNO_CLAIMREADER_MNEMONIC): records a world's population leader from a checked/ecology
+  claim only when it is Final, through typed cross-realm calls (`ClaimJSON`, the league's `Get`); Open waits, Struck and
+  Void are refused. Filetest `gno/tests/eco16_finalleaders`. The page shows it only once Onyx has enabled it.
+- **Threat model**: README and page (bond against the cost of catching, the window, nobody watching, censorship,
+  liveness, Open/Final/Struck/Void as a reader sees them, the per-interval gas bound, data on chain).
+- **numbers.mjs** now asks several RPCs in turn (Onyx's main RPC answered 502 tonight) and, when no node answers
+  noisy/ecology's heavy HistoryJSON, keeps the last computed `noisy` section (that realm stopped at generation 18,000
+  on 11 December and never changes). README's strike part is written from numbers.json by `tools/readme-strike.mjs`.
 
 ## Daily challenge, human board, results card (12 December 2026, app v=85)
 

@@ -112,7 +112,8 @@ function renderMine() {
   const go = $("sc-go");
   const c = mine && S && S.open.find((x) => x.id === mine.id);
   go.disabled = busy || !c;
-  if (c) $("sc-catch-note").textContent = "Your lie, claim #" + c.id + ", is open for " + n(c.until - S.height) + " more blocks; our backstop may strike it after block " + n(c.posted + S.backstopAfter) + ".";
+  $("sc-catch-note").textContent = c ? "Your lie, claim #" + c.id + ", is open for " + n(Math.max(0, Math.min(S.window, c.until - S.height))) + " more blocks; our backstop may strike it after block " + n(c.posted + S.backstopAfter) + "."
+    : "Post a lie first, or catch an open one from the list below.";
   $("sc-post").disabled = busy || (S && S.left && S.left.lies <= 0);
   if (S && S.left && S.left.lies <= 0 && !mine) $("sc-lie-out").hidden = false, $("sc-lie-out").textContent = "You have used today's test lies from this network. Catch an open one below, or run the open watcher with your own key.";
 }
