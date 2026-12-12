@@ -15,10 +15,13 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 - **On chain**: new realm `r/<admin>/humans/v1` (append-only batches with sender and height; `Record`, `Count`,
   `BatchJSON`, `SinceJSON`, `Render`; `gno test` and `gno lint` pass). The server sends unsent rows at most once a
   minute from its key once the realm is live, and after a lost disk reads its own key's batches back. Until the realm is
-  live the page says the board is "not yet on chain". `tools/deploy-eco.mjs --only humans [--no-wait]` deploys it.
+  live the page says the board is "not yet on chain". Submitted at block 1,803,561, waiting for Onyx's approval. `tools/deploy-eco.mjs --only humans [--no-wait]` deploys it.
 - **Card and link**: `/og.png?r=<game>` ("Ada beat Tit for Tat 46–41", 1200×630) and `/?r=<game>` (Open Graph tags,
   a banner with the result, then the same program: today's challenge if it still is). Challenge a friend (share or copy)
   and Post on X under the result.
+- **Live check** (after deploy): today's draw on Onyx is block 1,793,530 (00:00:02.95 UTC; block 1,793,529 is
+  23:59:59.59), Tit for Tat, 20 rounds, pool of 17 (15 + Tit for Two Tats + Always Defect); hash, seed, index and length
+  recomputed independently from the RPC. A scored game, its card (200, PNG) and its `?r=` title checked.
 - **Headline**: "Play the prisoner's dilemma against programs that live on gno.land." The lede says each run of the
   population is posted as a claim the chain can check; the builder line about `p/claimcheck` stays. (Game results themselves are
   not claims: the server scores them, and the page says so.)
@@ -80,9 +83,10 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 - **Deploy status:** season2/league was submitted at block 1,802,250 (08:40 UTC); Onyx's approver has enabled no
   package since 05:10:55 UTC (checked every 10 minutes until 09:40 UTC). season2/noisy and season2/claims are
   submitted by the same command once the league is live (the claims realm imports it), then both leagues are
-  founded. A season 2 Check has not been measured on chain yet; the 470M figure is the fit's.
+  founded. A season 2 Check has not been measured on chain yet; the 470M figure is the fit's. humans/v1 (the daily
+  challenge's board) was submitted at block 1,803,561 (10:15 UTC), also waiting for approval.
 - **Deploy** (needs Onyx's approver, down since about 05:11 UTC):
-  `hsec exec --only GNO_KEYBASE_PASSWORD -- node tools/deploy-eco.mjs --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 --log gno/deploy-log.jsonl --only season2`,
+  `hsec exec --only GNO_KEYBASE_PASSWORD -- node tools/deploy-eco.mjs --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 --log gno/deploy-log.jsonl --only humans,season2 --budget 230 --floor 15`,
   the app needs no change: it switches by itself when season 1 is full (above).
 
 ## Rule tables: entering while Onyx's approval is down (12 December 2026, app v=82)

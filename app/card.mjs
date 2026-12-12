@@ -87,8 +87,8 @@ export function resultSvg(r) {
 <text x="372" y="70" font-size="24" fill="#6b6352">${xml(kick)}</text>
 ${head}${sub}
 <rect x="60" y="470" width="1080" height="70" rx="10" fill="#1d1a14"/>
-<text x="90" y="516" font-size="30" font-weight="bold" fill="#f4efe4">${xml(r.day ? "Same program, same match for everyone today. Can you beat it?" : "Can you beat it? Play the same program.")}</text>
-<text x="60" y="590" font-size="20" fill="#6b6352">Scored by the Arena of Realms server from the moves played · the program's code is on gno.land (Onyx testnet)</text>
+<text x="90" y="516" font-size="28" font-weight="bold" fill="#f4efe4">${xml(r.day ? "Everyone played the same program that day. Your turn." : "Can you beat it? Play the same program.")}</text>
+<text x="60" y="590" font-size="20" fill="#6b6352">Scored by the Arena of Realms server from the moves played · the program lives on gno.land (Onyx)</text>
 </svg>`;
 }
 
