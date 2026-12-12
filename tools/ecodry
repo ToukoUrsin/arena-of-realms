@@ -135,11 +135,13 @@ function run(args, timeoutMs, cpuMs = Infinity, cwd = ws, x = {}) {
     if (GNOROOT) env.GNOROOT = GNOROOT;
     // a soft heap limit makes Go collect sooner, so a dry run fits a small machine
     if (process.env.DRYRUN_GOMEMLIMIT) env.GOMEMLIMIT = process.env.DRYRUN_GOMEMLIMIT;
-    const bin = x.cmd || GNO;
-    let cmd = bin, full = args;
+    // a shell runs the command and then prints its processor time (its own children's, from /proc), which
+    // counts every process of the command even inside the sandbox, where the samples below can miss a short one
+    const bin = "/bin/sh", sargs = ["-c", '"$0" "$@"; s=$?; read -r x < /proc/self/stat; echo "@@cpu $x" >&2; exit $s', x.cmd || GNO, ...args];
+    let cmd = bin, full = sargs;
     if (SANDBOX) {
       cmd = "/usr/bin/bwrap";
-      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", cwd, bin, ...args];
+      full = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--bind", tmp, tmp, "--unshare-all", "--die-with-parent", "--new-session", "--chdir", cwd, bin, ...sargs];
     }
     const c0 = childCpu();
     const p = spawn(cmd, full, { cwd, env, stdio: [x.input != null ? "pipe" : "ignore", "pipe", "pipe"] });
@@ -159,7 +161,12 @@ function run(args, timeoutMs, cpuMs = Infinity, cwd = ws, x = {}) {
       if (s.mb > MEM_LIMIT_MB) { memOut = true; p.kill("SIGKILL"); }
       else if (s.cpuMs > cpuMs) { cpuOut = true; timedOut = true; p.kill("SIGKILL"); }
     }, 200);
-    p.on("close", (code) => { clearTimeout(timer); clearInterval(watch); resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: Math.max(used, childCpu() - c0), peakMB: Math.round(peak) }); });
+    p.on("close", (code) => {
+      clearTimeout(timer); clearInterval(watch);
+      let own = 0;
+      out = out.replace(/^@@cpu (.*)\n?/m, (m, st) => { const f = st.slice(st.lastIndexOf(")") + 2).split(" "); own = (Number(f[13]) + Number(f[14])) * TICK_MS; return ""; });
+      resolve({ code, out, timedOut, memOut, cpuOut, cpuMs: Math.max(used, own, childCpu() - c0), peakMB: Math.round(peak) });
+    });
   });
 }
 const left = () => DEADLINE_MS - (Date.now() - t0);
