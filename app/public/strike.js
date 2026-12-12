@@ -2,17 +2,9 @@
 const $ = (id) => document.getElementById(id);
 const sec = $("strike");
 const qs = new URLSearchParams(location.search);
-// the live world (the prisoner's dilemma ecology) is folded below; a program page, a shared result, a room or a link into
-// the world opens it as before, and a program page, result or room hides the claims' sections
-const world = $("world"), wbody = $("world-body"), wt = $("world-toggle");
-function fold(open) { world.classList.toggle("folded", !open); wt.setAttribute("aria-expanded", String(open)); wt.textContent = open ? "Fold the live world" : "Show the live world"; }
-const deep = !!(qs.get("p") || qs.get("r") || qs.get("room"));
-const inWorld = (h) => { try { const el = h && h.length > 1 && document.querySelector(h); return !!(el && wbody.contains(el)); } catch { return false; } };
-fold(deep || inWorld(location.hash) || /^#claim-\d+$/.test(location.hash));
-if (deep) for (const id of ["strike", "use", "threats", "reader"]) $(id).hidden = true;
-wt.addEventListener("click", () => { const open = world.classList.contains("folded"); fold(open); if (open) wbody.scrollIntoView({ block: "start" }); });
-addEventListener("hashchange", () => { if (inWorld(location.hash) || /^#claim-\d+$/.test(location.hash)) fold(true); });
-document.addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (!a) return; const m = /(#[a-z0-9-]+)$/.exec(a.getAttribute("href")); if (m && inWorld(m[1])) fold(true); }, true);
+// a program page or a room opens as before: the strike console and the hero step aside (the game stays: "Play against it")
+const deep = !!(qs.get("p") || qs.get("room"));
+if (deep) { sec.hidden = true; $("intro-title").hidden = true; document.querySelector(".intro-lede").hidden = true; document.querySelector(".entry").classList.add("solo"); }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const n = (x) => Number(x).toLocaleString("en");
 const gnot = (u) => (u / 1e6).toLocaleString("en", { maximumFractionDigits: 3 }) + " GNOT";
@@ -66,6 +58,12 @@ function renderTally() {
     (catchGas() ? "; a strike of a " + n(S.steps) + "-hash lie re-runs 1,000 hashes for " + mgas(catchGas()) + " gas" : "") + ". Block " + n(S.height) + ".";
 }
 
+function renderLimits() {
+  const t = S.tally, el = $("limits-text");
+  if (!el.dataset.base) el.dataset.base = el.textContent;
+  el.textContent = el.dataset.base + " " + (t.strikersOther ? n(t.strikesOther) + " of the " + n(t.struck) + " lies struck so far were struck by addresses that are not ours." : "Every lie struck so far (" + n(t.struck) + ") was struck by us: builder tests through the page and our backstop.");
+}
+
 function renderOpen() {
   const open = S.open.slice().sort((a, b) => a.posted - b.posted);
   const b = S.bountyKey, rules = S.bounty;
@@ -93,6 +91,7 @@ function renderAll() {
 
 function renderUsers() {
   const g = S.gas || {}, b = g.bound, hc = g.hashchain;
+  if (b) { const whole = 40 * b.ecology.heaviest, x = Math.round(whole / b.txGasCap); $("hero-gas").textContent = "about " + (whole / 1e9).toLocaleString("en", { maximumFractionDigits: 1 }) + " billion gas"; $("hero-x").textContent = (["", "", "twice", "three times", "four times", "five times", "six times"][x] || x + " times"); }
   if (!b) { $("users").innerHTML = "<tbody><tr><td class=\"dead\">Not measured yet.</td></tr></tbody>"; return; }
   const cap = b.txGasCap, e = b.ecology, row = (realm, href, what, iv, gas, pc, full) => "<tr><td>" + link(href, realm) + "</td><td>" + what + "</td><td>" + iv + "</td><td class=\"n\">" + gas + "</td><td class=\"n\">" + pc + "</td><td>" + full + "</td></tr>";
   const gw = S.page.replace(/\/r\/.*$/, "");
@@ -114,7 +113,7 @@ function renderUsers() {
 function renderReader() {
   const r = S.reader;
   if (!r || !r.live) { $("reader").hidden = true; return; }
-  $("reader").hidden = deep;
+  $("reader").hidden = false;
   $("reader-text").innerHTML = link(S.gnoweb + "/r/" + r.path.replace(/^gno\.land\/r\//, ""), r.path.replace(/^gno\.land\/r\//, "")) + " was deployed from a second key of ours, not the key that posts the claims. It reads checked/ecology's claims through typed cross-realm calls and records a world's population leader only when the claim behind it is Final; an Open claim waits, a Struck or Void one is refused. Anyone may call <code>Record(id)</code>. Records so far: " + n(r.count) + ".";
 }
 
@@ -140,7 +139,7 @@ async function load() {
   $("sc-steps").textContent = n(S.steps);
   const wg = wholeGas(S.steps);
   if (wg) $("sc-full").textContent = "about " + mgas(wg) + " gas, more than the 3B gas";
-  renderTally(); renderOpen(); renderAll(); renderMine();
+  renderTally(); renderLimits(); renderOpen(); renderAll(); renderMine();
   try { renderUsers(); } catch (e) { $("users-note").textContent = "Could not show the measurements (" + e.message + ")."; }
   renderReader();
 }

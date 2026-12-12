@@ -2877,7 +2877,7 @@
  },
  "strike": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
-  "height": 1816080,
+  "height": 1816763,
   "rules": {
    "window": 300,
    "minBond": 100000,
@@ -2888,34 +2888,34 @@
    "txGasCap": 3000000000
   },
   "tally": {
-   "claims": 14,
-   "lies": 13,
-   "struck": 12,
-   "medianBlocksToStrike": 10,
+   "claims": 17,
+   "lies": 16,
+   "struck": 15,
+   "medianBlocksToStrike": 14,
    "blocksToStrike": {
     "min": 1,
     "max": 209
    },
-   "strikers": 9,
+   "strikers": 10,
    "strikersOurs": 8,
-   "strikersGuest": 1,
+   "strikersGuest": 2,
    "strikersOther": 0,
-   "strikesOurs": 11,
-   "strikesGuest": 1,
+   "strikesOurs": 12,
+   "strikesGuest": 3,
    "strikesOther": 0,
-   "bountyLies": 2
+   "bountyLies": 4
   },
   "strikeGas": {
-   "n": 12,
+   "n": 15,
    "min": 21712668,
-   "median": 28345720.5,
-   "max": 32871012
+   "median": 28348876,
+   "max": 32937935
   },
   "postGas": {
-   "n": 14,
+   "n": 17,
    "min": 118702486,
-   "median": 119665248.5,
-   "max": 569124509
+   "median": 119964922,
+   "max": 569652924
   },
   "hashchain": {
    "check100": {
@@ -3057,8 +3057,8 @@
    "verdict": "every deployed user's heaviest single-interval re-run is below the 3B cap; no new package version is needed"
   },
   "catchGas": {
-   "gasUsed": 32832349,
-   "n": 2,
+   "gasUsed": 32815046,
+   "n": 5,
    "steps": 500000,
    "basis": "median gas of the on-chain strikes of 500,000-hash test lies"
   },

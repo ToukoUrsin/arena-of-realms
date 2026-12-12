@@ -514,3 +514,22 @@ pre, .devcode, .tablewrap, .chart { max-width: 100%; }
   .tm { grid-template-columns: 1fr; gap: 2px; }
   .tm dd { margin-bottom: 10px; }
 }
+
+/* ---- The hero and its two entry points (round 11, unified story) ---- */
+.htop { padding: 8px 0 28px; border-bottom: 1px solid var(--ink); }
+.htop h1 { margin: 0; font: 800 clamp(1.6rem, 3.6vw, 2.5rem)/1.12 var(--sans); letter-spacing: -0.02em; max-width: 26ch; }
+.intro-lede { margin: 14px 0 0; font-size: 1.12rem; line-height: 1.55; max-width: 68ch; }
+.entry { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; align-items: start; }
+.entry.solo { grid-template-columns: 1fr; }
+.entry-col { margin: 0; padding: 18px 20px 20px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper-2); min-width: 0; }
+.entry .strike { max-width: none; border-bottom: 1.5px solid var(--ink); }
+.entry-h { margin: 0; font: 800 1.35rem/1.2 var(--sans); letter-spacing: -0.01em; }
+.entry-p { margin: 6px 0 14px; font-size: 0.98rem; color: var(--ink-2); }
+.entry .sc { grid-template-columns: 1fr; gap: 12px; margin-top: 0; }
+.entry .sc-card { background: var(--paper); }
+.entry .sc-tally { grid-template-columns: 1fr 1fr; }
+.entry .sc-tally b { font-size: 1.6rem; }
+.limits { max-width: 980px; margin: 0 auto; padding: 26px 0 10px; }
+.limits h2 { margin: 0 0 6px; font: 800 1.3rem/1.25 var(--sans); }
+@media (max-width: 900px) { .entry { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .entry-col { padding: 14px 14px 16px; } }

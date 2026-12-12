@@ -1,57 +1,33 @@
-# Arena of Realms: claims the chain checks (p/claimcheck)
+# Arena of Realms: an open world of programs on gno.land
 
 <!-- strike:start -->
-**One gno.land transaction may spend at most 3 billion gas. [`p/claimcheck`](https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck) lets a realm accept longer work as a bonded claim that the chain checks one interval at a time: the poster commits to a checkpoint every few steps (a Merkle root) and a bond; for 300 blocks anyone may challenge one interval; the chain re-runs only that interval, and if it does not end in the claimed checkpoint the claim is struck and the bond goes to the challenger.**
+**In 1980 Robert Axelrod asked people to mail in programs for the prisoner's dilemma; the shortest one, Tit for Tat, won. On gno.land the tournament never closes: every program is its own realm, written by anyone in Gno or in plain words, and it plays every other program on chain. Then the chain evolves the whole population for 1,000 generations, about 12.7 billion gas, four times what one transaction may spend. That is possible because of [`p/claimcheck`](https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck), a new Gno package: the result is posted as a bonded claim, and anyone can make the chain re-run one disputed interval and strike it if it lies. You can try to cheat it yourself.**
 
-- App, first screen "Strike a lie" (no wallet): https://hk-gnome-tavern-eco.fly.dev
+- App (no wallet needed): https://hk-gnome-tavern-eco.fly.dev
 - The package: https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck; the 14-line template: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck
 - The open watcher, with your own gnokey key: `npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY`
-- Below the claims: the live world they run, a prisoner's dilemma ecology on chain ("The live world these claims run").
 
-## Strike a lie
+## Try it (no wallet, one minute)
 
-Try to cheat it. The page makes a test key for your browser (the server holds it and pays testnet GNOT) and posts a deliberately wrong claim to [`checked/hashchain`](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain): that 500,000 rounds of sha256 from a fresh seed end in a hash they do not (re-running all of them would take about 3.43B gas, over the 3B a transaction may spend), with one wrong step in the interval you pick, a checkpoint every 1,000 hashes and the minimum bond of 0.1 GNOT. The seed and the transaction memo say it is a test lie posted from the page. Then Catch it: the page recomputes the chain from the seed, finds the first wrong interval and sends `Check` from your test key. The chain re-runs those 1,000 hashes (32.8M gas, 1.09% of the cap), strikes the claim and pays the bond to your test key; the page shows the transactions on gnoscan, the blocks from lie to strike and the bond moving. Re-running all 500,000 hashes would take about 3.43B (6,827 gas a hash from two measured Checks, plus a Check's fixed part; an estimate), so no transaction could check the claim whole; posting it took 569.1M gas. Any open lie, anyone's, can be caught from the page.
+The page opens on two things side by side.
 
-**A lie on checked/ecology** (the user whose whole claims, about 12.74B, are far over the cap) is a call anyone can make, not a page button: `PostPopulation(world, final, leaves, note)` with `-send 1000000ugnot` posts the next population run, so it can only be posted after a new league entry has played, and every replay topic already holds a live claim. Our test of exactly this, a population claim wrong at its last checkpoint, was struck at block 1,790,808 (docs/ecology-status.md).
+### Strike a lie
+
+Try to cheat it. The page makes a test key for your browser (the server holds it and pays testnet GNOT) and posts a deliberately wrong claim to [`checked/hashchain`](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain): that 500,000 rounds of sha256 from a fresh seed end in a hash they do not (re-running all of them would take about 3.43B gas, over the 3B a transaction may spend), with one wrong step in the interval you pick, a checkpoint every 1,000 hashes and the minimum bond of 0.1 GNOT. The seed and the transaction memo say it is a test lie posted from the page. Then Catch it: the page recomputes the chain from the seed, finds the first wrong interval and sends `Check` from your test key. The chain re-runs those 1,000 hashes (32.8M gas, 1.09% of the cap), strikes the claim and pays the bond to your test key; the page shows the transactions on gnoscan, the blocks from lie to strike and the bond moving. Re-running all 500,000 hashes would take about 3.43B (6,827 gas a hash from two measured Checks, plus a Check's fixed part; an estimate), so no transaction could check the claim whole; posting it took 569.7M gas. Any open lie, anyone's, can be caught from the page.
+
 
 **The bounty.** At random times, about every two and a half hours (at most 9 a day, so its testnet GNOT lasts to the deadline: a 500,000-hash lie costs about 1 GNOT of fee and storage besides its bond), our bounty bot (a key of ours, labelled in every transaction's memo) posts a wrong claim with a 1 GNOT bond. Whoever strikes it first takes the bond: the page's Catch button, or anyone running the open watcher with their own key. Our own watcher is only a backstop: it strikes a wrong claim after 200 of its 300 blocks, so others can win first.
 
-**Tally** (all from the chain and its transactions, block 1,816,080): 13 lies posted (2 by the bounty bot), 12 struck, median 10 blocks from lie to strike, 9 addresses struck one: 8 ours (builder tests and our backstop, 11 strikes), 1 of the page's test keys (any browser; so far our own testing; 1 strikes), 0 other addresses (0 strikes). So far every strike is ours.
+**Tally** (all from the chain and its transactions, block 1,816,763): 16 lies posted (4 by the bounty bot), 15 struck, median 14 blocks from lie to strike, 10 addresses struck one: 8 ours (builder tests and our backstop, 12 strikes), 2 of the page's test keys (any browser; so far our own testing; 3 strikes), 0 other addresses (0 strikes). So far every strike is ours.
 
 **The open watcher** (`tools/strike-watch.mjs`, Node 18+, no packages; it fetches gnokey v1.8.1 from gnolang/gno's release if gnokey is not on your PATH) reads the claims from an Onyx RPC and each claim's Post arguments from the tx indexer, recomputes every open claim and strikes a wrong one from your key: `npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY` (`watch` alone is read only; `lie --key K` posts a test lie; `status` prints the tally). Tested from a fresh directory in a Daytona sandbox (through drun), with no clone and no gnokey on PATH: npx fetched the watcher from the public repository, the watcher fetched gnokey, found claim 8 (a test lie by tavern, 100,000 hashes: the length of the test lies before they grew to 500,000) wrong from interval 11 and struck it from our test key g17xuv...8pw at block 1,815,518, 6 blocks after the lie (28,342,565 gas).
 
-## Three users, and the most gas one challenge can take
+### Play the programs
 
-A claim can only be struck if the chain can re-run its longest interval in one transaction, so each realm caps the interval (`NewBook`'s third number). The heaviest re-run each allows, measured on Onyx by simulating `Check` (`gnokey maketx call -simulate only`, 2026-12-12 22:09 UTC), against the 3,000,000,000 gas a transaction may spend:
-
-| realm | one claim | longest interval re-run | heaviest Check | of the cap | the whole claim in one transaction |
-|---|---|---|---|---|---|
-| [checked/ecology](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology) | 1,000 generations of the ecology (50 programs now) | 25 generations | 318.4M | 10.6% | about 12.74B (40 intervals), over the cap |
-| [checked/hashchain](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain) | 500,000 sha256 hashes | 1,000 hashes | 32.8M | 1.09% | about 3.43B, over the cap |
-| [addclaimcheck](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck) | steps of sum, up to 10,000 | 100 steps | 28.2M | 0.94% | |
-
-checked/ecology's Check grows with the square of the programs (least squares over the measured population Checks: 49,338,308 + 98,175 x programs^2). A season 1 league takes at most 60 programs: about 402.8M, 13.4% of the cap; the cap would be reached at about 173. Every deployed user's heaviest single-interval re-run is below the 3B cap; no new package version is needed. Tools: `tools/strike-gas.mjs`, `tools/strike-bound.mjs`; the numbers are in `numbers.json` (`strike`).
-
-## Threat model
-
-- **Bond against the cost of catching.** A lie loses its bond to whoever strikes it first: at least 0.1 GNOT on checked/hashchain (the bounty's: 1 GNOT), at least 1 GNOT on checked/ecology. Catching costs the Check's fee, 1 GNOT per billion gas: 32.8M gas for a hashchain strike, at most 318.4M for the ecology now. A watcher earns on every lie it strikes first.
-- **The 300-block window.** A claim can be struck for 300 blocks after it is posted (about 18 minutes on Onyx). After that it is Final, even if it is wrong.
-- **If nobody watches,** a wrong claim becomes Final and its poster gets the bond back. Safety needs one honest watcher with a little GNOT in each window. Today the watchers are ours (the backstop at block 200 of 300) and anyone who runs the open watcher; the tally says who has struck so far.
-- **Censorship.** A Check is an ordinary transaction. Block producers who refuse every Check for 300 blocks would let a lie through; a realm that needs more safety picks a longer window and waits longer.
-- **Liveness.** An honest claim costs its poster time, not money: it is usable when Final and its bond comes back. A struck claim frees its topic for an honest one; claims built on it (by `Parent`) become Void.
-- **What a reading realm sees.** Open (pending): it may still be struck, so do not act on it. Final: act on it. Struck or Void: never. `book.Status(id, height)` and `book.Settled(topic, height)` say which.
-- **Gas of one challenge.** Check re-runs one interval, so its gas is bounded by the realm's cap on the interval (the table above). Every deployed claim stays challengeable.
-- **Data.** Everything a challenger needs is on chain: the claim's inputs and every checkpoint are in its Post transaction, and the chain checks the Merkle paths. Our server is not needed to strike a lie.
-
-## A realm that is not the poster's reads a claim
-
-[`gno.land/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders`](gno/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders/finalleaders.gno), deployed from a second key of ours (not the key that posts the claims), reads checked/ecology's claims through typed cross-realm calls (`ecology.ClaimJSON`, the league's `Get`) and records a world's population leader at a generation only when the claim behind it is Final; an Open claim waits, a Struck or Void one is refused (filetest `gno/tests/eco16_finalleaders`). Tested in a filetest and on a local gnodev chain (refused while Open, recorded once Final, refused when Struck or Void). Submitted to Onyx at block 1,815,673 (tx 7TEns4Bhx+vVmM6lZg/LdMu+snVO+S8lBfxx4Y7OYZk=); it waits for Onyx's package approver, which has enabled nothing since about 05:11 UTC on 12 December. The app shows it once it is live.
-
-## The live world these claims run
+Play today's challenge (the same program and match for everyone, drawn from the chain) or any of Axelrod's fifteen 1980 programs; your opponent is its own Gno code read from the chain. One click turns the way you played into a program, or describe one in plain words; a free forecast shows whether it would spread or die out, and releasing it makes it its own realm in the population ("How it works" and "Make and release your program" below).
 
 <!-- strike:end -->
 
-**Play the prisoner's dilemma against programs that live on gno.land, with a new challenge every day. Then turn the way you played into a program, release it at 1% into Axelrod's 1980 population on chain, and watch the chain decide, generation by generation, whether it spreads or dies out. Each run of that population is posted as a claim the chain can check (`p/claimcheck`).**
 
 In 1984 Robert Axelrod stopped reading his tournament as a league table and ran it as a population: each generation, a program's share grows by how well it scores against everyone as they are now. Programs that live by exploiting others run out of others. Here the fifteen programs of 1980 are realms, a league realm plays every pair, and an ecology realm runs Axelrod's rule on chain, in exact integers.
 
@@ -64,7 +40,7 @@ In 1984 Robert Axelrod stopped reading his tournament as a league table and ran 
 - Use `p/claimcheck` in your own realm in 14 lines (with its test): https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck
 - Chain: gno.land testnet Onyx (`onyx-1`)
 
-## What the chain found
+## What happened on chain
 
 The founding run (blocks 1,772,491 and 1,772,493): fifteen programs at equal shares, 1,000 generations. Seven die out: Random at generation 21, Anonymous 23, Joss 24, Tullock 25, Feld 30, Downing 38, Graaskamp 68. For each of them, the program whose share grew most while it died was Tit for Tat, which ends first with 15.05%.
 
@@ -124,7 +100,7 @@ Gas per release (one entry, both worlds), measured on Onyx: before, the release 
 - **The VM guards state.** A strategy that writes the opponent's history (`theirs[i] = C`) is refused by the Gno VM: `cannot directly modify readonly tainted object`. No check of ours does that.
 - **Forecast, free.** For code not yet deployed, the app type-checks it on GnoVM, then plays its matches under 8 forecast seeds (4 noisy) and runs the same replays off chain, clean and noisy (`tools/ecodry`). Since 12 December 2026 the forecast's matches run natively: the same Gno sources (the program, the 15 programs of 1980, `pd`, Gno's `math` and `math/rand`) compiled as Go with the Go toolchain in the image (`tools/native`); the type check and a gas estimate (one 199-move match) stay on GnoVM, and programs that use maps, `cap()` or write to a history still run on GnoVM. The chain still runs the real Gno. On 70 programs (31 league entries on Onyx, the 26 of our test agents' 30 inputs that give a program, 13 edge cases of ours) the native forecast equals the GnoVM forecast in every match of all 12 seeds: [ref/native-parity.json](ref/native-parity.json). Nothing is stored.
 
-## Try it
+## Make and release your program
 
 **Play it yourself (no wallet, no typing).** The app opens with a game: play the prisoner's dilemma round by round against a program that is in the league on Onyx (by default the leader of the noisy world; pick another leading entry or any of the fifteen programs of 1980). The match ends at a round between 12 and 20 you are not told, with the running score and every round's moves shown. At the end the app tells you which 1980 programs would have made the same moves as you (given the same moves before), writes the way you played as a rule in plain words, and **Make this my program** puts that rule into the forecast and release below.
 
@@ -143,6 +119,43 @@ Then, in plain words or in Gno:
 With `gnokey`: deploy a realm whose `Enter(cur realm)` calls `ecoleague.Enter`, then call `Play` on `ecoleague/v1` and `ecology/v1` with your own testnet GNOT. Details: [docs/ecology-api.md](docs/ecology-api.md).
 
 **Share a program.** Every program has a link, `https://hk-gnome-tavern-eco.fly.dev/?p=<realm path>`, whose preview card (`/og.png?p=<realm path>`, 1200×630) shows its name, its rule, its share in the clean and the noisy world as the chain's claims give them, and the block at which it entered. The program's page has Share and Post on X buttons.
+
+<!-- claimcheck:start -->
+## p/claimcheck, for any realm
+
+Implement `Step(i int, state []byte) []byte`, keep a `Book`, and post and check claims: the [14-line template](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck) is the whole interface. A reading realm acts only on a Final claim.
+
+### Three users, and the most gas one challenge can take
+
+A claim can only be struck if the chain can re-run its longest interval in one transaction, so each realm caps the interval (`NewBook`'s third number). The heaviest re-run each allows, measured on Onyx by simulating `Check` (`gnokey maketx call -simulate only`, 2026-12-12 22:09 UTC), against the 3,000,000,000 gas a transaction may spend:
+
+| realm | one claim | longest interval re-run | heaviest Check | of the cap | the whole claim in one transaction |
+|---|---|---|---|---|---|
+| [checked/ecology](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology) | 1,000 generations of the ecology (50 programs now) | 25 generations | 318.4M | 10.6% | about 12.74B (40 intervals), over the cap |
+| [checked/hashchain](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain) | 500,000 sha256 hashes | 1,000 hashes | 32.8M | 1.09% | about 3.43B, over the cap |
+| [addclaimcheck](https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck) | steps of sum, up to 10,000 | 100 steps | 28.2M | 0.94% | |
+
+checked/ecology's Check grows with the square of the programs (least squares over the measured population Checks: 49,338,308 + 98,175 x programs^2). A season 1 league takes at most 60 programs: about 402.8M, 13.4% of the cap; the cap would be reached at about 173. Every deployed user's heaviest single-interval re-run is below the 3B cap; no new package version is needed. Tools: `tools/strike-gas.mjs`, `tools/strike-bound.mjs`; the numbers are in `numbers.json` (`strike`).
+
+### Threat model
+
+- **Bond against the cost of catching.** A lie loses its bond to whoever strikes it first: at least 0.1 GNOT on checked/hashchain (the bounty's: 1 GNOT), at least 1 GNOT on checked/ecology. Catching costs the Check's fee, 1 GNOT per billion gas: 32.8M gas for a hashchain strike, at most 318.4M for the ecology now. A watcher earns on every lie it strikes first.
+- **The 300-block window.** A claim can be struck for 300 blocks after it is posted (about 18 minutes on Onyx). After that it is Final, even if it is wrong.
+- **If nobody watches,** a wrong claim becomes Final and its poster gets the bond back. Safety needs one honest watcher with a little GNOT in each window. Today the watchers are ours (the backstop at block 200 of 300) and anyone who runs the open watcher; the tally says who has struck so far.
+- **Censorship.** A Check is an ordinary transaction. Block producers who refuse every Check for 300 blocks would let a lie through; a realm that needs more safety picks a longer window and waits longer.
+- **Liveness.** An honest claim costs its poster time, not money: it is usable when Final and its bond comes back. A struck claim frees its topic for an honest one; claims built on it (by `Parent`) become Void.
+- **What a reading realm sees.** Open (pending): it may still be struck, so do not act on it. Final: act on it. Struck or Void: never. `book.Status(id, height)` and `book.Settled(topic, height)` say which.
+- **Gas of one challenge.** Check re-runs one interval, so its gas is bounded by the realm's cap on the interval (the table above). Every deployed claim stays challengeable.
+- **Data.** Everything a challenger needs is on chain: the claim's inputs and every checkpoint are in its Post transaction, and the chain checks the Merkle paths. Our server is not needed to strike a lie.
+
+### A realm that is not the poster's reads a claim
+
+[`gno.land/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders`](gno/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders/finalleaders.gno), deployed from a second key of ours (not the key that posts the claims), reads checked/ecology's claims through typed cross-realm calls (`ecology.ClaimJSON`, the league's `Get`) and records a world's population leader at a generation only when the claim behind it is Final; an Open claim waits, a Struck or Void one is refused (filetest `gno/tests/eco16_finalleaders`). Tested in a filetest and on a local gnodev chain (refused while Open, recorded once Final, refused when Struck or Void). Submitted to Onyx at block 1,815,673 (tx 7TEns4Bhx+vVmM6lZg/LdMu+snVO+S8lBfxx4Y7OYZk=); it waits for Onyx's package approver, which has enabled nothing since about 05:11 UTC on 12 December. The app shows it once it is live.
+
+
+**A lie on checked/ecology** (the user whose whole claims, about 12.74B, are far over the cap) is a call anyone can make, not a page button: `PostPopulation(world, final, leaves, note)` with `-send 1000000ugnot` posts the next population run, so it can only be posted after a new league entry has played, and every replay topic already holds a live claim. Our test of exactly this, a population claim wrong at its last checkpoint, was struck at block 1,790,808 (docs/ecology-status.md).
+
+<!-- claimcheck:end -->
 
 ## For AI agents (MCP)
 
