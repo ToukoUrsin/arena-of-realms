@@ -47,9 +47,9 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
   benched. On 12 December 07:00 UTC each league held 35 entries (10 left).
 - The app now checks the room before deploying or counting a free release. When a league is full it says
   so and deploys nothing. `/api/eco/quota` returns `league {left, max}` and the page shows the room left
-  once 10 or fewer remain. Our test agents no longer spend entries unless a test needs one: Judge Two of
-  Three (a builder test) is not resumed when approval returns (`RESUME_SKIP` in fly.eco.toml); Grudge
-  Counter still is.
+  once 10 or fewer remain. Our test agents no longer spend entries unless a test needs one: neither
+  Judge Two of Three nor Grudge Counter (both releases by our test agents) is resumed when approval returns
+  (`RESUME_SKIP` in fly.eco.toml), so they take no entry.
 
 ## Slow approvals, resumed releases, refunds (12 December 2026, app v=81)
 
