@@ -17,8 +17,10 @@ export const INDEXER = "https://indexer.onyx.testnets.gno.land/graphql/query";
 export const GNOSCAN = "https://gnoscan.io";
 // the realm's rules (checked/hashchain: NewBook(100000, 300, 1000, 1025))
 export const MIN_BOND = 100_000, WINDOW = 300, MAX_EVERY = 1000, MAX_POINTS = 1025, TX_GAS_CAP = 3_000_000_000;
-// a test lie: 100,000 hashes, a checkpoint every 1,000 (101 checkpoints; one challenge re-runs 1,000 hashes)
-export const STEPS = 100_000, EVERY = 1000;
+// a test lie: 500,000 hashes, a checkpoint every 1,000 (501 checkpoints; one challenge re-runs 1,000 hashes). Re-running
+// the whole chain would take about 3.4B gas (6,827 gas a hash, measured), over the 3B a transaction may spend; posting it
+// takes about 569M gas (measured by simulation, 12 December 2026)
+export const STEPS = 500_000, EVERY = 1000;
 // our keys: tavern (the realms' builder), tavern-treasury and its next three addresses (the noisy lane, the rule tables,
 // the bounty bot and backstop), tavern2, and the guest keys our own test runs used through the page before the page
 // marked builder tests in the memo (12 December 2026)
@@ -55,7 +57,22 @@ export function lie(seed, { interval, kind = "step", steps = STEPS, every = EVER
     states.push(s);
   }
   const leaves = states.map((x, k2) => leaf(k2, x));
-  return { seed, steps, every, points: n, interval: c, wrongStep: bad + 1, final: states[n - 1], leaves, args: [seed, String(steps), String(every), hex(states[n - 1]), csv(leaves)] };
+  return { seed, steps, every, points: n, interval: c, wrongStep: bad + 1, final: states[n - 1], states, leaves, args: [seed, String(steps), String(every), hex(states[n - 1]), csv(leaves)] };
+}
+
+// the same, yielding to the event loop every 20,000 hashes (the app server recomputes while it serves pages)
+export async function honestAsync(seed, steps = STEPS, every = EVERY) {
+  const n = points(steps, every), states = [sha(Buffer.from(seed, "utf8"))];
+  let s = states[0], k = 0;
+  for (let c = 1; c < n; c++) {
+    for (let i = at(c - 1, steps, every); i < at(c, steps, every); i++) { s = sha(s); if (++k % 20000 === 0) await new Promise((r) => setImmediate(r)); }
+    states.push(s);
+  }
+  return { steps, every, states, leaves: states.map((x, c) => leaf(c, x)) };
+}
+export async function verdictAsync(post) {
+  const h = await honestAsync(post.seed, post.steps, post.every);
+  return { interval: firstWrong(h.leaves, post.leaves), honest: h };
 }
 
 // the first wrong interval of a claim posted with these arguments (-1: every checkpoint is right)

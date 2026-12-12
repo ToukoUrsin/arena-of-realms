@@ -58,6 +58,15 @@ opens it). Every number below is in `numbers.json` (`strike`, `tools/strike-numb
   recorded once Final). The page shows it only once Onyx has enabled it.
 - **Threat model**: README and page (bond against the cost of catching, the window, nobody watching, censorship,
   liveness, Open/Final/Struck/Void as a reader sees them, the per-interval gas bound, data on chain).
+- **Follow-up (22:10 UTC): the lies are over the cap as a whole.** Page and bounty lies are now 500,000 hashes with a
+  checkpoint every 1,000 (501 checkpoints): re-running one whole would take about 3.43B gas (20.3M + 6,827 x 500,000),
+  over the 3B cap, while a Check still re-runs 1,000 hashes. Post gas measured by simulation: 512.5M at 450,000 hashes,
+  568.5M at 500,000 (under the 600M asked for), storage 3,022 bytes. A lie now costs about 1 GNOT of fee and storage
+  besides its bond, so the bounty is about every 150 min, at most 9 a day (fly.eco.toml), and the page allows 8 lies a
+  day in all (2 per network address); a guest is funded to 1.4 GNOT for a lie. The server's own lies keep their true
+  checkpoint states, and other claims are recomputed once without blocking requests (tools/strike-core.mjs honestAsync).
+  A lie on checked/ecology stays a documented call (README, page): a wrong population claim can only be posted after a
+  new league entry has played, and every replay topic holds a live claim.
 - **numbers.mjs** now asks several RPCs in turn (Onyx's main RPC answered 502 tonight) and, when no node answers
   noisy/ecology's heavy HistoryJSON, keeps the last computed `noisy` section (that realm stopped at generation 18,000
   on 11 December and never changes). README's strike part is written from numbers.json by `tools/readme-strike.mjs`.

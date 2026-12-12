@@ -30,10 +30,10 @@ export function strikeApi(h) {
   const BOUNTY = env("STRIKE_BOUNTY", "on") === "on" && h.hasTreasury();
   const BOUNTY_BOND = +env("STRIKE_BOUNTY_BOND", 1_000_000), BOUNTY_MEAN_MIN = +env("STRIKE_BOUNTY_MEAN_MIN", 60);
   const BOUNTY_PER_DAY = +env("STRIKE_BOUNTY_PER_DAY", 24), BOUNTY_FLOOR = +env("STRIKE_BOUNTY_FLOOR", 2_000_000);
-  const LIES_PER_IP = +env("STRIKE_LIES_PER_IP", 2), LIES_PER_DAY = +env("STRIKE_LIES_PER_DAY", 20);
+  const LIES_PER_IP = +env("STRIKE_LIES_PER_IP", 2), LIES_PER_DAY = +env("STRIKE_LIES_PER_DAY", 8);
   const CATCHES_PER_IP = +env("STRIKE_CATCHES_PER_IP", 6), CATCHES_PER_DAY = +env("STRIKE_CATCHES_PER_DAY", 60);
   const TREASURY_FLOOR = +env("STRIKE_TREASURY_FLOOR", 31_000_000);      // judges' guest paths keep at least 30 GNOT
-  const LIE_FUND = 800_000, CATCH_FUND = 250_000;                          // what a guest needs: bond + fee + deposit; a Check's fee
+  const LIE_FUND = 1_400_000, CATCH_FUND = 250_000;                          // what a guest needs: bond + fee + deposit; a Check's fee
   const OURS = new Set([...S.OUR_KEYS, ...String(env("OUR_ADDRESSES", "")).split(",").filter(Boolean)]);
   const note = (...a) => console.log(new Date().toISOString(), "strike:", ...a);
 
@@ -65,18 +65,20 @@ export function strikeApi(h) {
       if (xs.length) st.txTo = Math.max(st.txTo, xs.at(-1).block_height - 1); // the last block again next time (it may grow)
     } catch (e) { st.error = "tx indexer: " + String(e.message || e).slice(0, 160); }
     st.at = Date.now();
-    for (const c of all()) judge(c);
+    for (const c of all()) await judge(c);
     return st;
   }
-  function judge(c) {
+  // a claim's verdict: recomputed once from its Post arguments (500,000 hashes, yielding to requests as it goes); this
+  // server's own lies are known when posted
+  const judging = new Map();
+  async function judge(c) {
     if (verdicts.has(c.id)) return verdicts.get(c.id);
     if (c.status === "struck") { const v = { interval: c.interval, struck: true }; verdicts.set(c.id, v); return v; }
     const p = posts.get(c.id) || S.postOf(c, st.txs);
     if (!p) return null;
     posts.set(c.id, p);
-    const v = S.verdict(p);
-    verdicts.set(c.id, { interval: v.interval, honest: v.honest });
-    return verdicts.get(c.id);
+    if (!judging.has(c.id)) judging.set(c.id, S.verdictAsync(p).then((v) => { verdicts.set(c.id, { interval: v.interval, honest: v.honest }); return verdicts.get(c.id); }).finally(() => judging.delete(c.id)));
+    return judging.get(c.id);
   }
   const all = () => st.claims.filter(Boolean);
   const fresh = () => (Date.now() - st.at > 10_000 ? refresh() : st);
@@ -135,7 +137,7 @@ export function strikeApi(h) {
   // ---- posting a lie (a guest's or the bounty's) and striking one
   async function postLie(key, { kind, interval, bond, memo, seed }) {
     const L = S.lie(seed, { kind, interval });
-    const r = await h.locked(key.name, () => h.call(key, "Post", L.args, { pkg: REALM, send: bond, deposit: 1_000_000, max: 200_000_000, memo }));
+    const r = await h.locked(key.name, () => h.call(key, "Post", L.args, { pkg: REALM, send: bond, deposit: 1_000_000, max: 750_000_000, memo }));
     // the id: Post returns it as an int, which the server's tx reader does not parse; the claim in that block with this final
     let id = parseInt(String(r.result).replace(/[^0-9]/g, ""), 10);
     if (!Number.isInteger(id)) {
@@ -144,16 +146,18 @@ export function strikeApi(h) {
     }
     if (Number.isInteger(id)) {
       posts.set(id, { seed, steps: L.steps, every: L.every, final: S.hex(L.final), leaves: L.leaves, hash: r.hash, gasUsed: r.gasUsed, caller: key.addr });
+      // the lie's checkpoints up to its wrong interval are the true ones: Check needs only the true state at that checkpoint
+      verdicts.set(id, { interval: L.interval, honest: { states: L.states } });
       st.claims[id] = st.claims[id] || { id, status: "open", poster: key.addr, bond, posted: r.height, until: r.height + S.WINDOW, steps: L.steps, every: L.every, points: L.points, final: S.hex(L.final), struckAt: 0, challenger: "", interval: -1 };
       st.txs.push({ hash: r.hash, block_height: r.height, gas_used: r.gasUsed, memo, messages: [{ value: { func: "Post", caller: key.addr, args: [seed, String(L.steps), String(L.every), S.hex(L.final), "(leaves)"] } }] });
     }
     return { id, height: r.height, gasUsed: r.gasUsed, hash: r.hash, link: txLink(r.hash), interval: L.interval, wrongStep: L.wrongStep, steps: L.steps, every: L.every, points: L.points, bond, seed };
   }
   async function strike(key, c, memo) {
-    const v = judge(c);
+    const v = await judge(c);
     if (!v) throw Object.assign(new Error("claim " + c.id + "'s checkpoints are not in the tx indexer yet; try again in a few seconds"), { code: 503 });
     if (v.interval < 0) throw Object.assign(new Error("claim " + c.id + " is right: all " + c.points + " checkpoints match the hash chain recomputed here, so a Check would only agree"), { code: 400 });
-    if (!v.honest) v.honest = S.honest(posts.get(c.id).seed, c.steps, c.every);
+    if (!v.honest) v.honest = await S.honestAsync(posts.get(c.id).seed, c.steps, c.every);
     const args = S.checkArgs(c.id, v.interval, v.honest, posts.get(c.id).leaves);
     const r = await h.locked(key.name, () => h.call(key, "Check", args, { pkg: REALM, max: 150_000_000, memo }));
     // the tally reads who struck from the transaction's memo: keep this one until the tx indexer has it
@@ -176,7 +180,7 @@ export function strikeApi(h) {
         // backstop: a wrong open claim, anyone's, BACKSTOP blocks into its window
         for (const c of all()) {
           if (c.status !== "open" || st.height - c.posted < BACKSTOP) continue;
-          const v = judge(c);
+          const v = await judge(c);
           if (!v || v.interval < 0 || v.tried) continue;
           v.tried = true;
           try { const r = await strike(key, c, MEMO.backstop); note("backstop struck", c.id, r.result, r.height, r.gasUsed); }
@@ -257,7 +261,7 @@ export function strikeApi(h) {
         st.claims[id] = c;
         if (c.status === "struck") throw Object.assign(new Error("claim " + id + " was struck already, at block " + c.struckAt + " by " + c.challenger), { code: 409 });
         if (c.status !== "open") throw Object.assign(new Error("claim " + id + "'s 300-block window has passed: it is " + c.status + " and can no longer be struck"), { code: 409 });
-        if (!judge(c)) await refresh();
+        if (!(await judge(c))) await refresh();
         const count = allow(req, "catches");
         const key = await h.guest(req, res, true);
         await h.topUp(key, CATCH_FUND, TREASURY_FLOOR);

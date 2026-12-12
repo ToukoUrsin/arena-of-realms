@@ -31,15 +31,22 @@ async function api(path, body) {
 }
 
 // where the wrong step goes
-(function fillWhere() {
-  const s = $("sc-where");
+let filled = 0;
+function fillWhere() {
+  if (filled === S.points) return;
+  filled = S.points;
+  const s = $("sc-where"), keep = s.value;
+  s.textContent = "";
   const o = (v, t) => { const e = document.createElement("option"); e.value = v; e.textContent = t; s.append(e); };
   o("", "Somewhere random");
-  for (let c = 0; c < 100; c++) o(String(c), "In hashes " + n(c * 1000 + 1) + " to " + n((c + 1) * 1000) + " (interval " + c + ")");
+  for (let c = 0; c < S.points - 1; c++) o(String(c), "In hashes " + n(c * S.every + 1) + " to " + n(Math.min(S.steps, (c + 1) * S.every)) + " (interval " + c + ")");
   o("final", "Only the final hash");
-})();
+  s.value = keep;
+}
 
 function full() { return S && S.gas && S.gas.hashchain ? S.gas.hashchain : null; }
+// the gas of re-running a whole chain of steps hashes in one transaction: the fixed part of a Check plus the measured gas per hash
+const wholeGas = (steps) => { const g = full(); return g ? g.overhead + g.perHash * steps : null; };
 
 function renderTally() {
   const t = S.tally;
@@ -60,7 +67,7 @@ function renderTally() {
 function renderOpen() {
   const open = S.open.slice().sort((a, b) => a.posted - b.posted);
   const b = S.bountyKey, rules = S.bounty;
-  $("sc-bounty").innerHTML = (rules ? "Bounty: our bot posts a wrong claim with a " + gnot(rules.bond) + " bond about once an hour" + (b && b.nextAt && !open.some((c) => c.bounty) ? " (the next one at about " + esc(new Date(b.nextAt).toISOString().slice(11, 16)) + " UTC)" : "") + ", from " + link(S.gnoweb + "/u/" + (b ? b.address : ""), b ? short(b.address) : "its key") + ". " : "") +
+  $("sc-bounty").innerHTML = (rules ? "Bounty: our bot posts a wrong claim with a " + gnot(rules.bond) + " bond at random times, about every " + (rules.meanMinutes >= 90 ? (rules.meanMinutes / 60).toLocaleString("en", { maximumFractionDigits: 1 }) + " hours" : rules.meanMinutes + " minutes") + (b && b.nextAt && !open.some((c) => c.bounty) ? " (the next one at about " + esc(new Date(b.nextAt).toISOString().slice(11, 16)) + " UTC)" : "") + ", from " + link(S.gnoweb + "/u/" + (b ? b.address : ""), b ? short(b.address) : "its key") + ". " : "") +
     "Whoever strikes a wrong claim first takes its bond. Our own watcher strikes only after " + n(S.backstopAfter) + " of the " + n(S.window) + " blocks a claim stays open (about 12 of 18 minutes), so anyone else can win first.";
   const t = $("sc-open");
   if (!open.length) { t.innerHTML = "<tbody><tr><td class=\"dead\">No claim is open right now." + (rules ? " The bounty's next lie comes at a random time; post your own above." : "") + "</td></tr></tbody>"; return; }
@@ -91,10 +98,11 @@ function renderUsers() {
   $("users").innerHTML = "<thead><tr><th>Realm</th><th>One claim</th><th>Longest interval the chain re-runs</th><th class=\"n\">Heaviest Check</th><th class=\"n\">Of the 3B cap</th><th>The whole claim in one transaction</th></tr></thead><tbody>" +
     row("checked/ecology", gw + "/r/" + e.realm.replace(/^gno\.land\/r\//, ""), "1,000 generations of Axelrod's ecology (" + n(popMax.programs) + " programs now)", "25 generations", mgas(e.heaviest), pct(e.heaviest, cap) + " (at " + n(e.seasonMax.programs) + " programs, a full league: about " + mgas(e.seasonMax.gas) + ", " + pct(e.seasonMax.gas, cap) + ")",
       "about " + mgas(40 * e.heaviest) + " (40 intervals), over the cap") +
-    row("checked/hashchain", S.page, n(S.steps) + " sha256 hashes (the test lies above)", n(b.hashchain.maxEvery) + " hashes", mgas(b.hashchain.heaviest), pct(b.hashchain.heaviest, cap), hc ? "about " + mgas(hc.full100k) + " (" + n(hc.perHash) + " gas a hash)" : "") +
+    row("checked/hashchain", S.page, n(S.steps) + " sha256 hashes (the test lies above)", n(b.hashchain.maxEvery) + " hashes", mgas(b.hashchain.heaviest), pct(b.hashchain.heaviest, cap), hc ? "about " + mgas(wholeGas(S.steps)) + " (" + n(hc.perHash) + " gas a hash), " + (wholeGas(S.steps) > cap ? "over the cap" : "under the cap") : "") +
     row("addclaimcheck", gw + "/r/" + b.addclaimcheck.realm.replace(/^gno\.land\/r\//, ""), "steps of sum, up to 10,000", n(b.addclaimcheck.maxEvery) + " steps", mgas(b.addclaimcheck.heaviest), pct(b.addclaimcheck.heaviest, cap), "") + "</tbody>";
   $("users-note").innerHTML = "Measured " + esc(String(b.at).slice(0, 16).replace("T", " ")) + " UTC. checked/ecology's Check grows with the square of the programs (fit over the measured population Checks: " + n(e.fit.a) + " + " + n(e.fit.b) + " × programs²); a season 1 league takes at most " + n(e.seasonMax.programs) +
     " programs, and the cap would be reached at about " + n(e.programsAtCap) + ". " + esc(b.verdict.replace(/^every/, "Every")) + ".";
+  $("sc-eco").innerHTML = "A lie on checked/ecology, the user whose whole claims (about " + mgas(40 * e.heaviest) + " gas each) are far over the cap, is a call anyone can make rather than a button here: <code>PostPopulation(world, final, leaves, note)</code> with a 1 GNOT bond posts the next population run, so it can only be posted after a new league entry has played (every replay already has a live claim). Our own test of it, a population claim wrong in its last checkpoint, was struck on 11 December.";
   const h = hc && b.hashchain;
   $("tm-gas").textContent = "Check re-runs one interval, so its gas is bounded by the realm's cap on the interval: the heaviest measured is " + mgas(e.heaviest) + " for checked/ecology (" + pct(e.heaviest, cap) + " of the cap), " + mgas(b.hashchain.heaviest) + " for checked/hashchain and " + mgas(b.addclaimcheck.heaviest) + " for addclaimcheck. Every claim stays challengeable.";
   const sg = S.tally.strikeGas;
@@ -121,6 +129,10 @@ function renderMine() {
 async function load() {
   try { S = await api("/api/strike"); S.gnoweb = S.page.replace(/\/r\/.*$/, ""); }
   catch (e) { $("sc-who").textContent = "Could not read the claims just now (" + e.message + "); trying again."; return; }
+  fillWhere();
+  $("sc-steps").textContent = n(S.steps);
+  const wg = wholeGas(S.steps);
+  if (wg) $("sc-full").textContent = "about " + mgas(wg) + " gas, more than the 3B one transaction may spend";
   renderTally(); renderOpen(); renderAll(); renderMine();
   try { renderUsers(); } catch (e) { $("users-note").textContent = "Could not show the measurements (" + e.message + ")."; }
   renderReader();
@@ -156,7 +168,7 @@ async function catchIt(id) {
       "<dt>Blocks from lie to strike</dt><dd>" + n(r.blocks) + " (posted at " + n(r.posted) + ", struck at " + n(r.height) + ")</dd>" +
       "<dt>What the chain re-ran</dt><dd>hashes " + n(r.hashes[0] + 1) + " to " + n(r.hashes[1]) + ", 1,000 of " + n(r.steps) + "</dd>" +
       "<dt>Gas of this challenge</dt><dd>" + mgas(r.gasUsed) + ", " + pct(r.gasUsed, cap) + " of the 3B a transaction may spend</dd>" +
-      (g ? "<dt>Re-running all " + n(r.steps) + " hashes</dt><dd>about " + mgas(g.full100k) + " (estimate: " + n(g.perHash) + " gas a hash, measured)</dd>" : "") +
+      (g ? "<dt>Re-running all " + n(r.steps) + " hashes</dt><dd>about " + mgas(wholeGas(r.steps)) + ", " + (wholeGas(r.steps) > cap ? "over" : "under") + " the 3B cap: no single transaction could check it (estimate: " + n(g.perHash) + " gas a hash, measured)</dd>" : "") +
       "<dt>The bond</dt><dd>" + gnot(r.bond) + " from the claim to your test key " + esc(short(r.address)) + ": its balance went from " + gnot(r.before) + " to " + gnot(r.after) + " (after the Check's fee)</dd>" +
       "<dt>On chain</dt><dd>" + link(r.link, "the strike on gnoscan") + "</dd></dl>";
     if (mine && mine.id === id) mine = null;
