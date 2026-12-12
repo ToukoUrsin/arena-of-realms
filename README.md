@@ -5,7 +5,7 @@
 In 1984 Robert Axelrod stopped reading his tournament as a league table and ran it as a population: each generation, a program's share grows by how well it scores against everyone as they are now. Programs that live by exploiting others run out of others. Here the fifteen programs of 1980 are realms, a league realm plays every pair, and an ecology realm runs Axelrod's rule on chain, in exact integers.
 
 - App (no wallet needed, or sign with Adena): https://hk-gnome-tavern-eco.fly.dev
-- The population on gnoweb, drawn by the realm's own `Render`: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1
+- The shared population: since 11 December 2026 each run of it is a claim on `checked/ecology` (below), and the app draws every view of it (chart, program pages, sidebar, noisy world) from those claims, one population with one generation number (`GET /api/eco/pop?world=clean|noisy`). The run it played before that with `Play` transactions is drawn by `ecology/v1`'s own `Render`: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v1
 - Every entry replayed in 1980, ranked: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecology/v2
 - The noisy world: https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/ecology (and `noisy/league`, `noisy/replay`)
 - The runs as claims the chain checks on challenge (since 11 December 2026): https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology (package `p/claimcheck`)
@@ -29,7 +29,7 @@ Axelrod (1984, pp. 182–183) reran his first round with a 1% chance of misperce
 
 - Founding: Tit for Tat still wins (72.54%, then Downing 18.29%, Graaskamp 9.18%; 12 die out).
 - The shared noisy population moves with each entry (1,000 generations after each): Tit for Two Tats 1% → 57.74%; Generous Tit for Tat 1% → 98.22%; Tit for Tat dies out at generation 3,979, Tit for Two Tats at 7,673. Two-Betrayal Strike 1% → 15.52%. At generation 13,000: Generous Tit for Tat 72.34%, Two-Betrayal Strike 18.19%, Forgiving Copycat 4.72%, and Odd Grudge (our live test through the app) 1% → 4.34%.
-- Each entry's replay of 1980, clean vs noisy: Tit for Tat ends with 12.7–16.0% in all 19 clean replays and below 0.01% in 9 of 19 noisy ones (18 run by `ecology/v2` and `noisy/replay`, the 19th a checked claim). Generous Tit for Tat: 1st with 14.19% clean, 1st with 99.998% noisy. Quarter Test: dies out clean, 1st with 83.86% noisy.
+- Each entry's replay of 1980, clean vs noisy: Tit for Tat ends with 12.49–16.00% in all 32 clean replays and below 0.01% in 17 of 32 noisy ones (block 1,795,498; the replays before 11 December run by `ecology/v2` and `noisy/replay`, the later ones checked claims). Live: `GET /api/eco/replays` and `/api/eco/noisy/replays`, field `tft` (lowest, highest, count below 0.01%, and the block). Generous Tit for Tat: 1st with 14.19% clean, 1st with 99.998% noisy. Quarter Test: dies out clean, 1st with 83.86% noisy.
 - Parity: `ref/noisy_parity.py` re-derives every game length and misread from the revealed seeds and matches the chain's points and moves in 144 of 144 cells (115,574 moves, 1.01% misread). The noisy founding run matches Python axelrod to 1.0e-11 (11 units of 2^-40).
 
 ## The chain checks instead of re-running (since 2026-12-11)
@@ -115,8 +115,8 @@ Anyone can make a room (for example "ECON 101 week 5") on the app's Rooms sectio
 | gas of a Step that skips extinct programs (measured, not deployed) | 1,000 generations of the founding 15: 1,061,372,400 → 572,003,685 gas (46% less), same shares to the unit |
 | claims (11 December 2026, Onyx) | post: 39.7M to 65.1M gas a replay, 61.2M to 108.4M a population run; a whole release 3.06B gas in 13 txs (was 14.73B in 29); challenge 21.7M (100 hashes) to 169.7M; release 5.6M to 7.1M |
 | forecast processor time on the app's machine (shared-cpu-1x, 512 MB; whole-machine /proc/stat around one check, 12 December 2026) | 1.43 to 1.63 CPU-s, 1.6 to 1.7 s wall (first check after a boot 3.9 s); GnoVM forecast: about 10 CPU-s (median 10.0 s vs native 1.18 s in ref/native-parity.json) |
-| no-wallet release, click to clean result (live, 12 December 2026) | two in a row: 59.1 s and 56.0 s (forecast reused, not re-run; about 35 s of each is Onyx's package approver); in the browser 50 s; all steps done 80 to 90 s |
-| two releases at once on the one shared-cpu-1x machine (live, 12 December 2026, both forecast first) | both done: clean result after 89.1 s and 87.1 s, all steps 128.4 s and 126.3 s; home reads during it p50 68 to 169 ms by endpoint, max 0.92 s, all 200 (11 December: 200 s, second check refused) |
+| no-wallet release, click to clean result (live, 12 December 2026) | one at a time: 56.0 s, 59.1 s (about 01:00 UTC) and 68.5 s (02:40 UTC; Onyx's package approver took 41.5 s of it); all steps done 80 to 90 s. Our test agents measured 78 to 83 s for a release that day. The approver's time varies; the rest is about 25 s |
+| two releases at once on the one shared-cpu-1x machine (live, 12 December 2026, both forecast first) | both done: clean result after 89.1 s and 87.1 s (01:00 UTC) and 77.5 s and 79.7 s (02:45 UTC), all steps 122.9 to 128.4 s; home reads during it p50 68 to 169 ms by endpoint, max 0.92 s, all 200 (11 December: 200 s, second check refused) |
 
 ## Limits
 

@@ -12,6 +12,13 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 - **Claims folded.** The claims section is a closed "For builders" block, one click open.
 - **Input check fixes:** no silent cut at 500 characters (red counter, the server's limit message, nothing sent); the writer notes text that ends mid-sentence; no tie note for a majority of an odd window; names keep `%` and `+`; a generic name ("Strategy") is replaced by the request's first words; a syntax error reads "It does not compile (line N): …"; `/api/eco/room` always has `asOf` (block height).
 - **Tests (drun, local server against Onyx):** opponents (21), 14 moves against Nice Tester, like, describe, `/og.png` home and program (PNG 1200×630), meta tags on `/?p=`, MCP initialize / notifications (202) / tools/list / GET (405) / unknown tool / forecast with Gno ("ends 1st–3rd of 16"), check with a syntax error (stage compile, line 2), room `asOf` {height 1795167, live}.
+- **One population (later the same day).** The home chart, the "now" line, the events, the program pages and the noisy section all read the claims chain (`GET /api/eco/pop`: every live population claim recomputed on the server from the league's stored matches, a point every 25 generations, each run checked against the final state on chain; 30 of 30 claims per world matched). ecology/v1 and noisy/ecology are linked as the earlier Play-based runs. The noisy lede's figures (72.54%, 57.74%, 98.22%, Tit for Tat extinct at 3,979) are the same in the claims chain.
+- **Claim wording:** "claimed at block N by this app's server key, open to challenge until block M" / "final at block M, unchallenged" / "struck at block S"; replay heads say which claim. Claims table rows are linkable: `/#claim-0` (struck test claim), `/#claim-1` (void). checked/ecology's `Render` ignores its path, so gnoweb has no per-claim URL.
+- **Live figures:** `/api/eco/replays` and `/api/eco/noisy/replays` carry `tft` {replays, min, max, below0001, height}: at block 1,795,498, Tit for Tat ends 12.49–16.00% in all 32 clean replays, below 0.01% in 17 of 32 noisy ones. Claims caption shows gas ranges per transaction kind from the server's log.
+- **Release timing (live, 02:40–02:50 UTC):** one release: clean result 68.5 s, all steps 89.2 s (Onyx's approver 41.5 s). Two at once: clean result 77.5 s and 79.7 s, all steps 122.9 s and 125.0 s. Entries: Builder timing test 12A/12B/12C (in ref/builder-tests.json).
+- **Forecast spread explained:** the seeds depend on the code, but each match's length also depends on the program's place in the league, which moves with each new entry; the caption says so.
+- Writer: "The model declined" shows once.
+
 
 ## Faster forecast and release (12 December 2026, deployed 01:09 UTC, app v=69)
 
