@@ -3,6 +3,42 @@
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
 (hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 04:00 UTC.
 
+## Slow approvals, resumed releases, refunds (12 December 2026, app v=81)
+
+- **What happened.** Two no-wallet releases by our test agents, Grudge Counter (grudgecounter40ac,
+  deployed at block 1,799,093, 05:33 UTC) and Judge Two of Three (judgetwoofthreebf68, block 1,799,212,
+  05:40 UTC), stopped after 10 minutes at "Wait for Onyx's code approvers". Not our RPC: the last
+  MsgEnablePackage on Onyx was at block 1,798,719 (about 05:10:55 UTC), and Onyx's package checker
+  (https://gpas.onyx.testnets.gno.land/) shows "degraded" with its last pass at 05:11:28 UTC. Approvals
+  before that took 25 to 30 s (median 27 s, last 6). Neither package was enabled on any of our 3 RPCs as
+  of 06:20 UTC. Both entries stay labelled builder tests (ref/builder-tests.json, BUILDER_TESTS).
+- **A slow approval no longer ends a release.** The server waits up to 90 min, asking every RPC it knows
+  (app/server.mjs `isLive`), then enters, plays and posts claims by itself. Every 60 s it also scans the
+  chain (app/eco.mjs `scanStuck`): packages deployed in the last 8,000 blocks by an address our treasury
+  funded that are not in the clean league are picked up again (at most 3 times each), so a release survives
+  a restart or a deploy. A job keeps one id per realm path. The visitor can leave and come back to the job
+  link or the program page, which says the release is waiting and since when. After the v=81 deploy both
+  releases above were picked up within seconds and wait at the "live" step.
+- **Honest ETA.** `GET /api/eco/approver` (app/approver.mjs, cached 60 s) reads the last 8 approvals from
+  the indexer, their latency (enable block time minus deploy block time) and the checker's mode. When the
+  checker is degraded or nothing was enabled for 10 min, the page says "Onyx's approvers are slower than
+  usual right now (last approval N min ago; their package checker last ran at HH:MM UTC)" and the ETA is
+  "unknown" instead of a number.
+- **Quota.** A free entry counts only once its realm is entered. A release that fails before Enter, for any
+  reason, gives the entry back and says so. Nothing is counted on Write or "Make this my program". The
+  "3 of 3 to 2 of 3" drop came from the visitor line showing the smaller of the day's total left and the
+  address's own left without saying which; the text now says when the day's total is the limit. The
+  counters live in the server's state file, which a deploy of the app resets.
+- **Play.** The default opponent is Tit for Tat (1980/tft). Each share in the opponent list names its world
+  ("leads the noisy world, 73.2%", "clean world, 11.2%"). When the rule read from your moves dies out in
+  every forecast seed or never passes 1%, the page says it is a weak one, with its forecast, and offers one
+  variant (cooperate, hit back 90% of the time, forgive one defection in ten) with its own forecast and a
+  "Make this my program" button. Headless test on the live page: the rule "after the opponent cooperates,
+  defect; after a defection, defect 50% at random" was forecast to die out at generation 22 to 27 in every
+  seed; the variant ("Generous Copy") was forecast 1st of 16 with 14.35 to 15.10%.
+- **Headline.** Under the Play hero: every population run and replay of 1980 since 11 December 2026 is a
+  claim on chain, checked on challenge by p/claimcheck, with a link to the builder section.
+
 ## Noisy twins, writer timing and growing punishments (12 December 2026, app v=79)
 
 - **Noisy forecast: an entry that plays like Tit for Tat usually beats 1980's Tit for Tat. A true effect, not a bug.**
