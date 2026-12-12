@@ -405,12 +405,14 @@ let treasury = null;
 // so the clean world's transactions never wait behind the noisy world's. It is topped up from the treasury.
 const LANE_LOW = +process.env.LANE_LOW || 8_000_000, LANE_FILL = +process.env.LANE_FILL || 20_000_000;
 let lane = null, laneChecked = 0;
-async function getLane() {
+// need: what the caller is about to spend (the claims poster's bonds, deposits and fees); the balance is read
+// then even inside the minute, and the lane is filled when it is below that
+async function getLane(need = 0) {
   lane = lane || (await ensureKey(TREASURY, 1));
-  if (Date.now() - laneChecked > 60_000) {
+  if (need > 0 || Date.now() - laneChecked > 60_000) {
     laneChecked = Date.now();
     const bal = await balance(lane.addr).catch(() => null);
-    if (bal != null && bal < LANE_LOW) {
+    if (bal != null && bal < Math.max(LANE_LOW, need)) {
       treasury = treasury || (await ensureKey(TREASURY));
       await locked(treasury.name, () => sendUgnot(treasury, lane.addr, LANE_FILL - bal, 3_000_000)).catch((e) => console.error(new Date().toISOString(), "lane top-up", String(e.message || e).slice(0, 200)));
     }
@@ -850,7 +852,7 @@ async function writeJob(job, idea) {
 const handlers = {
   // video: VIDEO_URL (fly.eco.toml [env], or a Fly secret, which wins); empty until the ecology's video is published
   "GET /api/eco/config": async () => handlers["GET /api/config"](),
-  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED, builderUntil: +process.env.BUILDER_UNTIL || 0 }),
+  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED, builderUntil: +process.env.BUILDER_UNTIL || 0, season: +process.env.ECO_SEASON || 1 }),
   // how many free no-wallet entries are left today, so nobody writes code only to be refused
   "GET /api/quota": async (req) => {
     rollDay();
@@ -1017,6 +1019,19 @@ const handlers = {
 const claims = claimsApi({ persist, asMap, abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, locked, call, callMany, balance, body, clientIp, getLane: TREASURY ? getLane : null,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) });
 Object.assign(handlers, claims.handlers);
+// season 2 (ECO_SEASON=2, with ECOLEAGUE, NOISY_LEAGUE and CHECKED set to the season2 realms): season 1's leagues are
+// full (45 entries) and stay as they are; their claims are served read-only under /api/eco/s1/*
+const ECO_SEASON = +process.env.ECO_SEASON || 1;
+const S1A = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", S1 = { checked: `gno.land/r/${S1A}/checked/ecology`, clean: `gno.land/r/${S1A}/ecoleague/v1`, noisy: `gno.land/r/${S1A}/noisy/league` };
+if (ECO_SEASON === 2) Object.assign(handlers, claimsApi({ abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, hasTreasury: () => false },
+  { realm: S1.checked, leagues: { clean: S1.clean, noisy: S1.noisy }, readOnly: true, prefix: "/api/eco/s1" }).handlers,
+  { // season 1's leagues: entries after the 15 programs of 1980, of their 45 (LeagueJSON of each, read from the chain)
+    "GET /api/eco/s1/room": () => cached("s1-room", 60_000, async () => {
+      const lj = async (p) => { const x = JSON.parse(unq(await abci("vm/qeval", p + ".LeagueJSON()"))); return { entries: x.size - 15, max: x.maxEntries }; };
+      const [clean, noisy] = await Promise.all([lj(S1.clean), lj(S1.noisy).catch(() => null)]);
+      return { clean, noisy };
+    }),
+  });
 Object.assign(handlers, ecoApi({ persist, asMap, boot: BOOT, claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, callMany, simulate, getLane: TREASURY ? getLane : null, getTables: TREASURY ? getTables : null, withProgram: (files, fn) => game.withProgram(files, fn), addpkg, isLive, fund, sweep, guest, balance, body,
   cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));

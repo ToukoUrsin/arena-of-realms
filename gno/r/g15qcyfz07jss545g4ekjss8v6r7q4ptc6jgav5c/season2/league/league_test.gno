@@ -200,5 +200,17 @@ func TestFieldAndRetirement(t *testing.T) {
 	if !strings.Contains(j, "\"agrees\":true") {
 		t.Fatal("MatchJSON: " + j[:200])
 	}
+	// a fixture for tools/claims-s2-test.mjs: the stored matches as the app reads them, and Pair of every two members
+	var ps strings.Builder
+	for a := 0; a < done; a++ {
+		for b := 0; b < done; b++ {
+			if p, n := Pair(a, b); n > 0 {
+				ps.WriteString(strconv.Itoa(a) + "," + strconv.Itoa(b) + "," + strconv.FormatInt(p, 10) + "," + strconv.Itoa(n) + ";")
+			}
+		}
+	}
+	println("FIXTURE-CELLS " + CellsJSON())
+	println("FIXTURE-ROWS " + RowsJSON(0, done))
+	println("FIXTURE-PAIRS " + ps.String())
 	println("joins:", entries, "retired:", retired, "games:", games, "matches:", matches, "CellsJSON bytes:", len(CellsJSON()), "LeagueJSON bytes:", len(LeagueJSON()))
 }

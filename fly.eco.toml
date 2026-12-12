@@ -49,6 +49,13 @@ swap_size_mb = 1024
   # the video link in /api/config and /api/eco/config: empty until the ecology's own video is published
   # (set it here, or as a Fly secret VIDEO_URL, which wins over this)
   VIDEO_URL = ""
+  # Season 2 (docs/ecology-status.md, "Season 2"): once its three realms are on Onyx, uncomment these four lines.
+  # Releases then enter season2/league and season2/noisy (and s2table slots), claims go to season2/claims, and
+  # season 1 (ecoleague/v1, noisy/league, checked/ecology) stays readable, unchanged, under /api/eco/s1.
+  # ECO_SEASON = "2"
+  # ECOLEAGUE = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/season2/league"
+  # NOISY_LEAGUE = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/season2/noisy"
+  # CHECKED = "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/season2/claims"
 
 [http_service]
   internal_port = 8080

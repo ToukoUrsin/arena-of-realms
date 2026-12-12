@@ -12,7 +12,7 @@ import { execFile } from "node:child_process";
 import { runHeadline, memberPay, why } from "../tools/replay.mjs";
 import { isTestRelease, markLine, addTest } from "./ours.mjs";
 import { approverStatus, blockTime } from "./approver.mjs";
-import { slotInfo, tableFromBody, ruleBodyTable, learnTable, readTable, tableBody } from "./tables.mjs";
+import { slotInfo, tableFromBody, ruleBodyTable, learnTable, readTable, tableBody, slotSource } from "./tables.mjs";
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+){1,4})$/;
@@ -24,6 +24,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export function ecoApi(h) {
   const ECO = process.env.ECOLOGY || `gno.land/r/${ADMIN}/ecology/v1`;
   const LEAGUE = process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`;
+  // the season releases enter (ECO_SEASON=2: season 2's leagues and claims, gno/r/<admin>/season2); season 1's
+  // leagues (ecoleague/v1, noisy/league) are full at 45 entries and stay as history
+  const SEASON = +process.env.ECO_SEASON || 1;
+  const lname = (p) => p.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, "");
   const ECO2 = process.env.ECOLOGY2 || `gno.land/r/${ADMIN}/ecology/v2`;
   const ECODRY = process.env.ECODRY || "";
   const ECO_NEED = +process.env.ECO_NEED || 15_000_000;       // what one guest entry may cost the treasury in both worlds: matches, 1,000 generations in each realm, storage (the noisy world measured 4.1 to 5 GNOT per entry plus its replay's 1.3)
@@ -144,6 +148,8 @@ export function ecoApi(h) {
   const NECO = process.env.NOISY_ECOLOGY || `gno.land/r/${ADMIN}/noisy/ecology`;
   const NREPLAY = process.env.NOISY_REPLAY || `gno.land/r/${ADMIN}/noisy/replay`;
   const CW = { noisy: false, on: true, L: LEAGUE, E: ECO, R2: ECO2, qL, qE, qR, tag: "", key: (k) => k, label: (s) => s };
+  // the dry run plays on season 1's league code and state, whichever season releases enter (tools/ecodry)
+  const DRY_LEAGUE = SEASON === 2 ? `gno.land/r/${ADMIN}/ecoleague/v1` : LEAGUE, DRY_NLEAGUE = SEASON === 2 ? `gno.land/r/${ADMIN}/noisy/league` : NLEAGUE;
   const NW = { noisy: true, on: process.env.NOISY !== "off", L: NLEAGUE, E: NECO, R2: NREPLAY, qL: (e) => q(NLEAGUE, e), qE: (e) => q(NECO, e), qR: (e) => q(NREPLAY, e),
     tag: "noisy:", key: (k) => "noisy-" + k, label: (s) => "Noisy world: " + s };
   const num = async (pkg, e) => +unq(await abci("vm/qeval", pkg + "." + e)).replace(/[^0-9-]/g, "") || 0;
@@ -332,7 +338,8 @@ export function ecoApi(h) {
     r.headline = runHeadline(r);
     r.page = r.claim ? h.gnoweb + "/r/" + r.claim.realm.replace(/^gno\.land\/r\//, "") : h.gnoweb + "/r/" + W.R2.replace(/^gno\.land\/r\//, "") + ":entry/" + id;
     if (r.done) {
-      const cells = await cached(W.tag + "eco-cells", 30_000, () => W.qL("CellsJSON()")).catch(() => null);
+      // the league's stored matches (with season 2's rows of members out of the field: app/claims.mjs cells)
+      const cells = await (h.claims && h.claims.cells ? h.claims.cells(W.noisy ? "noisy" : "clean") : cached(W.tag + "eco-cells", 30_000, () => W.qL("CellsJSON()"))).catch(() => null);
       if (cells && cells.members[r.league] && cells.members[r.league].id === id) { r.why = why(memberPay(cells, r.league), r); r.why.from = "the league's stored matches (CellsJSON)"; }
     }
     return r;
@@ -453,7 +460,7 @@ export function ecoApi(h) {
       // consistent copy is used).
       let cells, state, hgt;
       for (let i = 1; ; i++) {
-        [cells, state, hgt] = await Promise.all([qL("CellsJSON()"), qE("StateJSON()"), h.height().catch(() => null)]);
+        [cells, state, hgt] = await Promise.all([q(DRY_LEAGUE, "CellsJSON()"), qE("StateJSON()"), h.height().catch(() => null)]);
         if (state.programs.every((p) => p.legend || (cells.members[p.league] && cells.members[p.league].id === p.id))) break;
         if (i >= 3) throw new Error("the RPC's nodes disagree about the population");
       }
@@ -464,7 +471,7 @@ export function ecoApi(h) {
       let noisy = null;
       if (NW.on) {
         try {
-          const [nc, ns] = await Promise.all([NW.qL("CellsJSON()"), NW.qE("StateJSON()")]);
+          const [nc, ns] = await Promise.all([q(DRY_NLEAGUE, "CellsJSON()"), NW.qE("StateJSON()")]);
           if (ns && ns.started && ns.programs.every((p) => p.legend || (nc.members[p.league] && nc.members[p.league].id === p.id))) {
             noisy = { cells: nc, state: ns, realms: await srcOf(nc.members) };
           }
@@ -704,7 +711,9 @@ export function ecoApi(h) {
   const TABLE_SRC = new URL("../gno/tables/ruletable1/", import.meta.url).pathname;
   const reservedSlots = new Set();
   let slotsAt = 0, slotsP = null, slotDeploys = new Map();
-  async function slotPaths() { const k = await h.getTables(); return [...Array(TABLE_SLOTS)].map((_, i) => `gno.land/r/${k.addr}/ruletable${i + 1}`); }
+  // season 2's slots are new realms (s2table1..N) that enter season 2's leagues; season 1's (ruletable1..N) enter season 1's
+  const SLOT = SEASON === 2 ? "s2table" : "ruletable";
+  async function slotPaths() { const k = await h.getTables(); return [...Array(TABLE_SLOTS)].map((_, i) => `gno.land/r/${k.addr}/${SLOT}${i + 1}`); }
   function readSlots(force = false) {
     if (!TABLES) return Promise.resolve([]);
     if (!force && slotsP && Date.now() - slotsAt < 60_000) return slotsP;
@@ -763,7 +772,7 @@ export function ecoApi(h) {
       slotInfo.set(slot.path, { ...slot, name: nm, owner: owner || "", replaces: standsFor || "", table: tb.table, entered: tx.height });
       slotsAt = 0;
       h.step(job, "table", { status: "ok", tx, slot: slot.path, table: tb.table });
-      h.step(job, "enter", { label: "The slot calls Enter: the program joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league)", status: "ok", tx });
+      h.step(job, "enter", { label: "The slot calls Enter: the program joins the queues of the clean league (" + lname(LEAGUE) + ") and the noisy world's league (" + lname(NLEAGUE) + ")", status: "ok", tx });
       await afterEnter(job, { ...w, path: slot.path }, ip);
       return true;
     } finally { reservedSlots.delete(slot.path); }
@@ -778,12 +787,12 @@ export function ecoApi(h) {
       const todo = slots.find((s) => !s.live && !(slotDeploys.get(s.path) > Date.now() - 30 * 60_000));
       if (!todo) return;
       const k = await h.getTables();
-      const n = /ruletable(\d+)$/.exec(todo.path)[1];
+      const n = /(\d+)$/.exec(todo.path)[1];
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "slot-"));
       try {
         for (const f of fs.readdirSync(TABLE_SRC)) {
           if (!f.endsWith(".gno") || f.endsWith("_test.gno")) continue;
-          fs.writeFileSync(path.join(dir, f.replace("ruletable1", "ruletable" + n)), fs.readFileSync(path.join(TABLE_SRC, f), "utf8").replace(/\bruletable1\b/g, "ruletable" + n));
+          fs.writeFileSync(path.join(dir, f.replace("ruletable1", SLOT + n)), slotSource(fs.readFileSync(path.join(TABLE_SRC, f), "utf8"), n, { season: SEASON, admin: ADMIN, clean: LEAGUE, noisy: NLEAGUE }));
         }
         fs.writeFileSync(path.join(dir, "gnomod.toml"), `module = "${todo.path}"\ngno = "0.9"\n`);
         slotDeploys.set(todo.path, Date.now());
@@ -834,7 +843,7 @@ export function ecoApi(h) {
       if (key) h.sweep(key).catch(() => {});
       // Enter and the clean league's next Play go in one transaction: the Play right after an Enter draws the
       // joining program's seed (or plays a program queued before it), so the matches can be played one block later
-      h.step(job, "enter", { label: "Your realm calls Enter: it joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league); the clean league's next Play (the seed draw) goes in the same transaction" });
+      h.step(job, "enter", { label: "Your realm calls Enter: it joins the queues of the clean league (" + lname(LEAGUE) + ") and the noisy world's league (" + lname(NLEAGUE) + "); the clean league's next Play (the seed draw) goes in the same transaction" });
       let tx2;
       try {
         tx2 = await h.locked(treasury.name, () => h.callMany(treasury, [{ func: "Enter", args: [], pkg: w.path }, { func: "Play", args: [String(playState.k)], pkg: LEAGUE, deposit: 3_000_000 }], { max: PLAY_GAS }));
@@ -1271,7 +1280,9 @@ export function ecoApi(h) {
         const m = cells.members[i], qi = lg.queue.findIndex((x) => x.i === i), qm = lg.queue[qi], bm = lg.benched.find((x) => x.i === i);
         const pr = st.programs.find((x) => x.id === p);
         return { path: p,
-          league: { i, queued: qi >= 0 ? qi : null, drawn: m.drawn, joined: m.joined, benched: m.benched, why: bm ? bm.why : "", played: qm && qm.joining ? qm.played : null, of: qm && qm.joining ? qm.of : null },
+          league: { i, queued: qi >= 0 ? qi : null, drawn: m.drawn, joined: m.joined, benched: m.benched, why: bm ? bm.why : "", played: qm && qm.joining ? qm.played : null, of: qm && qm.joining ? qm.of : null,
+            // season 2: retired from the field (its block and why), and whether it is in the live field now
+            ...(cells.sparse ? { season: 2, retired: m.retired, retiredWhy: ((lg.retired || []).find((x) => x.i === i) || {}).why || "", live: cells.live.includes(i) } : {}) },
           ecology: pr ? { k: pr.k, share: pr.share, startGen: pr.startGen, extinctGen: pr.extinctGen, page: page(p) } : null,
           // since 11 December 2026 an entry's runs are claims on checked/ecology (app/claims.mjs)
           claims: await claimsOf(p), table };

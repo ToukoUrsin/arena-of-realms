@@ -11,6 +11,8 @@
 //     --log gno/deploy-log.jsonl --budget 27 [--only addpkg,found,demo]
 //
 // --only claims deploys p/claimcheck, r/checked/ecology and r/checked/hashchain;
+// --only season2 deploys season 2's leagues and claims (r/season2/league, r/season2/noisy,
+// r/season2/claims) and plays the 15 programs of 1980 into both leagues;
 // --only noisy deploys and plays the noisy world (see below); --only addecology deploys
 // r/addecology (the how-to realm: p/replicator in a game of your own); --only addclaimcheck deploys
 // r/addclaimcheck (the same for p/claimcheck); --floor N stops
@@ -236,6 +238,15 @@ if (ONLY && ONLY.has("claims")) {
   for (const [name, pkg] of [["claimcheck", `gno.land/p/${ADMIN}/claimcheck`], ["ecology", `gno.land/r/${ADMIN}/checked/ecology`], ["hashchain", `gno.land/r/${ADMIN}/checked/hashchain`]]) {
     floor(); await deployPkg("claims:addpkg:" + name, pkg, path.join(ROOT, "gno", pkg.replace(/^gno\.land\//, "")));
   }
+}
+// --only season2: season 2 (gno/r/ADMIN/season2): its two leagues, a field of 45 live entries with room for 1,000,
+// and its claims realm; then each league's founding queue (the 15 programs of 1980). The server posts the founding
+// population claim itself once the app runs with ECO_SEASON=2.
+if (ONLY && ONLY.has("season2")) {
+  const SP = (s) => `gno.land/r/${ADMIN}/season2/${s}`;
+  for (const name of ["league", "noisy", "claims"]) { floor(); await deployPkg("season2:addpkg:" + name, SP(name), path.join(ROOT, "gno", SP(name).replace(/^gno\.land\//, ""))); }
+  await playLeague("season2:found", SP("league"), "clean");
+  await playLeague("season2:found", SP("noisy"), "noisy");
 }
 if (ONLY && ONLY.has("addecology")) { floor(); await deployPkg("extra:addpkg:addecology", `gno.land/r/${ADMIN}/addecology`, path.join(ROOT, "gno/r", ADMIN, "addecology")); }
 // --only addclaimcheck: r/addclaimcheck, the smallest realm that uses p/claimcheck (its machine, Book, Post and Check)

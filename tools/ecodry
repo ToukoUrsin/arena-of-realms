@@ -89,7 +89,7 @@ process.on("uncaughtException", (e) => finish({ ok: false, stage: "internal", er
 try {
   const body = normalizeBody(opt["body-file"] ? fs.readFileSync(opt["body-file"], "utf8") : opt.body);
   if (body == null) throw new WrapError("body", "give --body or --body-file");
-  w = wrap({ name: opt.name, slug: opt.slug, author: opt.author, body, eco: true });
+  w = wrap({ name: opt.name, slug: opt.slug, author: opt.author, body, eco: true, season: 1 }); // the dry run plays on season 1's league code and state (the same matches; season 2 differs in who stays in the field)
   BODY_LINES = body.split("\n").length;
 } catch (e) {
   // a body whose brackets do not balance does not compile: said as a compile error on its line

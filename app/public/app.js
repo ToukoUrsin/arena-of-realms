@@ -188,6 +188,10 @@ const ALABELS = { connect: "Connect Adena on Onyx", check: "Type-check and forec
   "noisy-draw": ELABELS["noisy-draw"], "noisy-play": ELABELS["noisy-play"], "noisy-replay": ELABELS["noisy-replay"], "noisy-ecology": ELABELS["noisy-ecology"] };
 
 let CFG = { gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1" };
+// the season releases enter (/api/config season: 2 once season 2's realms are live); season 1's leagues are full
+// (45 entries each) and stay on chain as they ended, with their claims
+const S2 = () => +CFG.season === 2;
+const CK = () => (S2() ? "season2/claims" : "checked/ecology");
 let STATE = null, HIST = null, LEAGUE = null;
 let XMODE = "runs";
 const gnoweb = (pkgPath) => (CFG.gnoweb || "https://onyx.testnets.gno.land") + "/" + String(pkgPath).replace(/^gno\.land\//, "");
@@ -600,7 +604,7 @@ function renderPop() {
     genLabel: (g) => "Generation " + fmt(g), onPick: (i) => go(HIST.ids[i]), pickHref: (i) => link(HIST.ids[i]), pickLabel: "Open",
   });
   const p = progById(acc), rec = HIST.every * HIST.stride;
-  $("pop-cap").innerHTML = (MOCK ? "<b>Sample data</b> from <code>/mock</code>, not the chain. " : STATE.source ? "The shared population as the chain's claims hold it: " + fmt(STATE.claims.length) + " runs of 1,000 generations on checked/ecology (claims " + STATE.claims[0] + " to " + STATE.claim + "), each after one more entry joins at 1%. Each run's final state is on chain; this server recomputes every run from the league's stored matches to draw the generations in between, and each recomputed run ends on the state the chain holds. The latest, claim " + STATE.claim + ", is " + claimState(popClaim(STATE), STATE.height) + ". " : "Read from the ecology realm on " + esc(CFG.chain || "onyx-1") + ". ") +
+  $("pop-cap").innerHTML = (MOCK ? "<b>Sample data</b> from <code>/mock</code>, not the chain. " : STATE.source ? "The shared population as the chain's claims hold it: " + fmt(STATE.claims.length) + " runs of 1,000 generations on " + CK() + " (claims " + STATE.claims[0] + " to " + STATE.claim + "), each after one more entry joins at 1%. Each run's final state is on chain; this server recomputes every run from the league's stored matches to draw the generations in between, and each recomputed run ends on the state the chain holds. The latest, claim " + STATE.claim + ", is " + claimState(popClaim(STATE), STATE.height) + ". " : "Read from the ecology realm on " + esc(CFG.chain || "onyx-1") + ". ") +
     "Band heights add up to the whole population at each generation (" + fmt(HIST.rows.length) + " records, one every " + fmt(rec) + " generations" + (HIST.stride > 1 ? ", thinned for the page" : "") + "). " +
     (p ? "<b>" + esc(p.name) + "</b>, " + accentWhy(acc) + ", is in amber. " : "") +
     "Red marks under the plot are extinctions (share below one in a million). " +
@@ -620,7 +624,7 @@ function renderNow() {
   const el = $("now"); el.classList.remove("down");
   const ps = STATE.programs, n = ps.length, alive = ps.filter((p) => p.extinctGen < 0 && p.benchedGen < 0).length;
   el.innerHTML = '<span class="live" aria-hidden="true"></span><b>Generation ' + fmt(STATE.gen) + "</b>" + (MOCK ? " in sample data" : " on " + esc(CFG.chain || "onyx-1")) + " · " +
-    fmt(alive) + " of " + fmt(n) + " programs alive" + (STATE.source ? " · from claim " + STATE.claim + ' on <a href="#claims" class="claims-link">checked/ecology</a>, ' + claimState(popClaim(STATE), STATE.height) : "") + asOfNote(STATE, HIST) +
+    fmt(alive) + " of " + fmt(n) + " programs alive" + (STATE.source ? " · from claim " + STATE.claim + ' on <a href="#claims" class="claims-link">' + CK() + '</a>, ' + claimState(popClaim(STATE), STATE.height) : "") + asOfNote(STATE, HIST) +
     (STATE.left > 0 ? " · " + fmt(STATE.left) + " generations wait for the next Play transaction" : "") +
     (STATE.leagueDone > n ? " · " + (STATE.leagueDone - n) + " finished the league and enter" + (STATE.leagueDone - n > 1 ? "" : "s") + " at the next Play" : "");
   // the headline and the line under it say only what the state from the chain says
@@ -650,7 +654,7 @@ function renderNow() {
 // entry's own noisy replay of 1980 run on its payoffs. The static text in index.html is true by construction; figures
 // appear only from the server's /api/eco/noisy/state and /api/eco/noisy/replays, and nothing breaks when they 404 or 503.
 async function loadNoisy() {
-  const A = admin(), P = { league: "gno.land/r/" + A + "/noisy/league", ecology: "gno.land/r/" + A + "/noisy/ecology", replay: "gno.land/r/" + A + "/noisy/replay" };
+  const A = admin(), P = { league: "gno.land/r/" + A + (S2() ? "/season2/noisy" : "/noisy/league"), ecology: "gno.land/r/" + A + "/noisy/ecology", replay: "gno.land/r/" + A + "/noisy/replay" };
   $("noisy-links").innerHTML = 'On gnoweb: <a href="' + esc(gnoweb(P.league)) + '">the noisy league</a>, <a href="' + esc(gnoweb(P.ecology)) + '">the shared noisy population</a> and <a href="' + esc(gnoweb(P.replay)) + '">each entry\'s noisy replay of 1980</a>.';
   const [st, rp] = MOCK ? [null, null] : await Promise.all([noisyPop().catch(() => null), api("/api/eco/noisy/replays").catch(() => null)]);
   const facts = [];
@@ -662,7 +666,7 @@ async function loadNoisy() {
   if (st?.gen && st.programs?.length) {
     const ps = st.programs, lead = [...ps].sort((a, b) => b.share - a.share)[0];
     const alive = ps.filter((p) => p.extinctGen < 0 && !(p.benchedGen >= 0)).length;
-    $("noisy-now").innerHTML = '<span class="live" aria-hidden="true"></span><b>Noisy population, generation ' + fmt(st.gen) + "</b> on " + esc(CFG.chain || "onyx-1") + " · " + fmt(alive) + " of " + fmt(ps.length) + " programs alive" + (st.source ? " · from claim " + st.claim + ' on <a href="#claims" class="claims-link">checked/ecology</a>, ' + claimState(popClaim(st), st.height) : "");
+    $("noisy-now").innerHTML = '<span class="live" aria-hidden="true"></span><b>Noisy population, generation ' + fmt(st.gen) + "</b> on " + esc(CFG.chain || "onyx-1") + " · " + fmt(alive) + " of " + fmt(ps.length) + " programs alive" + (st.source ? " · from claim " + st.claim + ' on <a href="#claims" class="claims-link">' + CK() + '</a>, ' + claimState(popClaim(st), st.height) : "");
     facts.push("In the shared noisy population at generation " + fmt(st.gen) + ", " + esc(lead.name) + " holds the largest share, " + pct(lead.share) + ".");
     const ent = ps.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => b.startGen - a.startGen || b.k - a.k)[0];
     if (ent) facts.push("The latest entry, " + esc(ent.name) + ", came in at generation " + fmt(ent.startGen) + " with " + pct(ent.startShare) + (ent.extinctGen >= 0 ? " and died out at generation " + fmt(ent.extinctGen) : ent.benchedGen >= 0 ? " and was benched at generation " + fmt(ent.benchedGen) : "; at generation " + fmt(st.gen) + " it holds " + pct(ent.share)) + ".");
@@ -705,13 +709,13 @@ async function loadNoisyPop() {
   };
   draw(); REDRAW.npop = draw;
   const entered = st.programs.filter((p) => !p.legend && p.startGen > 0).sort((a, b) => a.startGen - b.startGen);
-  const fate = (p) => p.extinctGen >= 0 ? "extinct at " + fmt(p.extinctGen) : p.benchedGen >= 0 ? "benched" : pct(p.share) + " at " + fmt(st.gen);
-  $("npop-cap").innerHTML = (st.source ? "The noisy world's shared population as the chain's claims hold it: " + fmt(st.claims.length) + " runs of 1,000 generations on checked/ecology (claims " + st.claims[0] + " to " + st.claim + "), generation " + fmt(st.gen) + "; the latest is " + claimState(popClaim(st), st.height) + ". This server recomputes each run from the noisy league's stored matches to draw the generations in between (one point every " + fmt(hi.every * hi.stride) + "), and each ends on the state the chain holds. One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% when the noisy league has played its matches, then 1,000 more generations run."
+  const fate = (p) => p.extinctGen >= 0 ? "extinct at " + fmt(p.extinctGen) : p.benchedGen >= 0 ? (p.retired ? "retired" : "benched") : pct(p.share) + " at " + fmt(st.gen);
+  $("npop-cap").innerHTML = (st.source ? "The noisy world's shared population as the chain's claims hold it: " + fmt(st.claims.length) + " runs of 1,000 generations on " + CK() + " (claims " + st.claims[0] + " to " + st.claim + "), generation " + fmt(st.gen) + "; the latest is " + claimState(popClaim(st), st.height) + ". This server recomputes each run from the noisy league's stored matches to draw the generations in between (one point every " + fmt(hi.every * hi.stride) + "), and each ends on the state the chain holds. One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% when the noisy league has played its matches, then 1,000 more generations run."
       : "Read from noisy/ecology on " + esc(CFG.chain || "onyx-1") + ", generation " + fmt(st.gen) + asOfNote(st, hi) + ". One population for everyone: it starts as the fifteen programs of 1980 at equal shares, and each entry joins it at 1% of the population when the noisy league has played its matches, then the realm runs 1,000 more generations.") +
     " The shares move on the noisy league's payoffs (five games per pair, 1% of moves misread). Tit for Tat in blue, the entries that reached the largest shares in colour, the other programs in grey. Entries in order: " +
     entered.map((p) => '<a href="' + esc(st.source ? link(p.id) : gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology") + ":prog/" + p.id) + '"' + (st.source ? ' data-p="' + esc(p.id) + '"' : "") + ">" + esc(p.name) + "</a> (gen " + fmt(p.startGen) + ", peak " + pct(p.peak) + ", " + fate(p) + ")").join("; ") + ". " +
     (st.programs.find((p) => p.id === "1980/tft")?.extinctGen >= 0 ? "Tit for Tat died out at generation " + fmt(st.programs.find((p) => p.id === "1980/tft").extinctGen) + ". " : "") +
-    (st.source ? '<a href="' + esc(gnoweb("gno.land/r/" + admin() + "/checked/ecology")) + '">The claims on gnoweb</a>, listed by checked/ecology\'s own <code>Render</code>.' : '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology")) + '">The realm draws the same population on gnoweb</a>.');
+    (st.source ? '<a href="' + esc(gnoweb("gno.land/r/" + admin() + "/" + CK() + "")) + '">The claims on gnoweb</a>, listed by ' + CK() + '\'s own <code>Render</code>.' : '<a href="' + esc(gnoweb(st.ecology || "gno.land/r/" + admin() + "/noisy/ecology")) + '">The realm draws the same population on gnoweb</a>.');
 }
 
 // why the shares stand still (or not), from the realm's payoff matrix (points per move) and the shares now:
@@ -809,7 +813,7 @@ async function renderProgram(id) {
   if (POPP) await POPP.catch(() => {});
   if (PROG_ID !== id) return;
   const pp = STATE?.source && HIST ? STATE.programs.find((q) => q.id === id) : null;
-  if (pp) d = { program: pp, unit: HIST.unit, curve: HIST.rows.map((r) => [r[0], r[1 + HIST.ids.indexOf(id)]]), page: CLAIMS?.page || gnoweb("gno.land/r/" + admin() + "/checked/ecology"), claims: true };
+  if (pp) d = { program: pp, unit: HIST.unit, curve: HIST.rows.map((r) => [r[0], r[1 + HIST.ids.indexOf(id)]]), page: CLAIMS?.page || gnoweb("gno.land/r/" + admin() + "/" + CK() + ""), claims: true };
   else try { d = await api("/api/eco/program?id=" + encodeURIComponent(id)); if (PROG_ID !== id) return; }
   catch (e) {
     if (PROG_ID !== id) return;
@@ -818,7 +822,7 @@ async function renderProgram(id) {
       const w = await api("/api/eco/where?path=" + encodeURIComponent(id)).catch(() => null);
       if (PROG_ID !== id) return;
       if (w?.claims && (w.claims.clean || w.claims.noisy || w.claims.list.length)) { renderClaimProgram(id, w); return; }
-      if (w?.league && !w.league.benched && w.league.queued == null && w.league.joined) msg = "It has played all its league matches; its replay and its population run are posted as claims on checked/ecology within a minute or two. This page shows them once they land.";
+      if (w?.league && !w.league.benched && w.league.queued == null && w.league.joined) msg = "It has played all its league matches; its replay and its population run are posted as claims on " + CK() + " within a minute or two. This page shows them once they land.";
       else if (w?.league) msg = w.league.benched ? "The league benched this program" + (w.league.why ? ": " + w.league.why : "") + ". It never entered the population." : w.league.queued != null ? "It is in the league's queue" + (w.league.played != null ? ", " + w.league.played + " of " + w.league.of + " matches played" : "") + ". It enters the population when the league has played all its matches and the ecology's next Play runs." : msg;
       else if (w?.replacedBy) msg = "This release entered the leagues as a rule table instead, through " + w.replacedBy.slot + " (\u201c" + (w.replacedBy.name || "") + "\u201d, block " + fmt(w.replacedBy.entered) + "), because Onyx's package approval was down. Its realm here stays deployed but does not enter, so the program is not in the leagues twice; the table's own page is under its slot's path.";
       else if (w?.pending) msg = "Its release is still running on this server: " + (w.pending.step === "live" ? "the package is deployed and waits for Onyx's code approvers to enable it. " + approverLine(w.pending.approver, w.pending.since) + " " : "step " + (w.pending.step || "next") + ". ") + "The server enters it by itself as soon as Onyx enables it; this page shows it once it has played.";
@@ -836,7 +840,7 @@ async function renderProgram(id) {
   let v = p.legend ? "<b>" + esc(p.name) + "</b> was one of the fifteen programs of 1980 (" + esc(BY[p.legend] || "") + ") and started the founding run with " + pct(p.startShare) + " of the population. "
     : "<b>" + esc(p.name) + "</b>" + (p.ours ? ", a " + oursLabel(p) + "," : "") + " entered at generation " + fmt(p.startGen) + " with " + pct(p.startShare) + " of the population. ";
   if (p.extinctGen >= 0) v += "It died out at generation " + fmt(p.extinctGen) + (p.legend ? "" : ", " + after(p.extinctGen) + " generations later") + "." + (p.taker ? " The program that gained most as it declined: <b>" + esc(nameOf(p.taker)) + "</b>." : "");
-  else if (p.benchedGen >= 0) v += "The league benched it at generation " + fmt(p.benchedGen) + ".";
+  else if (p.benchedGen >= 0) v += p.retired ? "It retired from the league's field and left the shared population at generation " + fmt(p.benchedGen) + " (season 2 keeps 45 entries in the field; the field's newest 10 never retire)." : "The league benched it at generation " + fmt(p.benchedGen) + ".";
   else v += "At generation " + fmt(now) + " it holds <b>" + pct(p.share) + "</b>" + (p.peak > p.share * 1.002 ? ", down from a peak of " + pct(p.peak) + " at generation " + fmt(p.peakGen) : p.share > p.startShare * 1.002 ? ", its highest yet" : "") + ".";
   const ts = TABLESTATE?.slots?.find((x) => x.path === id && x.table);
   if (ts) v += " It entered at block " + fmt(ts.entered) + " as a rule table, because Onyx's package approval was down; it stays a rule table (table <code>" + esc(ts.table) + "</code>, in the slot realm " + esc(ts.path) + ").";
@@ -856,7 +860,7 @@ async function renderProgram(id) {
   const draw = () => line($("prog-chart"), { pts, segs, mode: end - p.startGen > 60 ? "runs" : "lin", height: innerWidth < 640 ? 240 : 300, ext: p.extinctGen, peak: { gen: p.peakGen, v: p.peak }, color, name: p.name,
     genLabel: (g) => "Generation " + fmt(g) + (p.startGen ? " (" + after(g) + " after entry)" : "") });
   draw(); REDRAW.prog = draw;
-  $("prog-cap").innerHTML = (MOCK ? "<b>Sample data</b>, not the chain. " : d.claims ? "From the shared population's claims on checked/ecology, the same run as the chart on the home page: generation " + fmt(now) + " is claim " + STATE.claim + ", " + claimState(popClaim(STATE), STATE.height) + ". " : "On chain: read from the ecology realm (<code>ProgJSON</code>). ") + "Its share of the whole population since it entered, one point every " + fmt(d.claims ? HIST.every * HIST.stride : STATE?.every || 10) + " generations" + (end - p.startGen > 60 ? "; square-root time, so the first generations get more width" : "") + ".";
+  $("prog-cap").innerHTML = (MOCK ? "<b>Sample data</b>, not the chain. " : d.claims ? "From the shared population's claims on " + CK() + ", the same run as the chart on the home page: generation " + fmt(now) + " is claim " + STATE.claim + ", " + claimState(popClaim(STATE), STATE.height) + ". " : "On chain: read from the ecology realm (<code>ProgJSON</code>). ") + "Its share of the whole population since it entered, one point every " + fmt(d.claims ? HIST.every * HIST.stride : STATE?.every || 10) + " generations" + (end - p.startGen > 60 ? "; square-root time, so the first generations get more width" : "") + ".";
   if (!p.legend && p.extinctGen < 0) $("prog-cap").innerHTML += flatNote(p, pts);
   const row = (k, val, sub) => "<dt>" + k + "</dt><dd>" + val + (sub ? "<small>" + sub + "</small>" : "") + "</dd>";
   $("prog-facts").innerHTML =
@@ -865,7 +869,7 @@ async function renderProgram(id) {
     row("Peak", pct(p.peak), "generation " + fmt(p.peakGen)) +
     (p.extinctGen >= 0 ? row("Extinct", "generation " + fmt(p.extinctGen), p.taker ? "gained most: " + esc(nameOf(p.taker)) : "") : row("Share now", pct(p.share), "generation " + fmt(now))) +
     row(p.legend ? "Entrant" : "Author", p.legend ? "1980" : '<span title="' + esc(p.author) + '">' + esc(short(p.author)) + "</span>", p.legend ? esc(BY[p.legend] || "") : p.ours ? oursLabel(p) : "");
-  $("prog-links").innerHTML = (d.claims ? '<a href="' + esc(d.page) + '">The claims on gnoweb</a>, drawn by checked/ecology\'s own <code>Render</code>. <a href="' : '<a href="' + esc(d.page) + '">Its page on gnoweb</a>, drawn by the ecology realm\'s own <code>Render</code>. <a href="') + esc(sourceURL(p)) + '">' + (p.legend ? "The 1980 programs' source" : "Its realm and source") + "</a>.";
+  $("prog-links").innerHTML = (d.claims ? '<a href="' + esc(d.page) + '">The claims on gnoweb</a>, drawn by ' + CK() + '\'s own <code>Render</code>. <a href="' : '<a href="' + esc(d.page) + '">Its page on gnoweb</a>, drawn by the ecology realm\'s own <code>Render</code>. <a href="') + esc(sourceURL(p)) + '">' + (p.legend ? "The 1980 programs' source" : "Its realm and source") + "</a>.";
   const lg = await leagueData().catch(() => null);
   if (PROG_ID !== id) return;
   const s = lg?.standings.find((x) => x.id === p.id);
@@ -876,14 +880,14 @@ function renderClaimProgram(id, w) {
   const c = w.claims, nm = $("prog-name").textContent || id.split("/").pop();
   renderShare(id, nm);
   document.title = nm + ": " + (c.clean ? pct(+c.clean.share) + " of the population at generation " + fmt(c.clean.gen) : "its claims") + " · Arena of Realms";
-  const claimLink = (x) => '<a href="' + esc(c.page) + '" title="checked/ecology on gnoweb lists every claim with its status">claim ' + x.id + "</a>";
+  const claimLink = (x) => '<a href="' + esc(c.page) + '" title="' + CK() + ' on gnoweb lists every claim with its status">claim ' + x.id + "</a>";
   const what = (x) => (x.world === "noisy" ? "noisy world, " : "") + (x.kind === "replay" ? "its replay of 1980" : "the shared population's run it joined") + ", " + esc(x.status) + (x.status === "open" && x.until ? " until block " + fmt(x.until) : "");
   const world = (x, label) => x ? "<b>" + label + "</b>: " + (x.extinctGen >= 0 ? "died out at generation " + fmt(x.extinctGen) : "holds <b>" + pct(+x.share) + "</b> of the population at generation " + fmt(x.gen)) + (+x.peak > +x.share * 1.002 ? " (peak " + pct(+x.peak) + " at generation " + fmt(x.peakGen) + ")" : "") + ", from claim " + x.claim + " (" + esc(x.status) + ")." : "";
-  $("prog-verdict").innerHTML = "<b>" + esc(nm) + "</b> joined the shared population after 11 December 2026, when its runs became claims on checked/ecology: the server runs the replicator and posts the result, and anyone can challenge any interval of it, which the chain then recomputes in a transaction (p/claimcheck). " +
+  $("prog-verdict").innerHTML = "<b>" + esc(nm) + "</b> joined the shared population after 11 December 2026, when its runs became claims on " + CK() + ": the server runs the replicator and posts the result, and anyone can challenge any interval of it, which the chain then recomputes in a transaction (p/claimcheck). " +
     [world(c.noisy, "Noisy world"), world(c.clean, "Clean world")].filter(Boolean).join(" ") +
     (w.table ? " <br>It entered at block " + fmt(w.table.entered) + " as a <b>rule table</b>, because Onyx's package approval was down; it stays a rule table. " + w.table.reading.map(esc).join(" ") + " (table <code>" + esc(w.table.table) + "</code>)" : "");
   $("prog-facts").innerHTML = c.list.length ? "<dt>Its claims</dt><dd>" + c.list.map((x) => claimLink(x) + " <small>" + what(x) + "</small>").join("<br>") + "</dd>" : "";
-  $("prog-cap").innerHTML = "Read from checked/ecology's claims (each claim's final state is on chain; the generations in between are this server's run of the same arithmetic, which the chain recomputes for any interval on challenge). " + '<a href="#claims">The claims table</a>.';
+  $("prog-cap").innerHTML = "Read from " + CK() + "'s claims (each claim's final state is on chain; the generations in between are this server's run of the same arithmetic, which the chain recomputes for any interval on challenge). " + '<a href="#claims">The claims table</a>.';
   $("prog-links").innerHTML = '<a href="' + esc(sourceURL({ id })) + '">Its realm and source</a>.';
 }
 // What next, at the top of a program's page: after the visitor's own release, where it stands in both worlds (from
@@ -1187,7 +1191,7 @@ async function renderReplay(id) {
   const draw = () => drawRun($("prog-replay-chart"), r, innerWidth < 640 ? 250 : 310);
   draw(); REDRAW.replay = draw;
   $("prog-replay-cap").innerHTML = (r.claim
-    ? "The 15 programs of 1980 and " + esc(nm) + " start at 1/16 each, and " + fmt(r.gens) + " generations of Axelrod's rule run with the payoffs of their league matches: this server ran them and posted the result as claim " + r.claim.id + " on checked/ecology. Anyone can challenge any interval of it while it is open (<a href=\"#claims\" class=\"claims-link\">Check it yourself</a>); the chain then recomputes that interval in a transaction and strikes the claim if it was wrong. "
+    ? "The 15 programs of 1980 and " + esc(nm) + " start at 1/16 each, and " + fmt(r.gens) + " generations of Axelrod's rule run with the payoffs of their league matches: this server ran them and posted the result as claim " + r.claim.id + " on " + CK() + ". Anyone can challenge any interval of it while it is open (<a href=\"#claims\" class=\"claims-link\">Check it yourself</a>); the chain then recomputes that interval in a transaction and strikes the claim if it was wrong. "
     : "The 15 programs of 1980 and " + esc(nm) + " start at 1/16 each, and " + fmt(r.gens) + " generations of Axelrod's rule ran on chain in " + fmt(r.plays) + " transaction" + (r.plays === 1 ? "" : "s") + " (ecology/v2's <code>Play</code>, which anyone may call), with the payoffs of their league matches. ") +
     esc(nm) + " in amber, Tit for Tat in blue, the other 14 in grey; one record every " + fmt(r.every) + " generations, square-root time. " + (r.page ? '<a href="' + esc(r.page) + '">The realm draws the same run on gnoweb</a>.' : "");
   $("prog-replay-why").innerHTML = r.why ? "<b>Why its league place and its share differ.</b> " + esc(r.why.text) : "";
@@ -1230,7 +1234,7 @@ async function loadReplays() {
   const best = b.entries[0], st = b.state || {};
   $("replays-lede").innerHTML = best ? "Best so far: <b>" + esc(best.headline) + "</b>" : "No entry's replay has finished yet.";
   const nc = b.fromClaims || 0, nv = b.entries.length - nc;
-  $("replays-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: ecology/v2's <code>BoardJSON</code>" + (nc ? " and " + fmt(nc) + " replay claim" + (nc === 1 ? "" : "s") + " in <code>checked/ecology</code> (the claims section below)" : "") + ". ") + fmt(b.entries.length) + " replay" + (b.entries.length === 1 ? "" : "s") + " finished" + (b.left ? ", " + fmt(b.left) + " generations queued" : "") + ". Each is " + fmt(b.gens) + " generations" + (nc ? "; ecology/v2 ran each of its " + fmt(nv) + " in " : " in ") + (st.gensPerPlay >= b.gens ? "one transaction" : Math.ceil(b.gens / (st.gensPerPlay || 1)) + " transactions") + (b.page ? '. <a href="' + esc(b.page) + '">The same board on gnoweb</a>, drawn by the realm.' : ".");
+  $("replays-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: ecology/v2's <code>BoardJSON</code>" + (nc ? " and " + fmt(nc) + " replay claim" + (nc === 1 ? "" : "s") + " in <code>" + CK() + "</code> (the claims section below)" : "") + ". ") + fmt(b.entries.length) + " replay" + (b.entries.length === 1 ? "" : "s") + " finished" + (b.left ? ", " + fmt(b.left) + " generations queued" : "") + ". Each is " + fmt(b.gens) + " generations" + (nc ? "; ecology/v2 ran each of its " + fmt(nv) + " in " : " in ") + (st.gensPerPlay >= b.gens ? "one transaction" : Math.ceil(b.gens / (st.gensPerPlay || 1)) + " transactions") + (b.page ? '. <a href="' + esc(b.page) + '">The same board on gnoweb</a>, drawn by the realm.' : ".");
 }
 
 
@@ -1249,7 +1253,7 @@ function renderLive() {
   const c = r.noisy && r.noisy.programs?.length ? r.noisy : r.clean, o = c === r.noisy ? r.clean : null;
   if (!c) { $("live-head").textContent = "No population claim yet."; return; }
   const wname = (w) => (w === r.noisy ? "Noisy world (1% of moves misread)" : "Clean world (no misreads)");
-  $("live-head").innerHTML = "<b>" + wname(c) + ", generation " + fmt(c.gen) + "</b>: " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on checked/ecology.";
+  $("live-head").innerHTML = "<b>" + wname(c) + ", generation " + fmt(c.gen) + "</b>: " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on " + CK() + ".";
   const top = c.programs.slice(0, 8), me = c.programs.find((p) => p.id === mine);
   if (me && !top.includes(me)) top.push(me);
   $("live-list").innerHTML = top.map((p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>').join("");
@@ -1277,7 +1281,7 @@ function gasLine(g) {
   const f = (v) => { v /= 1e6; return (v < 10 ? v.toFixed(1) : fmt(Math.round(v))) + "M"; };
   const mm = (x) => (x.min === x.max ? f(x.min) : f(x.min) + " to " + f(x.max)) + " (" + fmt(x.n) + ")";
   const k = g.claimsPerPost || [], per = k.length ? (k[0] === k.at(-1) ? k[0] : k[0] + " to " + k.at(-1)) : "";
-  return "Gas per transaction, measured from every successful transaction to checked/ecology from block " + fmt(g.from) + " to " + fmt(g.to) + " (lowest to highest, count in brackets): " +
+  return "Gas per transaction, measured from every successful transaction to " + CK() + " from block " + fmt(g.from) + " to " + fmt(g.to) + " (lowest to highest, count in brackets): " +
     ["posting claims " + mm(g.post) + (per ? ", " + per + " claims a transaction" : "") + (g.replay1 ? "; one replay claim alone " + mm(g.replay1) : "") + (g.pop1 ? "; one population claim alone " + mm(g.pop1) : ""),
       g.check && "challenges " + mm(g.check), g.release && "bond returns " + mm(g.release)].filter(Boolean).join(", ") + ". ";
 }
@@ -1408,7 +1412,7 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if ((s.key === "fund" || s.key === "connect") && s.address) sub.push("address " + esc(s.address));
     // the forecast's headline here is the same sentence as in the forecast panel; the replay's is the realm's own
     if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline) + "<br>The " + s.replay.seeds + " forecast seeds depend only on your code, so the same code gets the same forecast while the league stays as it is; the league draws its real seed after entry.");
-    if (s.claim != null) sub.push('claim ' + s.claim + ' in <a href="#claims">checked/ecology</a>, open to challenge until block ' + fmt(s.until));
+    if (s.claim != null) sub.push('claim ' + s.claim + ' in <a href="#claims">' + CK() + '</a>, open to challenge until block ' + fmt(s.until));
     if (s.key === "replay" && j.replay) sub.push("on chain: <b>" + esc(j.replay.headline) + "</b>");
     if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
     // the clean world's result, on chain, as soon as it is there (the noisy world's steps run after it)
@@ -1639,7 +1643,7 @@ async function loadQuota() {
     : q.why === "budget" ? ": the server's testnet GNOT for today is too low to pay for another"
     : q.why === "visitor" ? ": your network address has used its " + fmt(q.perVisitor) + " for today" + from
     : q.why === "day" ? ": all " + fmt(q.perDay) + " for today (all visitors) are used"
-    : q.why === "full" ? ": the leagues are full (each holds at most " + fmt(q.league?.max || 45) + " entries after the 15 programs of 1980, so one generation of the ecology fits in one transaction's gas; the league realms have no admin key that could remove one)" : "";
+    : q.why === "full" ? (S2() ? ": season 2's leagues are full (" + fmt(q.league?.max || 1000) + " entries each)" : ": the leagues are full (each holds at most " + fmt(q.league?.max || 45) + " entries after the 15 programs of 1980, so one generation of the ecology fits in one transaction's gas; the league realms have no admin key that could remove one)") : "";
   // the leagues' room, when it runs low, and the rule tables while Onyx's package approval is down
   const room = q.league && q.league.left != null && q.league.left > 0 && q.league.left <= 10 ? " The leagues have room for " + fmt(q.league.left) + " more " + (q.league.left === 1 ? "entry" : "entries") + " (" + fmt(q.league.max) + " at most); after that no new program can enter." : "";
   const nfree = TABLESTATE ? TABLESTATE.slots.filter((x) => x.free).length : 0;
@@ -1718,9 +1722,9 @@ async function loadNoisyParity() {
   if (out.length) $("noisy-parity").innerHTML = out.join(" ") + '<span class="src">Checked on: ' + esc([c?.source, f?.source].filter(Boolean).join("; ")) + ".</span>";
 }
 function renderLinks() {
-  const A = admin(), eco = STATE?.ecology || "gno.land/r/" + A + "/ecology/v1", lg = STATE?.league || "gno.land/r/" + A + "/ecoleague/v1";
-  $("links").innerHTML = 'On gnoweb: ' + (STATE?.source ? '<a href="' + esc(gnoweb("gno.land/r/" + A + "/checked/ecology")) + '">the claims of this population</a> (checked/ecology), <a href="' + esc(gnoweb(eco)) + '">ecology/v1</a> (the realm that ran the population with <code>Play</code> transactions before its runs became claims; its <code>Render</code> draws that earlier run as SVG), <a href="' : '<a href="' + esc(gnoweb(eco)) + '">the ecology realm</a> (its <code>Render</code> draws this population as SVG, on chain), <a href="') + esc(gnoweb(lg)) + '">the league realm</a>, <a href="' + esc(gnoweb("gno.land/p/" + A + "/replicator")) + '">the replicator package</a>, <a href="' + esc(gnoweb("gno.land/r/" + A + "/rps/v1")) + '">a second realm that imports it</a> (rock-paper-scissors and hawk-dove), and <a href="' + esc(gnoweb("gno.land/r/" + A + "/addecology")) + '">how to add an ecology to your own game</a> in ten lines.' + (CFG.repo ? ' <a href="' + esc(CFG.repo) + '">Source and tests on GitHub</a>.' : "");
-  $("foot-chain").innerHTML = "Arena of Realms, for the Gnome Tavern hackathon on gno.land. Chain " + esc(CFG.chain || "onyx-1") + ', ' + (STATE?.source ? 'population claims in <span class="addr">gno.land/r/' + esc(A) + "/checked/ecology</span>." : 'ecology realm <span class="addr">' + esc(eco) + "</span>.");
+  const A = admin(), eco = STATE?.ecology || "gno.land/r/" + A + "/ecology/v1", lg = STATE?.league || "gno.land/r/" + A + (S2() ? "/season2/league" : "/ecoleague/v1");
+  $("links").innerHTML = 'On gnoweb: ' + (STATE?.source ? '<a href="' + esc(gnoweb("gno.land/r/" + A + "/" + CK() + "")) + '">the claims of this population</a> (' + CK() + '), <a href="' + esc(gnoweb(eco)) + '">ecology/v1</a> (the realm that ran the population with <code>Play</code> transactions before its runs became claims; its <code>Render</code> draws that earlier run as SVG), <a href="' : '<a href="' + esc(gnoweb(eco)) + '">the ecology realm</a> (its <code>Render</code> draws this population as SVG, on chain), <a href="') + esc(gnoweb(lg)) + '">the league realm</a>, <a href="' + esc(gnoweb("gno.land/p/" + A + "/replicator")) + '">the replicator package</a>, <a href="' + esc(gnoweb("gno.land/r/" + A + "/rps/v1")) + '">a second realm that imports it</a> (rock-paper-scissors and hawk-dove), and <a href="' + esc(gnoweb("gno.land/r/" + A + "/addecology")) + '">how to add an ecology to your own game</a> in ten lines.' + (CFG.repo ? ' <a href="' + esc(CFG.repo) + '">Source and tests on GitHub</a>.' : "");
+  $("foot-chain").innerHTML = "Arena of Realms, for the Gnome Tavern hackathon on gno.land. Chain " + esc(CFG.chain || "onyx-1") + ', ' + (STATE?.source ? 'population claims in <span class="addr">gno.land/r/' + esc(A) + "/" + CK() + "</span>." : 'ecology realm <span class="addr">' + esc(eco) + "</span>.");
 }
 
 
@@ -1925,6 +1929,27 @@ async function renderShare(id, name) {
   $("prog-rule").hidden = false;
 }
 
+// ---------- seasons: season 2 live, season 1 full and kept as history ----------
+async function loadSeason() {
+  if (!S2() || MOCK) return;
+  const A = admin(), g = (p) => '<a href="' + esc(gnoweb("gno.land/r/" + A + "/" + p)) + '">' + esc(p) + "</a>";
+  // the hero's noisy-world story is season 1's (noisy/ecology and its claims); the population below is season 2's
+  const nl = $("noisy-lede");
+  if (nl) nl.innerHTML = nl.innerHTML.replace(/the claims of the shared noisy population below recompute the same generations from the same matches and give the same figures\./, "season 1's claims (checked/ecology) recompute the same generations from the same matches and give the same figures. The noisy population below is season 2's, which started again from the 1980 mix.");
+  let s1 = null, room = null;
+  try { [s1, room] = await Promise.all([api("/api/eco/s1/live").catch(() => null), api("/api/eco/s1/room").catch(() => null)]); } catch {}
+  const end = (w, label) => (w ? label + "'s last claim reaches generation " + fmt(w.gen) + ", with " + fmt(w.alive) + " of " + fmt(w.members) + " programs alive" + (w.programs && w.programs[0] ? ", led by " + esc(w.programs[0].name) + " (" + pct(w.programs[0].share) + ")" : "") : "");
+  const ends = s1 ? [end(s1.clean, "its clean population"), end(s1.noisy, "its noisy population")].filter(Boolean).join("; ") : "";
+  const el = $("season-line");
+  const rc = room && room.clean, rn = room && room.noisy, full = rc && rc.entries >= rc.max && (!rn || rn.entries >= rn.max);
+  const took = rc ? (rn && rn.entries !== rc.entries ? fmt(rc.entries) + " and " + fmt(rn.entries) + " entries" : fmt(rc.entries) + " entries each") + " of their " + fmt(rc.max) : "their entries";
+  el.innerHTML = "<b>Season 2 is live.</b> " + (full ? "Season 1 is full: its two leagues (" + g("ecoleague/v1") + ", " + g("noisy/league") + ") took " + fmt(rc.max) + " entries each after the 15 programs of 1980, and their realms have no admin key that could make room."
+      : "Season 1 takes no more releases from this app: its two leagues (" + g("ecoleague/v1") + ", " + g("noisy/league") + ") hold " + took + " after the 15 programs of 1980, and their realms have no admin key that could make room for more.") +
+    " They stay on chain with every match and every claim (" + g("checked/ecology") + ")" + (ends ? "; " + ends : "") + ". " +
+    "Season 2 (" + g("season2/league") + ", " + g("season2/noisy") + ", " + g("season2/claims") + ") started again from the 1980 mix, because season 1's entries call season 1's leagues only. It has room for 1,000 entries; 45 play in the field at a time, and when a join takes the field over 45, one entry that is not among the newest 10 retires: a builder's test entry first, else the one with the lowest points per move against the field.";
+  el.hidden = false;
+}
+
 // ---------- boot ----------
 for (const [id, mode] of [["x-runs", "runs"], ["x-lin", "lin"]]) $(id).addEventListener("click", () => { XMODE = mode; $("x-runs").setAttribute("aria-pressed", String(mode === "runs")); $("x-lin").setAttribute("aria-pressed", String(mode === "lin")); renderPop(); });
 let rz = 0, lastW = innerWidth;
@@ -1938,7 +1963,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   renderLive();
   route(false);
   showMismatch();
-  loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
+  loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity(); loadSeason();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 120 * 60_000 && !MOCK) {
     busy(true, "enter");

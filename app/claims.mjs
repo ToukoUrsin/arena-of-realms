@@ -13,13 +13,18 @@ import { trialJSON, legendPayFromCells, runHeadline } from "../tools/replay.mjs"
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 
-export function claimsApi(h) {
-  const REALM = process.env.CHECKED || `gno.land/r/${ADMIN}/checked/ecology`;
+// opts: { realm, leagues: { clean, noisy }, readOnly, prefix }: a second instance serves a past season's claims
+// read-only (no posting, watching, releasing or "Check it yourself"), under prefix (e.g. /api/eco/s1)
+export function claimsApi(h, opts = {}) {
+  const REALM = opts.realm || process.env.CHECKED || `gno.land/r/${ADMIN}/checked/ecology`;
   const HASHCHAIN = process.env.HASHCHAIN || `gno.land/r/${ADMIN}/checked/hashchain`;
   const INDEXER = process.env.GNO_INDEXER || "https://indexer.onyx.testnets.gno.land/graphql/query";
-  const LEAGUES = { clean: process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`, noisy: process.env.NOISY_LEAGUE || `gno.land/r/${ADMIN}/noisy/league` };
+  const LEAGUES = opts.leagues || { clean: process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`, noisy: process.env.NOISY_LEAGUE || `gno.land/r/${ADMIN}/noisy/league` };
+  const RO = !!opts.readOnly, PRE = opts.prefix || "/api/eco";
+  // the realm's name on the page (checked/ecology, season2/claims) and its season (1: checked/ecology)
+  const SOURCE = REALM.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, ""), SEASON = /season2\//.test(REALM) ? 2 : 1;
   const BOND = 1_000_000, POST_GAS = 200_000_000, CHECK_GAS = 1_500_000_000, RELEASE_GAS = 100_000_000;
-  const POSTING = process.env.CLAIMS_POST !== "off", WATCHING = process.env.CLAIMS_WATCH !== "off";
+  const POSTING = !RO && process.env.CLAIMS_POST !== "off", WATCHING = !RO && process.env.CLAIMS_WATCH !== "off";
   const RESERVE = +process.env.CLAIMS_RESERVE || 20_000_000; // the treasury keeps this much for the leagues
   const CHECKS_PER_IP = +process.env.CLAIMS_CHECKS_PER_IP || 3, CHECKS_PER_DAY = +process.env.CLAIMS_CHECKS_PER_DAY || 40;
   const { abci, unq, cached } = h;
@@ -41,12 +46,25 @@ export function claimsApi(h) {
     Object.assign(st, { claims: out, height: head.height, len: head.len, released: head.released, window: head.window, at: Date.now() });
     return st;
   }
-  // each league's stored matches, kept 20 s; fresh: read now (a release posts its entry's claims right after its Play)
-  const cellsAt = new Map();
+  // each league's stored matches, kept 20 s; fresh: read now (a release posts its entry's claims right after its Play).
+  // A season 2 league's CellsJSON holds the live field's rows only; the rows of members out of the field never change
+  // once their join is over, so they are read once (RowsJSON, 25 a query) and kept (extraRows)
+  const cellsAt = new Map(), rowsKept = { clean: {}, noisy: {} };
+  async function withRows(world, cj) {
+    if (!cj || !cj.sparse) return cj;
+    const kept = rowsKept[world], miss = C.missingRows(cj, kept);
+    for (let i = 0; i < miss.length; ) {
+      const from = miss[i], got = await q(LEAGUES[world], `RowsJSON(${from},25)`);
+      Object.assign(kept, got);
+      while (i < miss.length && miss[i] < from + 25) i++;
+    }
+    cj.extraRows = kept;
+    return cj;
+  }
   const cells = (world, fresh = false) => {
     const c = cellsAt.get(world);
     if (!fresh && c && Date.now() - c.at < 20_000) return c.p;
-    const p = q(LEAGUES[world], "CellsJSON()");
+    const p = q(LEAGUES[world], "CellsJSON()").then((cj) => withRows(world, cj));
     cellsAt.set(world, { p, at: Date.now() }); p.catch(() => cellsAt.delete(world));
     return p;
   };
@@ -158,7 +176,9 @@ export function claimsApi(h) {
     return { seq: s, parent: s > 0 ? latest[s - 1] : null };
   }
   async function afford(world, n) {
-    const key = await keyFor(world), need = n * BOND + (world === "noisy" ? 1_000_000 : RESERVE);
+    // the noisy lane pays n bonds, up to n storage deposits of 2 GNOT and the fees; it is filled first if below that
+    const key = world === "noisy" && h.getLane ? await h.getLane(n * (BOND + 2_000_000) + n * POST_GAS / 1000 + 1_000_000) : await keyFor(world);
+    const need = world === "noisy" ? n * (BOND + 2_000_000) + n * POST_GAS / 1000 : n * BOND + RESERVE;
     if ((await h.balance(key.addr)) < need) throw new Error(world === "noisy" ? "the noisy lane's key is below what " + n + " bonds need" : "the treasury is below its reserve for claims");
   }
   // send: up to 4 claims in one transaction (one block for an entry's replay and its population run)
@@ -233,7 +253,7 @@ export function claimsApi(h) {
     })().finally(() => { busy = null; });
     return busy;
   }
-  if (process.env.CLAIMS !== "off") { setTimeout(tick, 15_000); setInterval(tick, 30_000); }
+  if (!RO && process.env.CLAIMS !== "off") { setTimeout(tick, 15_000); setInterval(tick, 30_000); }
 
   // ---- a replay from its claim, in ecology/v2's JSON shape, for entries whose replay is a claim only
   const replayMemo = new Map();
@@ -321,7 +341,8 @@ export function claimsApi(h) {
       cj = await cells(world);
       const L = C.league(cj);
       for (let s = keep; s < chain.length; s++) {
-        const run = C.population(L, P.runs[s - 1] || null);
+        // season 2: the programs the claim itself removed (its dropped list), not who is out of the field now
+        const run = C.population(L, P.runs[s - 1] || null, L.season === 2 && s > 0 ? chain[s].dropped || [] : undefined);
         if (!run || C.hex(run.final) !== chain[s].final) { stop = chain[s]; break; }
         P.runs.push(run); P.ids.push(chain[s].id);
         await new Promise((r) => setImmediate(r)); // let requests in between claims
@@ -332,37 +353,48 @@ export function claimsApi(h) {
   async function popView(world, stride) {
     const { chain, runs, stop, cj } = await popRun(world);
     if (!runs.length) return null;
-    const tip = chain.at(-1), last = runs.at(-1), members = last.members, n = members.length;
+    const tip = chain.at(-1), last = runs.at(-1);
+    // every program that was in the population, in the order it came in (season 1: the last run's members; in
+    // season 2 a program that left the field leaves the next run's state, and keeps its row here with share 0)
+    const members = [], at = new Map();
+    for (const r of runs) for (const l of r.members) if (!at.has(l)) { at.set(l, members.length); members.push(l); }
+    const n = members.length, inRun = runs.map((r) => r.members.map((l) => at.get(l)));
     const named = (l) => st.claims.find((x) => x.world === world && x.league === l && x.name);
     const ids = members.map((l) => (cj.members[l] || {}).id || String(l));
     const names = members.map((l, k) => (named(l) && named(l).name) || (l < C.LEGENDS ? LEGEND_NAMES[LEGEND_SLUGS.indexOf(ids[k].replace(/^1980\//, ""))] || ids[k] : ids[k].split("/").pop()));
-    // rows: generation, then each program's share in 1/65535 (0 before it entered); one row every 25
-    // generations; an entry's generation has the row after it joined at 1%
+    // rows: generation, then each program's share in 1/65535 (0 before it entered and after it left); one row every
+    // 25 generations; an entry's generation has the row after it joined at 1%
     const rows = [];
     runs.forEach((r, i) => r.states.forEach((b, c) => {
       if (c === r.states.length - 1 && i < runs.length - 1) return; // the next claim starts at this generation
-      const s = C.decode(b), row = [C.at(c, r.steps, r.every) + r.base];
-      for (let k = 0; k < n; k++) row.push(k < s.sh.length ? u16(s.sh[k]) : 0);
+      const s = C.decode(b), row = new Array(n + 1).fill(0);
+      row[0] = C.at(c, r.steps, r.every) + r.base;
+      for (let k = 0; k < s.sh.length; k++) row[1 + inRun[i][k]] = u16(s.sh[k]);
       rows.push(row);
     }));
-    const s = C.decode(last.final), startOf = new Map();
-    runs.forEach((r) => { if (r.l >= 0) startOf.set(r.l, r.base); });
+    // each program's last state: the final state of the last run that held it; leftGen: the generation the run
+    // that no longer holds it starts at (-1: still in)
+    const lastOf = new Map(), startOf = new Map(), finals = runs.map((r) => C.decode(r.final));
+    runs.forEach((r, i) => { if (r.l >= 0) startOf.set(r.l, r.base); r.members.forEach((l, k) => lastOf.set(l, { i, k })); });
     const programs = members.map((l, k) => {
-      const m = cj.members[l] || {}, ext = s.bl[k];
+      const m = cj.members[l] || {}, { i, k: kk } = lastOf.get(l), s = finals[i], out = i < runs.length - 1;
+      const leftGen = out ? runs[i + 1].base : -1, ext = s.bl[kk];
       let taker = "";
       if (ext >= 0) { // the program that gained most between this one's peak and its extinction
-        const a = rows.findIndex((r) => r[0] >= s.pg[k]), b = rows.findIndex((r) => r[0] >= ext);
+        const a = rows.findIndex((r) => r[0] >= s.pg[kk]), b = rows.findIndex((r) => r[0] >= ext);
         if (a >= 0 && b > a) { let best = 0; for (let j = 0; j < n; j++) if (j !== k && rows[b][1 + j] - rows[a][1 + j] > best) { best = rows[b][1 + j] - rows[a][1 + j]; taker = ids[j]; } }
       }
       return { k, league: l, id: ids[k], name: names[k], author: l < C.LEGENDS ? "" : (/^gno\.land\/r\/(g1[0-9a-z]+)\//.exec(ids[k]) || [])[1] || "", legend: l < C.LEGENDS ? 1 : 0,
         startGen: l < C.LEGENDS ? 0 : startOf.get(l) ?? 0, startShare: l < C.LEGENDS ? 1 / C.LEGENDS : 0.01,
-        share: Number(C.fixed(s.sh[k], 9)), shareExact: Number(s.sh[k]), peak: Number(C.fixed(s.pk[k], 9)), peakGen: s.pg[k], extinctGen: ext, taker,
-        benchedGen: +m.benched ? (startOf.get(l) ?? -1) : -1, enteredHeight: m.joined || 0 };
+        share: out ? 0 : Number(C.fixed(s.sh[kk], 9)), shareExact: out ? 0 : Number(s.sh[kk]), peak: Number(C.fixed(s.pk[kk], 9)), peakGen: s.pg[kk], extinctGen: ext, taker,
+        // benchedGen: season 1, the generation a benched entry's share was dropped; season 2, the generation the run that no
+        // longer holds it starts at (it was benched, or it retired from the field: retired)
+        benchedGen: SEASON === 2 ? leftGen : +m.benched ? (startOf.get(l) ?? -1) : -1, retired: +m.retired ? 1 : 0, enteredHeight: m.joined || 0 };
     });
     const pay = C.matrix(C.league(cj), members).map((r) => r.map(Number));
     const f = Math.max(1, Math.floor(+stride || 1)), out = rows.filter((r, i) => i % f === 0 || i === rows.length - 1);
-    return { world, source: "checked/ecology", claim: tip.id, claims: chain.map((c) => c.id), status: tip.status, posted: tip.posted, until: tip.posted + st.window, height: st.height,
-      poster: tip.poster, gen: tip.base + tip.steps, every: C.POP_EVERY, stride: f, unit: 65535, entryShare: 0.01, left: 0, leagueDone: n, stoppedAt: stop ? stop.id : undefined,
+    return { world, source: SOURCE, season: SEASON, claim: tip.id, claims: chain.map((c) => c.id), status: tip.status, posted: tip.posted, until: tip.posted + st.window, height: st.height,
+      poster: tip.poster, gen: tip.base + tip.steps, every: C.POP_EVERY, stride: f, unit: 65535, entryShare: 0.01, left: 0, leagueDone: n, live: last.members.length, stoppedAt: stop ? stop.id : undefined,
       programs, matrix: { payOne: 1048576, ids, pay }, hist: { unit: 65535, every: C.POP_EVERY, stride: f, ids, names, rows: out } };
   }
   // gas per transaction, measured from every successful transaction to this realm since its first claim (the tx
@@ -407,19 +439,19 @@ export function claimsApi(h) {
   const view = (c) => ({ id: c.id, topic: c.topic, world: c.world, kind: c.kind, entry: c.entry, name: c.name, league: c.league, seq: c.seq, status: c.status, note: c.note,
     poster: c.poster, bond: c.bond, posted: c.posted, until: c.until, steps: c.steps, every: c.every, points: c.points, base: c.base, parent: c.parent, root: c.root,
     struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
-    members: c.members.length, watcher: verdict.get(c.id) || null });
+    members: c.members.length, dropped: c.dropped && c.dropped.length ? c.dropped : undefined, watcher: verdict.get(c.id) || null });
   return {
-    tick, post, postFor, replayJSON, programOf, refresh, state: st, log, realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""),
+    tick, post, postFor, replayJSON, programOf, refresh, cells, state: st, log, realm: REALM, season: SEASON, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""),
     _probe: async (c) => { const lv = await leaves(c), hr = await honest(c); return { leaves: lv && lv.length, firstWrong: lv ? C.firstWrong(hr.leaves, lv) : null }; },
     handlers: {
-      "GET /api/eco/claims": async () => {
+      [`GET ${PRE}/claims`]: async () => {
         if (!st.claims.length || Date.now() - st.at > 15_000) await (busy || refresh()).catch(() => {});
-        return { realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), hashchain: HASHCHAIN, height: st.height, window: st.window, minBond: BOND, released: st.released,
+        return { realm: REALM, season: SEASON, readOnly: RO || undefined, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), hashchain: HASHCHAIN, height: st.height, window: st.window, minBond: BOND, released: st.released,
           claims: st.claims.map(view), log: log.slice(-60), gas: await Promise.race([gasAll(), new Promise((r) => setTimeout(() => r(null), 4000))]).catch(() => null), error: st.error, checksLeftToday: Math.max(0, CHECKS_PER_DAY - (day.d === new Date().toISOString().slice(0, 10) ? day.n : 0)) };
       },
-      "POST /api/eco/claims/check": async (req) => checkYourself(req, await h.body(req)),
+      ...(RO ? {} : { "POST /api/eco/claims/check": async (req) => checkYourself(req, await h.body(req)) }),
       // the shared population as one run (see popView); ?world=clean|noisy, ?stride= thins the rows
-      "GET /api/eco/pop": async (req, res, url) => {
+      [`GET ${PRE}/pop`]: async (req, res, url) => {
         const world = url.searchParams.get("world") || "clean";
         if (!["clean", "noisy"].includes(world)) throw Object.assign(new Error("world is clean or noisy"), { code: 400 });
         const s = +(url.searchParams.get("stride") || 1);
@@ -430,7 +462,7 @@ export function claimsApi(h) {
         return p;
       },
       // the shared population now: the final state of each world's latest live population claim
-      "GET /api/eco/live": async () => {
+      [`GET ${PRE}/live`]: async () => {
         if (!st.claims.length || Date.now() - st.at > 15_000) await (busy || refresh()).catch(() => {});
         const one = async (world) => {
           const tip = popTip(world).parent;
@@ -442,7 +474,7 @@ export function claimsApi(h) {
           return { world, claim: tip.id, status: tip.status, posted: tip.posted, gen: tip.base + tip.steps, members: programs.length, alive: programs.filter((p) => p.extinctGen < 0).length, programs };
         };
         const [clean, noisy] = await Promise.all(["clean", "noisy"].map((w) => one(w).catch(() => null)));
-        return { realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), height: st.height, clean, noisy };
+        return { realm: REALM, season: SEASON, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), height: st.height, clean, noisy };
       },
     },
   };

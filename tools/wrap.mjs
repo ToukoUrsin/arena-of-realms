@@ -22,6 +22,12 @@ export const LEGENDS_PATH = `gno.land/p/${ADMIN}/legends`;
 export const ECOLEAGUE_PATH = `gno.land/r/${ADMIN}/ecoleague/v1`;
 // the noisy world's league: the same matches with 1% of moves misread, five games per pair
 export const NOISY_PATH = `gno.land/r/${ADMIN}/noisy/league`;
+// season 2's two leagues (gno/r/<admin>/season2): a field of 45 live entries, room for 1,000
+export const S2_LEAGUE_PATH = `gno.land/r/${ADMIN}/season2/league`;
+export const S2_NOISY_PATH = `gno.land/r/${ADMIN}/season2/noisy`;
+// the season a strategy realm enters: ECO_SEASON on the server (1 until season 2's realms are enabled)
+export const SEASON = (globalThis.process && globalThis.process.env && +globalThis.process.env.ECO_SEASON) || 1;
+export const leaguePaths = (season = SEASON) => (+season === 2 ? { clean: S2_LEAGUE_PATH, noisy: S2_NOISY_PATH } : { clean: ECOLEAGUE_PATH, noisy: NOISY_PATH });
 export const MAX_BODY = 6000;
 
 const KEYWORDS = new Set(("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var " +
@@ -147,9 +153,11 @@ function checkName(name) {
 
 // wrap returns the package path and files of the strategy realm. With eco: true
 // its Enter enters the ecology's league (ecoleague/v1) and the noisy world's
-// league (noisy/league) instead of the arena and the open field; the strategy
-// code is the same.
-export function wrap({ name, slug, author, body, eco = false, note = "" }) {
+// league (noisy/league) instead of the arena and the open field; with season: 2,
+// season 2's two leagues (season2/league, season2/noisy). The strategy code is
+// the same.
+export function wrap({ name, slug, author, body, eco = false, note = "", season = SEASON }) {
+  const lp = leaguePaths(season);
   const n = checkName(name);
   const s = slug == null || slug === "" ? slugify(n) : String(slug);
   if (!SLUG_RE.test(s) || KEYWORDS.has(s)) throw new WrapError("slug", "slug must be 2-30 lowercase letters and digits, starting with a letter, and not a Go keyword");
@@ -169,7 +177,7 @@ export function wrap({ name, slug, author, body, eco = false, note = "" }) {
     ``,
     `import (`,
     `\t"${PD_PATH}"`,
-    ...(eco ? [`\t"${ECOLEAGUE_PATH}"`, `\tnoisy "${NOISY_PATH}"`] : [`\t"${ARENA_PATH}"`, `\t"${SECOND_PATH}"`]),
+    ...(eco ? [+season === 2 ? `\tecoleague "${lp.clean}"` : `\t"${lp.clean}"`, `\tnoisy "${lp.noisy}"`] : [`\t"${ARENA_PATH}"`, `\t"${SECOND_PATH}"`]),
     `)`,
     ``,
     `// C and D are the two moves: cooperate and defect.`,
@@ -263,8 +271,8 @@ export function wrap({ name, slug, author, body, eco = false, note = "" }) {
     `}`,
     ``,
     ...(eco ? [
-      `// Enter puts this strategy in the queue of the ecology's league and of the`,
-      `// noisy world's league. Anyone then calls each league's Play: it draws this`,
+      ...(+season === 2 ? [`// Enter puts this strategy in the queues of season 2's two leagues, the clean`, `// one and the noisy world's. Anyone then calls each league's Play: it draws this`]
+        : [`// Enter puts this strategy in the queue of the ecology's league and of the`, `// noisy world's league. Anyone then calls each league's Play: it draws this`]),
       `// program's seed, plays its matches, and each world's ecology lets it in at`,
       `// a 1% share. It returns the program's place in the clean league.`,
       `func Enter(cur realm) int {`,

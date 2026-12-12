@@ -17,7 +17,7 @@
 //   node tools/watch.mjs --id 140                one claim, with its checkpoints
 //   node tools/watch.mjs --id 140 --key mykey    challenge claim 140: its first wrong interval, or --interval N
 //   node tools/watch.mjs --challenge --key mykey challenge the first wrong interval of every wrong open claim
-// Options: --rpc URL (default: rpc.apollo-validator.eu's Onyx node, then rpc.onyx.testnets.gno.land), --indexer URL, --gnokey PATH (default
+// Options: --season 2 (season 2's claims realm and leagues; default season 1), --rpc URL (default: rpc.apollo-validator.eu's Onyx node, then rpc.onyx.testnets.gno.land), --indexer URL, --gnokey PATH (default
 // gnokey on your PATH), --gas N (gas wanted for Check, default 1,000,000,000; the fee is 1 ugnot per 1,000 gas).
 // gnokey asks for the key's password itself; set GNOKEY_PASSWORD to pass it on stdin instead.
 // Node 18 or later; no packages. The key needs testnet GNOT for the fee (the Onyx faucet).
@@ -26,10 +26,12 @@ import * as C from "./claims.mjs";
 
 const argv = process.argv.slice(2), A = {};
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith("--")) { const k = argv[i].slice(2), v = argv[i + 1]; if (v != null && !v.startsWith("--")) { A[k] = v; i++; } else A[k] = true; }
-if (A.help || A.h) { console.log(`usage: node tools/watch.mjs [--all | --id N] [--key NAME [--interval N] | --challenge --key NAME] [--rpc URL] [--indexer URL] [--gnokey PATH] [--gas N]`); process.exit(0); }
+if (A.help || A.h) { console.log(`usage: node tools/watch.mjs [--season 2] [--all | --id N] [--key NAME [--interval N] | --challenge --key NAME] [--rpc URL] [--indexer URL] [--gnokey PATH] [--gas N]`); process.exit(0); }
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
-const REALM = A.realm || `gno.land/r/${ADMIN}/checked/ecology`;
-const LEAGUE = { clean: `gno.land/r/${ADMIN}/ecoleague/v1`, noisy: `gno.land/r/${ADMIN}/noisy/league` };
+const S2 = +A.season === 2;
+const REALM = A.realm || `gno.land/r/${ADMIN}/${S2 ? "season2/claims" : "checked/ecology"}`;
+const LEAGUE = S2 ? { clean: `gno.land/r/${ADMIN}/season2/league`, noisy: `gno.land/r/${ADMIN}/season2/noisy` }
+  : { clean: `gno.land/r/${ADMIN}/ecoleague/v1`, noisy: `gno.land/r/${ADMIN}/noisy/league` };
 const RPCS = A.rpc ? [A.rpc] : ["https://rpc.apollo-validator.eu/gnoland-onyx/", "https://rpc.onyx.testnets.gno.land:443"];
 let RPC = RPCS[0];
 const INDEXER = A.indexer || "https://indexer.onyx.testnets.gno.land/graphql/query";
@@ -81,7 +83,16 @@ async function leavesOf(c) {
 }
 
 const leagues = {};
-const league = (world) => (leagues[world] ||= q(LEAGUE[world], "CellsJSON()").then(C.league));
+// season 2 stores only the live field's rows in CellsJSON; the rows of retired members come from RowsJSON
+async function cellsOf(world) {
+  const cj = await q(LEAGUE[world], "CellsJSON()"), want = C.missingRows(cj), rows = {};
+  for (let i = 0; i < want.length; ) {
+    let j = i; while (j + 1 < want.length && want[j + 1] === want[j] + 1 && j - i < 24) j++;
+    Object.assign(rows, await q(LEAGUE[world], `RowsJSON(${want[i]},${want[j] - want[i] + 1})`)); i = j + 1;
+  }
+  return C.league(cj, rows);
+}
+const league = (world) => (leagues[world] ||= cellsOf(world));
 async function honest(c) {
   const L = await league(c.world), pay = C.matrix(L, c.members);
   if (c.kind === "replay") return C.claim(C.fresh(C.LEGENDS + 1), pay, 0, c.steps, c.every);

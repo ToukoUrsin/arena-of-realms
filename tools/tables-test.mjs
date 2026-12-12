@@ -3,7 +3,7 @@
 // as the realm's unit test says. Run: node tools/tables-test.mjs
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { INTERP, tableBody, tableFromBody, playTable, checkTable, CLASSICS, ruleTable, readTable, learnTable, ruleBodyTable } from "../app/tables.mjs";
+import { INTERP, tableBody, tableFromBody, playTable, checkTable, CLASSICS, ruleTable, readTable, learnTable, ruleBodyTable, slotSource } from "../app/tables.mjs";
 const src = fs.readFileSync(new URL("../gno/tables/ruletable1/ruletable1.gno", import.meta.url), "utf8");
 // the realm's next and choose, with their arguments renamed as the inlined code has them, are INTERP's two parts
 const body = (name) => { const f = src.slice(src.indexOf("func " + name + "(")); return f.slice(f.indexOf("{\n") + 2, f.indexOf("\n}\n")).split("\n").map((l) => l.replace(/^\t/, "")); };
@@ -39,4 +39,16 @@ assert.equal(rand.ok, false); assert.equal(rand.why, "it is random");
 const cyc = await learnTable(prog((m) => ("CCD"[m.length % 3])));
 assert.equal(cyc.ok, true, JSON.stringify(cyc));
 console.log("grim", grim.table, "tf2t", tf2t.table, "cycle", cyc.table, "countdown:", countdown.why);
+// season 2's slot: gno/tables/s2table1 (tested by gno/tests/s2_table_enter) is slotSource's output for slot 1
+{
+  const A = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", dir = new URL("../gno/tables/", import.meta.url);
+  for (const f of fs.readdirSync(new URL("ruletable1/", dir))) {
+    if (!f.endsWith(".gno") || f.endsWith("_test.gno")) continue;
+    const got = slotSource(fs.readFileSync(new URL("ruletable1/" + f, dir), "utf8"), 1, { season: 2, admin: A, clean: `gno.land/r/${A}/season2/league`, noisy: `gno.land/r/${A}/season2/noisy` });
+    assert.equal(got, fs.readFileSync(new URL("s2table1/" + f.replace("ruletable1", "s2table1"), dir), "utf8"), f);
+    assert.ok(!/ecoleague\/v1|noisy\/league/.test(got), f + " still names season 1");
+    assert.equal(slotSource(fs.readFileSync(new URL("ruletable1/" + f, dir), "utf8"), 3), fs.readFileSync(new URL("ruletable1/" + f, dir), "utf8").replace(/\bruletable1\b/g, "ruletable3"));
+  }
+  console.log("season 2 slot source: ok");
+}
 console.log("tables-test: ok");

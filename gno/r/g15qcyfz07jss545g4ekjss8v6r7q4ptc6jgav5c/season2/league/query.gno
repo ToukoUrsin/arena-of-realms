@@ -285,6 +285,24 @@ func RowJSON(i int) string {
 	return "{\"i\":" + strconv.Itoa(i) + ",\"row\":\"" + hex.EncodeToString(members[i].row) + "\"}"
 }
 
+// RowsJSON returns the stored matches (hex, as in CellsJSON) of members from
+// to from+n-1 that have finished their join, live or not: {"i": "hex"}.
+func RowsJSON(from, n int) string {
+	if from < 0 {
+		from = 0
+	}
+	var sb strings.Builder
+	sb.WriteString("{")
+	for i := from; i < done && i < from+n; i++ {
+		if i > from {
+			sb.WriteString(",")
+		}
+		sb.WriteString("\"" + strconv.Itoa(i) + "\":\"" + hex.EncodeToString(members[i].row) + "\"")
+	}
+	sb.WriteString("}")
+	return sb.String()
+}
+
 // StuckJSON shows what is recorded of the game being played, and from which
 // block each side could be benched (0: not on the current record).
 func StuckJSON() string {

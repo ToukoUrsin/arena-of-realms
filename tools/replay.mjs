@@ -4,6 +4,8 @@
 // q16 in exact integers (BigInt), and the realm's run, order and JSON. trialJSON returns
 // the same string as the realm's TrialJSON for the same matches; tools/ecodry checks
 // that on every run with ECODRY_VMCHECK=1 (tools/ecodry-check.mjs sets it).
+import * as C2 from "./claims.mjs";
+
 const ONE = 1n << 40n, PAY_ONE = 1n << 20n, M64 = (1n << 64n) - 1n;
 export const LEGENDS = 15, SIZE = 16, GENS = 1000, EVERY = 10, TFT = 0;
 const EXTINCT_BELOW = ONE / 1000000n;
@@ -106,9 +108,14 @@ export function cellAt(c, j, cellBytes = 3) {
   const p = (c[b * j] << 8) | c[b * j + 1];
   return [p, b === 4 ? (c[b * j + 2] << 8) | c[b * j + 3] : c[b * j + 2]];
 }
-export function legendPayFromCells(cellsJSON) {
+// cellReader: cell(i, j) of either season's CellsJSON (season 2's sparse rows: tools/claims.mjs league)
+function cellReader(cellsJSON) {
+  if (cellsJSON.sparse) return C2.league(cellsJSON, cellsJSON.extraRows).cell;
   const cells = cellsJSON.cells.map((h) => Buffer.from(h, "hex"));
-  const cell = (i, j) => cellAt(cells[i], j, cellsJSON.cellBytes);
+  return (i, j) => cellAt(cells[i], j, cellsJSON.cellBytes);
+}
+export function legendPayFromCells(cellsJSON) {
+  const cell = cellReader(cellsJSON);
   return [...Array(LEGENDS)].map((_, a) => [...Array(LEGENDS)].map((_, b) => { const [p, m] = cell(a, b); return m > 0 ? perMove(p, m) : 0n; }));
 }
 
@@ -186,10 +193,10 @@ export function forecastHeadline(sum) {
 // memberPay: the payoff matrix of league member l's run (programs 0 to 14 the
 // legends, 15 the member), from the league's CellsJSON, as the realm's matrix(l).
 export function memberPay(cellsJSON, l) {
-  const cells = cellsJSON.cells.map((h) => Buffer.from(h, "hex"));
+  const cell = cellReader(cellsJSON);
   const mem = (k) => (k < LEGENDS ? k : l);
   return [...Array(SIZE)].map((_, a) => [...Array(SIZE)].map((_, b) => {
-    const [p, m] = cellAt(cells[mem(a)], mem(b), cellsJSON.cellBytes);
+    const [p, m] = cell(mem(a), mem(b));
     return m > 0 ? perMove(p, m) : 0n;
   }));
 }

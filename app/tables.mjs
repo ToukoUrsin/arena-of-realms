@@ -10,6 +10,20 @@
 // was learned from it and then made exactly the program's moves against every test sequence (learnTable).
 
 export const MAX_STATES = 10;
+
+// slotSource: a file of gno/tables/ruletable1 as slot n deploys it: package ruletable<n> for season 1, or for season 2
+// s2table<n> entering season 2's two leagues (clean, noisy: their paths) instead of season 1's.
+// gno/tables/s2table1 is this function's output for season 2, slot 1 (tools/tables-test.mjs checks; its filetest is
+// gno/tests/s2_table_enter).
+export function slotSource(src, n, { season = 1, admin, clean, noisy } = {}) {
+  let s = src;
+  if (+season === 2) {
+    s = s.split('"gno.land/r/' + admin + '/ecoleague/v1"').join('"' + clean + '"').split('"gno.land/r/' + admin + '/noisy/league"').join('"' + noisy + '"')
+      .replace(/ecoleague\/v1 and the noisy(\s*(?:\/\/ )?)world's noisy\/league/g, "season 2's two leagues, season2/league and$1season2/noisy")
+      .replace(/the clean league ecoleague\/v1 and the noisy world's league/g, "season 2's clean league season2/league and its noisy world's league season2/noisy");
+  }
+  return s.replace(/\bruletable1\b/g, (+season === 2 ? "s2table" : "ruletable") + n);
+}
 // the slots as last read from the chain (app/eco.mjs readSlots): path -> { live, name, owner, replaces, table, entered }
 export const slotInfo = new Map();
 export const TABLE_RE = /^\d{4}[0-9]{4}(,\d{4}[0-9]{4})*$/;

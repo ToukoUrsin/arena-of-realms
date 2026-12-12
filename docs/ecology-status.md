@@ -1,7 +1,52 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 07:15 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 07:55 UTC.
+
+## Season 2: a league with room for 1,000 entries (12 December 2026, built and tested; not deployed)
+
+- **Why.** Season 1's leagues (ecoleague/v1, noisy/league) take 45 entries each and have no admin key (see
+  "League capacity" below). A bigger season 1 is not possible: a population run's Check re-runs its interval
+  with every program's payoff against every other, and its gas grows with the square of the programs. Fitted on
+  our Check measurements: about 44M + 0.1154M x n^2 gas for n programs, so 515 programs (500 entries) would need
+  about 30.6B gas per Check against Onyx's cap of about 3B; the most that fits is about 160. So season 2 caps the
+  live population instead of the number of entries.
+- **Design** (gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/season2: league, noisy, claims). The same rules as
+  season 1 (the 15 programs of 1980, unknowable game ends, the same blame rules, no admin key). `MaxEntries` is
+  1,000. A program plays the field: the 15 programs of 1980, the live entries (at most `Field` = 45) and itself,
+  so a join costs at most 61 matches, season 1's most. When a join takes the field over 45, one entry retires,
+  chosen by rule and by nobody: among the entries other than the `Protect` = 10 newest, an entry from a key of
+  the realm's builder first (oldest first), else the one with the fewest points per move against the field
+  (the older on a tie). A retired entry keeps its matches, seed and page and plays no more. Each match is stored
+  once, in the newer member's row, as 8 bytes (opponent, both sides' points, moves); `CellsJSON` returns the live
+  field's rows and `RowsJSON(from, n)` any member's rows.
+- **Claims** (season2/claims): replays and the shared population as in checked/ecology, with one change: a
+  population run removes the programs that left the field since its parent (benched or retired; the share goes
+  to the others in proportion, as a drop does) and records them. So a run holds at most 15 + 45 + the newcomer
+  = 61 programs however many entered, about 470M gas per Check by the fit above (an estimate, not measured on
+  chain).
+- **Fresh start.** Season 2 starts again from the 1980 mix, not from season 1's final population: a season 1
+  entry's realm calls season 1's `Enter` only and a deployed realm cannot change, so season 1's entries cannot
+  play season 2's matches. Season 1 stays on chain as it is, with its claims; the app shows it as season 1.
+- **App.** `ECO_SEASON=2` with `ECOLEAGUE`, `NOISY_LEAGUE` and `CHECKED` set to the season2 realms (commented
+  in fly.eco.toml) switches releases, claims, the population view and the rule tables (slots `s2table1`..., built
+  by app/tables.mjs `slotSource`) to season 2. Season 1's claims and populations stay readable at
+  `/api/eco/s1/claims`, `/api/eco/s1/pop`, `/api/eco/s1/live` and its room at `/api/eco/s1/room`; the page
+  says which season is live and says season 1 is full only when its leagues are. The forecast's dry run keeps
+  playing on season 1's league code and state. tools/watch.mjs `--season 2` checks season 2's claims, reading
+  retired members' rows with RowsJSON. Until the season2 realms are on Onyx the app stays on season 1.
+- **Also fixed:** the noisy lane's key could post claims right after playing, before its once-a-minute top-up,
+  and fail with "insufficient coins" on the storage deposit; the claims poster now asks for its bonds, deposits
+  and fees and the lane is filled first.
+- **Tests** (all through drun): league field and retirement test PASS (clean; noisy: 51 joins, 6 retired,
+  10,980 games, 183 s); claims tests PASS; tools/claims-s2-test.mjs (the off-chain replicator against the realm:
+  every one of 4,356 pairs equals `Pair`, the run after retirements equals the realm's state byte for byte);
+  tools/tables-test.mjs; the season 2 rule table filetest (gno/tests/s2_table_enter, 1.79B gas); and an end to end
+  run on a local gnodev chain (a realm release and a rule table release into season 2, claims posted and found
+  right by the watcher, season 1 read-only endpoints, where and worlds).
+- **Deploy** (needs Onyx's approver, down since about 05:11 UTC):
+  `hsec exec --only GNO_KEYBASE_PASSWORD -- node tools/deploy-eco.mjs --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 --log gno/deploy-log.jsonl --only season2`,
+  then uncomment the season 2 lines in fly.eco.toml and deploy the app.
 
 ## Rule tables: entering while Onyx's approval is down (12 December 2026, app v=82)
 
