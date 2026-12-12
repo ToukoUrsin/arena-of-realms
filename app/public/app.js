@@ -965,7 +965,7 @@ async function forecast() {
   $("fc").hidden = true;
   const t0 = Date.now();
   // the server's own pace: its shared processor runs at a fraction of a core after many checks in a row
-  let est = "usually 10 to 20 s";
+  let est = "usually a few seconds";
   const tick = () => say("fc-status", "Type-checking, playing the fifteen programs of 1980 with eight forecast seeds, then replaying 1980 on each… " + Math.round((Date.now() - t0) / 1000) + " s (" + est + ")");
   tick(); const iv = setInterval(tick, 1000);
   if (!MOCK) api("/api/eco/pace").then((p) => {
@@ -1104,18 +1104,23 @@ async function loadReplays() {
 
 
 // ---------- the shared population now: the latest population claim of each world (GET /api/eco/live) ----------
+let LIVE = null;
 async function loadLive() {
   if (MOCK) { $("live").hidden = true; return; }
-  let r;
-  try { r = await api("/api/eco/live"); } catch (e) { $("live-head").textContent = "Could not read the population claims: " + e.message + "."; return; }
-  const c = r.clean, n = r.noisy, mine = mineId();
+  try { LIVE = await api("/api/eco/live"); } catch (e) { $("live-head").textContent = "Could not read the population claims: " + e.message + "."; return; }
+  renderLive();
+}
+function renderLive() {
+  const r = LIVE;
+  if (!r) return;
+  const c = r.clean, n = r.noisy, mine = mineId(), nm = (p) => (p.legend && nameOf(p.id) !== p.id ? nameOf(p.id) : p.name);
   if (!c) { $("live-head").textContent = "No population claim yet."; return; }
   $("live-head").innerHTML = "Generation " + fmt(c.gen) + ", " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on checked/ecology.";
   const top = c.programs.slice(0, 8), me = c.programs.find((p) => p.id === mine);
   if (me && !top.includes(me)) top.push(me);
-  $("live-list").innerHTML = top.map((p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(p.name) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(p.name) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>').join("");
+  $("live-list").innerHTML = top.map((p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>').join("");
   const nt = n && n.programs[0];
-  $("live-cap").innerHTML = (c.programs.length > top.length ? fmt(c.programs.length - top.length) + " more in the population. " : "") + (nt ? "Noisy world (1% of moves misread), generation " + fmt(n.gen) + ": " + esc(nt.name) + " leads with " + pct(nt.share) + ". " : "") + '<a href="#population">The chart of every run</a>.';
+  $("live-cap").innerHTML = (c.programs.length > top.length ? fmt(c.programs.length - top.length) + " more in the population. " : "") + (nt ? "Noisy world (1% of moves misread), generation " + fmt(n.gen) + ": " + esc(nm(nt)) + " leads with " + pct(nt.share) + ". " : "") + '<a href="#population">The chart of every run</a>.';
 }
 
 // ---------- claims (checked/ecology): each run is a claim the chain checks on challenge ----------
@@ -1521,6 +1526,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = $("first").hidden = true; }
   loadLive();
   await loadPop();
+  renderLive();
   route(false);
   showMismatch();
   loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity();
