@@ -40,7 +40,15 @@ export function claimsApi(h) {
     Object.assign(st, { claims: out, height: head.height, len: head.len, released: head.released, window: head.window, at: Date.now() });
     return st;
   }
-  const cells = (world) => cached("claims-cells-" + world, 20_000, () => q(LEAGUES[world], "CellsJSON()"));
+  // each league's stored matches, kept 20 s; fresh: read now (a release posts its entry's claims right after its Play)
+  const cellsAt = new Map();
+  const cells = (world, fresh = false) => {
+    const c = cellsAt.get(world);
+    if (!fresh && c && Date.now() - c.at < 20_000) return c.p;
+    const p = q(LEAGUES[world], "CellsJSON()");
+    cellsAt.set(world, { p, at: Date.now() }); p.catch(() => cellsAt.delete(world));
+    return p;
+  };
   const status = (c) => c.status;
   const live = (c) => c && c.status !== "struck" && c.status !== "void";
 
@@ -89,9 +97,11 @@ export function claimsApi(h) {
     return r;
   }
 
-  // ---- transactions (treasury key)
-  async function tx(func, args, { send = 0, max = POST_GAS } = {}) {
-    const key = await h.getTreasury();
+  // ---- transactions: the treasury key; the noisy world's claims are posted from the noisy lane's key (the
+  // treasury's second address, h.getLane), so posting them never waits behind the clean world's transactions
+  const keyFor = (world) => (world === "noisy" && h.getLane ? h.getLane() : h.getTreasury());
+  async function tx(func, args, { send = 0, max = POST_GAS, world = "clean" } = {}) {
+    const key = await keyFor(world);
     return h.locked(key.name, () => h.call(key, func, args, { pkg: REALM, max, send, deposit: 2_000_000 })); // a ceiling: the chain charges what is stored
   }
   async function challenge(c, interval, honestRun, claimed, why) {
@@ -146,42 +156,65 @@ export function claimsApi(h) {
     while (s < latest.length && live(latest[s])) s++;
     return { seq: s, parent: s > 0 ? latest[s - 1] : null };
   }
-  async function afford() {
-    if ((await h.balance((await h.getTreasury()).addr)) < RESERVE + BOND) throw new Error("the treasury is below its reserve for claims");
+  async function afford(world, n) {
+    const key = await keyFor(world), need = n * BOND + (world === "noisy" ? 1_000_000 : RESERVE);
+    if ((await h.balance(key.addr)) < need) throw new Error(world === "noisy" ? "the noisy lane's key is below what " + n + " bonds need" : "the treasury is below its reserve for claims");
   }
-  async function send(world, kind, run, label, entry) {
-    const t0 = Date.now();
-    const r = kind === "replay"
-      ? await tx("PostReplay", [world, entry, C.hex(run.final), C.csv(run.leaves), ""], { send: BOND })
-      : await tx("PostPopulation", [world, C.hex(run.final), C.csv(run.leaves), ""], { send: BOND });
-    note({ what: "post", world, kind, ...label, height: r.height, gasUsed: r.gasUsed, hash: r.hash, ms: Date.now() - t0 });
+  // send: up to 4 claims in one transaction (one block for an entry's replay and its population run)
+  async function send(world, items) {
+    const t0 = Date.now(), key = await keyFor(world);
+    await afford(world, items.length);
+    const calls = items.map((it) => it.kind === "replay"
+      ? { func: "PostReplay", args: [world, it.entry, C.hex(it.run.final), C.csv(it.run.leaves), ""], pkg: REALM, send: BOND, deposit: 2_000_000 }
+      : { func: "PostPopulation", args: [world, C.hex(it.run.final), C.csv(it.run.leaves), ""], pkg: REALM, send: BOND, deposit: 2_000_000 });
+    const r = await h.locked(key.name, () => h.callMany(key, calls, { max: POST_GAS * calls.length }));
+    for (const it of items) note({ what: "post", world, kind: it.kind, ...it.label, height: r.height, gasUsed: r.gasUsed, hash: r.hash, ms: Date.now() - t0, inTx: items.length > 1 ? items.length : undefined });
     await refresh();
-    const mine = [...st.claims].reverse().find((c) => c.world === world && c.kind === kind && c.posted === r.height && c.final === C.hex(run.final));
-    if (mine) leavesOf.set(mine.id, run.leaves); // the leaves this server just posted (the indexer may lag)
+    for (const it of items) {
+      const mine = [...st.claims].reverse().find((c) => c.world === world && c.kind === it.kind && c.posted === r.height && c.final === C.hex(it.run.final));
+      if (mine) leavesOf.set(mine.id, it.run.leaves); // the leaves this server just posted (the indexer may lag); the watcher still recomputes the claim
+    }
     return r;
   }
-  // post: every claim world still lacks, in order (sequential transactions from one key)
-  let posting = Promise.resolve();
-  function post(world) { const p = posting.catch(() => {}).then(() => postNow(world)); posting = p; return p; }
-  async function postNow(world) {
-    const L = C.league(await cells(world));
-    let n = 0;
-    for (const l of missingReplays(world, L)) {
-      await afford();
-      await send(world, "replay", C.replay(L, l), { league: l }, L.members[l].id); n++;
+  // post: every claim world still lacks, in order; one queue per world (each world posts from its own key)
+  const posting = { clean: Promise.resolve(), noisy: Promise.resolve() };
+  function post(world, fresh = false) { const p = posting[world].catch(() => {}).then(() => postNow(world, fresh)); posting[world] = p; return p; }
+  async function postNow(world, fresh) {
+    if (fresh) await refresh();
+    const L = C.league(await cells(world, fresh));
+    const items = [];
+    for (const l of missingReplays(world, L)) items.push({ kind: "replay", run: C.replay(L, l), label: { league: l }, entry: L.members[l].id });
+    // the population chain: built on a parent the watcher has recomputed and found right, then each next run on
+    // the one before it (the runs are this server's own, from the same stored matches)
+    const { seq, parent } = popTip(world);
+    let par = null, ok = true;
+    if (parent) {
+      await watchOne(parent, true);
+      ok = verdict.get(parent.id)?.result === "right"; // not recomputed yet, or wrong: next round
+      par = ok && { seq: parent.seq, members: parent.members, next: parent.seq === 0 ? C.LEGENDS : parent.league + 1, base: parent.base, steps: parent.steps, final: Buffer.from(parent.final, "hex") };
     }
-    for (let guard = 0; guard < 60; guard++) {
-      const { seq, parent } = popTip(world);
-      if (parent) await watchOne(parent, true);
-      if (parent && verdict.get(parent.id)?.result !== "right") break; // not recomputed yet, or wrong: next round
-      const par = parent && { seq: parent.seq, members: parent.members, next: parent.seq === 0 ? C.LEGENDS : parent.league + 1, base: parent.base, steps: parent.steps, final: Buffer.from(parent.final, "hex") };
+    for (let guard = 0; ok && guard < 60; guard++) {
       const run = C.population(L, par);
       if (!run) break;
-      await afford();
-      await send(world, "population", run, { seq, league: run.l });
-      n++;
+      items.push({ kind: "population", run, label: { seq: run.seq, league: run.l } });
+      par = run;
     }
-    return n;
+    for (let i = 0; i < items.length; i += 4) await send(world, items.slice(i, i + 4));
+    return items.length;
+  }
+  // postFor: post now what world lacks, reading the league fresh, and return entry's two claims (its replay and
+  // the first population run that holds it). The league is read again for up to 8 s when the node read is a block
+  // behind the entry's Play.
+  async function postFor(world, entry) {
+    const t0 = Date.now();
+    for (;;) {
+      await post(world, true);
+      const cj = await cells(world), l = cj.members.findIndex((m) => m.id === entry);
+      const replay = l >= 0 ? [...st.claims].reverse().find((c) => c.topic === world + "/replay/" + l && live(c)) : null;
+      const population = l >= 0 ? st.claims.find((c) => c.world === world && c.kind === "population" && live(c) && c.members.includes(l)) : null;
+      if ((replay && population) || Date.now() - t0 > 8_000) return { replay, population, league: l };
+      await new Promise((r) => setTimeout(r, 1500));
+    }
   }
 
   let busy = null;
@@ -193,7 +226,7 @@ export function claimsApi(h) {
         if (!h.hasTreasury()) return;
         if (WATCHING) await watch();
         await release().catch((e) => note({ what: "release", error: String(e.message || e).slice(0, 300) }));
-        if (POSTING) for (const w of ["clean", "noisy"]) await post(w).catch((e) => note({ what: "post", world: w, error: String(e.message || e).slice(0, 300) }));
+        if (POSTING) await Promise.all(["clean", "noisy"].map((w) => post(w).catch((e) => note({ what: "post", world: w, error: String(e.message || e).slice(0, 300) }))));
         st.error = null;
       } catch (e) { st.error = String(e.message || e).slice(0, 300); }
     })().finally(() => { busy = null; });
@@ -240,6 +273,7 @@ export function claimsApi(h) {
 
   // ---- "Check it yourself"
   const day = { d: "", n: 0, ip: new Map() };
+  if (h.persist) h.persist("checks-quota", () => ({ d: day.d, n: day.n, ip: h.asMap(day.ip) }), (o) => Object.assign(day, { d: o.d, n: o.n, ip: new Map(o.ip) }));
   async function checkYourself(req, body) {
     const ip = h.clientIp(req), d = new Date().toISOString().slice(0, 10);
     if (day.d !== d) Object.assign(day, { d, n: 0, ip: new Map() });
@@ -269,7 +303,7 @@ export function claimsApi(h) {
     struckAt: c.struckAt, interval: c.interval, challenger: c.challenger, voidBy: c.voidBy, checks: c.checks, lastCheck: c.lastCheck, late: c.late, released: c.released,
     members: c.members.length, watcher: verdict.get(c.id) || null });
   return {
-    tick, post, replayJSON, programOf, refresh, state: st, log,
+    tick, post, postFor, replayJSON, programOf, refresh, state: st, log,
     _probe: async (c) => { const lv = await leaves(c), hr = await honest(c); return { leaves: lv && lv.length, firstWrong: lv ? C.firstWrong(hr.leaves, lv) : null }; },
     handlers: {
       "GET /api/eco/claims": async () => {

@@ -35,4 +35,4 @@ COPY ref/builder-tests.json ./ref/builder-tests.json
 COPY numbers.json ./numbers.json
 ENV NODE_ENV=production PORT=8080 GNO=/usr/local/bin/gno GNOROOT=/opt/gnoroot DRYRUN=/srv/tools/dryrun ECODRY_NATIVE=/opt/native
 EXPOSE 8080
-CMD ["node", "app/server.mjs"]
+CMD ["sh", "app/start.sh"]

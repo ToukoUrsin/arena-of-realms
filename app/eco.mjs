@@ -41,6 +41,7 @@ export function ecoApi(h) {
   const ENTRY_PATH = /^gno\.land\/r\/g1[02-9ac-hj-np-z]{38}(\/[a-z0-9_]+)+$/;
   const ROOMS_PER_IP = +process.env.ECO_ROOMS_PER_IP || 3, ROOMS_PER_DAY = +process.env.ECO_ROOMS_PER_DAY || 30, JOINS_PER_IP = +process.env.ECO_JOINS_PER_IP || 30;
   const roomDay = { day: "", n: 0, ip: new Map(), joins: new Map() };
+  if (h.persist) h.persist("rooms-quota", () => ({ day: roomDay.day, n: roomDay.n, ip: h.asMap(roomDay.ip), joins: h.asMap(roomDay.joins) }), (o) => Object.assign(roomDay, { day: o.day, n: o.n, ip: new Map(o.ip), joins: new Map(o.joins) }));
   const roomQuota = (ip, kind) => {
     const d = new Date().toISOString().slice(0, 10);
     if (roomDay.day !== d) Object.assign(roomDay, { day: d, n: 0, ip: new Map(), joins: new Map() });
@@ -145,8 +146,11 @@ export function ecoApi(h) {
   // ---- the treasury's daily spend on the ecology, measured as its balance drop
   let day = "", dayStart = 0, entriesToday = 0;
   const ipEntries = new Map();
+  if (h.persist) h.persist("eco-quota", () => ({ day, dayStart, entriesToday, ipEntries: h.asMap(ipEntries) }), (o) => { ({ day, dayStart, entriesToday } = o); for (const [k, v] of o.ipEntries || []) ipEntries.set(k, v); });
   async function budgetLeft() {
-    const t = await h.getTreasury(), bal = await h.balance(t.addr), d = new Date().toISOString().slice(0, 10);
+    // the treasury and its noisy lane (the treasury's second address, topped up from it) count as one purse
+    const t = await h.getTreasury(), ln = h.getLane ? await h.getLane().catch(() => null) : null;
+    const bal = (await h.balance(t.addr)) + (ln ? await h.balance(ln.addr).catch(() => 0) : 0), d = new Date().toISOString().slice(0, 10);
     if (d !== day) { day = d; dayStart = bal; entriesToday = 0; ipEntries.clear(); }
     return { bal, left: ECO_DAILY_BUDGET - Math.max(0, dayStart - bal) };
   }
@@ -314,48 +318,54 @@ export function ecoApi(h) {
     }
     return r;
   }
-  // the entry's replay and the next shared-population run, posted as claims (app/claims.mjs)
-  async function postClaims(job, W) {
+  // the entry's replay and the next shared-population run, posted as claims (app/claims.mjs) right after the
+  // entry's league Play, from the league read again at that moment; entry: its realm path (null: whatever is due)
+  async function postClaims(job, W, entry) {
     const world = W.noisy ? "noisy" : "clean";
     const steps = [[W.key("replay"), W.label("Your replay of 1980 (the 15 programs of 1980 and yours, 1,000 generations), posted as a claim the chain checks on challenge")],
       [W.key("ecology"), W.label("The shared population's next 1,000 generations with your entry, posted as a claim the chain checks on challenge")]];
     if (job) for (const [k, label] of steps) h.step(job, k, { label });
-    const before = h.claims.state.len;
-    await h.claims.tick();
-    const mine = h.claims.state.claims.slice(before).filter((c) => c.world === world);
-    if (job) for (const [k] of steps) {
-      const c = mine.find((x) => (k === W.key("replay") ? x.kind === "replay" : x.kind === "population"));
+    if (!entry) { await h.claims.post(world, true); return; }
+    const got = await h.claims.postFor(world, entry);
+    if (job) for (const [k, c] of [[steps[0][0], got.replay], [steps[1][0], got.population]]) {
       const lg = c && h.claims.log.find((x) => x.what === "post" && x.height === c.posted && x.world === world && x.kind === c.kind);
-      h.step(job, k, c ? { status: "ok", claim: c.id, posted: c.posted, until: c.until, tx: lg ? { height: lg.height, gasUsed: lg.gasUsed, hash: lg.hash } : undefined } : { status: "ok" });
+      h.step(job, k, c ? { status: "ok", claim: c.id, posted: c.posted, until: c.until, tx: lg ? { height: lg.height, gasUsed: lg.gasUsed, hash: lg.hash } : undefined }
+        : { status: "ok", note: "not posted yet: the claims poster posts it within a minute (see the claims table)" });
     }
   }
-  function playAll(job) {
-    if (playState.busy) return playState.busy.then(() => (job ? playAll(job) : null));
-    playState.busy = (async () => {
-      const treasury = await h.getTreasury();
-      const { left } = await budgetLeft();
-      if (left < 1_500_000) throw Object.assign(new Error("today's testnet GNOT for playing the ecology is used up; anyone can call the league's and the ecology's Play with gnokey (see the README)"), { code: 429 });
-      await playLeague(job, treasury);
-      if (job) { const s = job.steps.find((x) => x.key === "play"); if (s && s.status === "running") h.step(job, "play", { status: "ok" }); }
+  // Each world plays from its own key and queue: the clean world from the treasury, the noisy world from the noisy
+  // lane (the treasury's second address). A second release waits only for the first one's clean world, and the
+  // clean result never waits for the noisy world.
+  const lanes = { clean: { busy: null }, noisy: { busy: null } };
+  function playWorld(job, W, entry) {
+    const ln = lanes[W.noisy ? "noisy" : "clean"];
+    if (ln.busy) return ln.busy.catch(() => {}).then(() => playWorld(job, W, entry));
+    ln.busy = (async () => {
+      const key = W.noisy ? await h.getLane() : await h.getTreasury();
+      await playLeague(job, key, null, W);
+      if (job) for (const k of W.noisy ? ["play", "replay", "ecology"] : ["play"]) { const s = job.steps.find((x) => x.key === W.key(k)); if (s && s.status === "running") h.step(job, W.key(k), { status: "ok" }); }
       // since 11 December 2026 the replays and the shared population are claims the chain checks on challenge
       // (checked/ecology, app/claims.mjs); ecology/v2 and ecology/v1 keep their history and are not played
-      await postClaims(job, CW);
+      await postClaims(job, W, entry);
+    })().finally(() => { ln.busy = null; });
+    return ln.busy;
+  }
+  async function playAll(job, entry = null) {
+    const { left } = await budgetLeft();
+    if (left < 1_500_000) throw Object.assign(new Error("today's testnet GNOT for playing the ecology is used up; anyone can call the league's and the ecology's Play with gnokey (see the README)"), { code: 429 });
+    try {
+      const noisy = NW.on && h.getLane ? playWorld(job, NW, entry).catch((e) => { if (notDeployed(e) === e) throw e; }) : null;
+      if (noisy) noisy.catch(() => {});
+      await playWorld(job, CW, entry);
       const st = await CW.qE("StateJSON()");
       // the clean world's result is on chain now: the page shows it while the noisy world plays
       if (job && job.onClean) await job.onClean().catch(() => {});
-      // the noisy world: the same three steps on noisy/league, noisy/replay and noisy/ecology
-      if (NW.on) {
-        try {
-          await playLeague(job, treasury, null, NW);
-          for (const k of ["play", "replay", "ecology"]) if (job) { const s = job.steps.find((x) => x.key === NW.key(k)); if (s && s.status === "running") h.step(job, NW.key(k), { status: "ok" }); }
-          await postClaims(job, NW);
-        } catch (e) { if (notDeployed(e) === e) throw e; }
-      }
+      if (noisy) await noisy;
       playState.error = null;
       return st;
-    })().catch((e) => { playState.error = String(e.message || e).slice(0, 300); throw e; }).finally(() => { playState.busy = null; });
-    return playState.busy;
+    } catch (e) { playState.error = String(e.message || e).slice(0, 300); throw e; }
   }
+  Object.defineProperty(playState, "busy", { get: () => !!(lanes.clean.busy || lanes.noisy.busy) });
   async function tick() {
     if (!h.hasTreasury() || process.env.ECO_TICK === "off" || playState.busy) return;
     try {
@@ -470,7 +480,7 @@ export function ecoApi(h) {
   }
   if (fs.existsSync("/proc/stat")) { cpuTick(); setInterval(cpuTick, 2000).unref(); }
   // processor seconds a forecast needs on this machine: the median of the last finished checks
-  const needS = () => { const xs = recent.filter((x) => x.ok && x.cpuMs).map((x) => x.cpuMs).sort((a, b) => a - b); return xs.length ? xs[Math.floor((xs.length - 1) / 2)] / 1000 : 20; };
+  const needS = () => { const xs = recent.filter((x) => x.ok && x.cpuMs).map((x) => x.cpuMs).sort((a, b) => a - b); return xs.length ? xs[Math.floor((xs.length - 1) / 2)] / 1000 : 2; };
   // wall seconds to get w processor seconds done starting with balance b
   const wallFor = (w, b) => (w <= b ? w : b + (w - b) / BASE);
   // the estimate for one more check: the work ahead of it (the running one counted at half) and its own
@@ -490,6 +500,9 @@ export function ecoApi(h) {
   // population gives the same forecast, so a repeat (a second visitor trying Tit for Tat, the writer
   // re-checking) costs no processor time. Only answers that depend on nothing else are kept.
   const dryDone = new Map(), dryRunning = new Map();
+  // forecasts that passed, by name and code alone: a release of code whose forecast passed in the last 30 minutes
+  // uses that forecast (labelled with its age and the league's size then) instead of running it again
+  const passedByCode = new Map(), REUSE_MS = 30 * 60_000;
   // How long the last full dry run took, wall and processor time. The Fly machine is a shared CPU: after a run of
   // checks its burst credit is spent and it runs at a fraction of a core, so the same check takes a minute or more
   // instead of 6 to 15 s. The page shows this instead of a fixed estimate.
@@ -543,6 +556,7 @@ export function ecoApi(h) {
     if (dryRunning.has(key)) return dryRunning.get(key).then(note);
     const p = ecodry1(a, st, ["--no-lint"], onPos).then((r) => {
       if (r && (r.ok || r.stage === "compile" || r.stage === "input" || (r.stage === "run" && !/MB of memory/.test(r.error || "")))) { dryDone.set(key, { r, at: Date.now() }); if (dryDone.size > 200) dryDone.delete(dryDone.keys().next().value); }
+      if (r && r.ok) { passedByCode.set(hashOf([a.name, a.body]), { r, at: Date.now(), members: st.cells.members.length }); if (passedByCode.size > 200) passedByCode.delete(passedByCode.keys().next().value); }
       return r;
     }).finally(() => dryRunning.delete(key));
     dryRunning.set(key, p);
@@ -553,7 +567,8 @@ export function ecoApi(h) {
   async function ecodry1({ name, slug, author, body }, st, extra, onPos) {
     if (st) {
       const e = estimate();
-      if (line.length >= 3 || (e.known && e.ownS > 0.9 * DEADLINE_S) || (e.known && e.startS + e.ownS > 2 * DEADLINE_S)) {
+      // refused when it would not finish within the deadline counting the checks ahead of it, so nothing is queued to time out
+      if (line.length >= 3 || (e.known && e.startS + e.ownS > 0.9 * DEADLINE_S)) {
         const back = e.known ? Math.max(60, ((e.ahead ? e.need * e.ahead : 0) + e.need - cpu.balance) / BASE) : 60 * Math.max(1, e.ahead);
         throw Object.assign(new Error((e.ahead ? `${e.ahead} check${e.ahead > 1 ? "s are" : " is"} ahead of yours on this small server, which runs one at a time` : "this small server's processor is slowed down right now") +
           (e.known && cpu.balance < e.need ? ` (it has used up its burst allowance and runs at 1/16 of a core until it earns it back, so a check that takes about 15 s at full speed would take ${mins(wallFor(e.need, 0))})` : "") +
@@ -659,10 +674,18 @@ export function ecoApi(h) {
       const CL = "Type-check it on GnoVM, play it against the 15 programs of 1980 (the league's code and yours, compiled to Go from the same Gno source) and replay 1980 with it under 8 forecast seeds, off chain: the forecast.";
       h.step(job, "check", { label: CL + paceNote() });
       let r;
-      try { r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body }, (n) => h.step(job, "check", { label: CL + ` Waiting: ${n} check${n > 1 ? "s" : ""} ahead of yours (the server runs one at a time).` })); }
-      catch (e) { if (!e.busy) throw e; r = { ok: false, stage: "busy", error: e.message }; }
+      const prev = passedByCode.get(hashOf([w.name, w.body]));
+      if (prev && Date.now() - prev.at < REUSE_MS) {
+        // the forecast already ran for this exact code: the release uses it
+        const now = lastState ? lastState.s.cells.members.length : null, ago = Math.max(1, Math.round((Date.now() - prev.at) / 1000));
+        r = { ...prev.r, cached: true, checkedAt: new Date(prev.at).toISOString(),
+          reuseLabel: `The forecast for this exact code passed ${ago < 90 ? ago + " s" : Math.round(ago / 60) + " min"} ago, with ${prev.members} programs in the league${now != null && now !== prev.members ? ` (${now} now)` : ""}, so the release uses it and does not run it again` };
+      } else {
+        try { r = await ecodry({ name: w.name, slug: w.slug, author: key.addr, body: w.body }, (n) => h.step(job, "check", { label: CL + ` Waiting: ${n} check${n > 1 ? "s" : ""} ahead of yours (the server runs one at a time).` })); }
+        catch (e) { if (!e.busy) throw e; r = { ok: false, stage: "busy", error: e.message }; }
+      }
       if (!r.ok) { h.step(job, "check", { status: "failed", error: r.error, line: r.line }); job.error = r.error; job.done = true; return; }
-      h.step(job, "check", { status: "ok", label: r.cached ? "The forecast for this exact code passed " + Math.max(1, Math.round((Date.now() - Date.parse(r.checkedAt)) / 1000)) + " s ago with the league as it is now, so it is not run again" : CL, cached: !!r.cached, replay: brief(r.replay), forecast: r.forecast || undefined, noisyReplay: r.noisy ? brief(r.noisy.replay) : undefined });
+      h.step(job, "check", { status: "ok", label: r.reuseLabel || (r.cached ? "The forecast for this exact code passed " + Math.max(1, Math.round((Date.now() - Date.parse(r.checkedAt)) / 1000)) + " s ago with the league as it is now, so it is not run again" : CL), cached: !!r.cached, replay: brief(r.replay), forecast: r.forecast || undefined, noisyReplay: r.noisy ? brief(r.noisy.replay) : undefined });
       job.forecast = r.forecast; job.replayForecast = brief(r.replay); job.noisyReplayForecast = r.noisy ? brief(r.noisy.replay) : null;
       const treasury = await h.getTreasury();
       const { bal, left } = await budgetLeft();
@@ -681,19 +704,30 @@ export function ecoApi(h) {
       const t0 = Date.now();
       while (!(await h.isLive(w.path))) {
         if (Date.now() - t0 > 600_000) throw Object.assign(new Error("the package was not enabled within 10 minutes; it stays deployed, and its Enter can be called once Onyx enables it"), { code: 504 });
-        await sleep(2000);
+        await sleep(1500);
       }
       h.step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
       h.sweep(key).catch(() => {});
-      h.step(job, "enter", { label: "Your realm calls Enter: it joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league)" });
-      const tx2 = await h.locked(treasury.name, () => h.call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
+      // Enter and the clean league's next Play go in one transaction: the Play right after an Enter draws the
+      // joining program's seed (or plays a program queued before it), so the matches can be played one block later
+      h.step(job, "enter", { label: "Your realm calls Enter: it joins the queues of the clean league (ecoleague/v1) and the noisy world's league (noisy/league); the clean league's next Play (the seed draw) goes in the same transaction" });
+      let tx2;
+      try {
+        tx2 = await h.locked(treasury.name, () => h.callMany(treasury, [{ func: "Enter", args: [], pkg: w.path }, { func: "Play", args: [String(playState.k)], pkg: LEAGUE, deposit: 3_000_000 }], { max: PLAY_GAS }));
+        logTx(job, "enter", "Enter + league.Play", tx2);
+        for (let i = 0; i < 30 && (await h.height()) <= tx2.height; i++) await sleep(700);
+      } catch (e) {
+        // the Enter alone, as before, when the pair is refused (the league Play is then sent by the step below)
+        console.error("eco job " + job.id + ": Enter with the league Play refused, sending Enter alone: " + String(e.message || e).slice(0, 300));
+        tx2 = await h.locked(treasury.name, () => h.call(treasury, "Enter", [], { pkg: w.path, max: 60_000_000 }));
+      }
       h.step(job, "enter", { status: "ok", tx: tx2 });
       if (w.room) {
         h.step(job, "room", { label: "Add it to the class room " + w.room + " (" + ROOMS + ".Join)" });
         try { const j = await joinRoom(w.room, w.path, ip); h.step(job, "room", { status: "ok", room: w.room, entries: j.entries }); }
         catch (e) { h.step(job, "room", { status: "failed", error: String(e.message || e) }); }
       }
-      await playAll(job);
+      await playAll(job, w.path);
       job.replay = await replayOf(w.path).catch(() => null);
       const p = await qE("ProgJSON(" + JSON.stringify(w.path) + ")").catch(() => null);
       // an entry that joined after 11 December 2026 is in the claims, not in ecology/v1

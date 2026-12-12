@@ -63,6 +63,14 @@ async function apiRaw(p, opts) {
   if (!r.ok) throw new ApiError(j.error || "request failed (" + r.status + ")", r.status);
   return j;
 }
+// a job's state; while the server is starting again (a dropped connection, 502, 503) it asks again for up to a minute
+async function pollJob(id) {
+  const t0 = Date.now();
+  for (;;) {
+    try { return await api("/api/job?id=" + id); }
+    catch (e) { if (!(e instanceof ApiError) || ![0, 502, 503].includes(e.code) || Date.now() - t0 > 60_000) throw e; await sleep(2000); }
+  }
+}
 const mockFile = async (f) => { const r = await fetch("mock/" + f); if (!r.ok) throw new ApiError("no mock file " + f, 404); return r.json(); };
 const MOCKJOBS = new Map();
 async function mockApi(p, opts) {
@@ -900,7 +908,7 @@ $("ask").addEventListener("submit", async (ev) => {
   try {
     const { job } = await api("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea, eco: true }) });
     let j;
-    for (;;) { j = await api("/api/job?id=" + job); renderJob(j, $("wprogress")); if (j.done) break; await sleep(700); }
+    for (;;) { j = await pollJob(job); renderJob(j, $("wprogress")); if (j.done) break; await sleep(700); }
     if (j.error) throw new Error(j.error);
     const res = j.result;
     const differs = res.differs && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(res.differs.trim()) ? res.differs.trim() : "";
@@ -1255,7 +1263,7 @@ function fail(msg) { const e = $("error"); e.textContent = cap1(msg) + "."; e.hi
 async function followJob(job, path, expect, labels) {
   let counted = false;
   for (;;) {
-    const j = await api("/api/job?id=" + job);
+    const j = await pollJob(job);
     renderJob(j, $("progress"), expect, labels);
     // the server counts a no-wallet entry against today's quota when it funds the guest address
     if (!counted && j.steps.some((s) => s.key === "fund")) { counted = true; loadQuota(); }
@@ -1338,7 +1346,7 @@ $("adena").addEventListener("click", async () => {
     const { job: pj } = await api("/api/eco/play", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     const head = job.steps.slice();
     for (;;) {
-      const j = await api("/api/job?id=" + pj);
+      const j = await pollJob(pj);
       job.steps = [...head, ...j.steps];
       renderJob(job, ol, ["draw", "play", "replay", "ecology", "noisy-draw", "noisy-play", "noisy-replay", "noisy-ecology"], ALABELS);
       if (j.done) { if (j.error) throw new Error(j.error); break; }

@@ -12,6 +12,7 @@ import { writeStrategy, writerReady } from "./writer.mjs";
 import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 import { claimsApi } from "./claims.mjs";
+import { keyFrom, signTx } from "./signer.mjs";
 
 const PORT = +process.env.PORT || 8080;
 // Entries made by us are labelled in every /api/eco answer (ours: true): the ones under the admin address, and the
@@ -71,7 +72,6 @@ const CHALLENGE_GAS = 2_900_000_000; // one Challenge plays 80 matches of 200 mo
 const feeFor = (gas) => Math.ceil(gas / 1000) + "ugnot"; // gas price on onyx is 1ugnot per 1000 gas
 const MAX_TOPUPS = 3, IP_GUESTS_PER_DAY = 6, IP_ENTRIES_PER_DAY = +process.env.IP_ENTRIES_PER_DAY || 3, DAILY_BUDGET = +process.env.DAILY_BUDGET || 25_000_000, DAILY_ENTRIES = +process.env.DAILY_ENTRIES || 12;
 const PUBLIC = path.join(path.dirname(new URL(import.meta.url).pathname), "public");
-const PW = crypto.randomBytes(18).toString("hex"); // keybase password, this boot only
 
 // ---------- chain reads ----------
 // A read (abci_query, /status) is tried on the chosen RPC first, then on every other one in turn, so one node
@@ -220,29 +220,28 @@ function cleanName(raw) {
 }
 
 // ---------- keys ----------
-// each key has its own keybase directory: gnokey locks its keybase, so two commands on one
-// directory at once fail ("resource temporarily unavailable"); commands on one key are queued by locked()
-const homeOf = (name) => KEYHOME + "/" + name;
+// Transactions are signed in this process (app/signer.mjs) from each key's mnemonic and broadcast with gnokey
+// broadcast. gnokey's own maketx decrypts its keybase with bcrypt on every command, about 0.35 s of processor time,
+// and a release sends about ten transactions: on a shared CPU that has used up its burst (1/16 of a core) that was
+// minutes. Signing here takes about a millisecond; gnokey broadcast takes about 30 ms.
+const homeOf = () => KEYHOME;
 function run(args, input, home = KEYHOME) {
   return new Promise((res, rej) => {
     const p = execFile(GNOKEY, [...args, "-home", home], { timeout: 90_000, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
       const out = String(stdout) + String(stderr);
       // keep the lines that say why (Data:, "deliver transaction failed", "exceeds") with the last three
-      if (err) { const ls = out.trim().split("\n"); return rej(new Error([...ls.filter((l) => /Data:|transaction failed|exceeds/.test(l)).slice(0, 3), ...ls.slice(-3)].join(" ") || err.message)); }
+      if (err) { const ls = out.trim().split("\n"); return rej(Object.assign(new Error([...ls.filter((l) => /Data:|transaction failed|exceeds/.test(l)).slice(0, 3), ...ls.slice(-3)].join(" ") || err.message), { out })); }
       res(out);
     });
     if (input != null) p.stdin.end(input);
   });
 }
-const known = new Map(); // key name -> address
-async function ensureKey(mnemonic) {
-  const name = "k" + crypto.createHash("sha256").update(mnemonic).digest("hex").slice(0, 20);
-  if (known.has(name)) return { name, addr: known.get(name) };
-  const out = await locked(name, () => run(["add", "--recover", name, "--insecure-password-stdin", "--force"], mnemonic + "\n" + PW + "\n" + PW + "\n", homeOf(name)));
-  const m = /addr: (g1[0-9a-z]+)/.exec(out);
-  if (!m) throw new Error("key setup failed");
-  known.set(name, m[1]);
-  return { name, addr: m[1] };
+const signers = new Map(); // key name -> signer (app/signer.mjs)
+// index: the BIP44 address index under the same mnemonic (0 is what gnokey add --recover makes)
+async function ensureKey(mnemonic, index = 0) {
+  const name = "k" + crypto.createHash("sha256").update(mnemonic + (index ? "/" + index : "")).digest("hex").slice(0, 20);
+  if (!signers.has(name)) signers.set(name, keyFrom(mnemonic, index));
+  return { name, addr: signers.get(name).addr };
 }
 const locks = new Map();
 function locked(name, fn) {
@@ -283,29 +282,73 @@ async function onRpc(build, input, home, simulateOnly = false) {
   }
   throw last;
 }
-// simulate first to learn the gas, then send with 20% headroom (the fee is charged on gas wanted)
+// the account's number and next sequence; a node a block behind can report the sequence before this server's
+// last transaction, so the sequence this server last used is remembered and the larger one is taken
+const nextSeq = new Map();
+async function account(addr) {
+  const s = await abci("auth/accounts/" + addr);
+  const j = s && s !== "null" ? JSON.parse(s) : null, a = j && (j.BaseAccount || j);
+  if (!a || a.account_number == null) throw new Error("account " + addr + " does not exist on chain yet (it has never received GNOT)");
+  return { num: +a.account_number, seq: Math.max(+a.sequence || 0, nextSeq.get(addr) || 0) };
+}
+const coins = (n) => (n ? n + "ugnot" : "");
+// sign and send msgs from key in one transaction. gas: a fixed gas wanted (no simulation), else the simulation's
+// gas plus 15%, at most max (the fee is charged on gas wanted). Called inside locked(key.name).
+async function sendMsgs(key, msgs, { max = GAS_MAX, gas = 0, simulateOnly = false } = {}) {
+  const k = signers.get(key.name);
+  const file = path.join(os.tmpdir(), "tx-" + crypto.randomBytes(6).toString("hex") + ".json");
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const acc = await account(k.addr);
+      const put = (g) => fs.writeFileSync(file, JSON.stringify(signTx(k, { msg: msgs, fee: { gas_wanted: String(g), gas_fee: feeFor(g) }, signatures: null, memo: "" }, CHAIN, acc.num, acc.seq)));
+      let want = gas;
+      if (!want) {
+        put(max);
+        const sim = parseTx(await onRpc((u) => ["broadcast", "-dry-run", "-remote", u, file], null, KEYHOME, true));
+        if (simulateOnly) return sim;
+        want = Math.min(max, Math.ceil((sim.gasUsed || max / 1.2) * 1.15));
+      }
+      put(want);
+      try {
+        const r = parseTx(await onRpc((u) => ["broadcast", "-remote", u, file], null, KEYHOME));
+        nextSeq.set(k.addr, acc.seq + 1);
+        return r;
+      } catch (e) {
+        const s = String(e.out || e.message || e);
+        // refused before a block (a node behind on the sequence): read the account again and sign again, twice
+        if (/signature verification failed|wrong sequence|unauthorized/i.test(s) && attempt < 2) { nextSeq.delete(k.addr); await new Promise((r) => setTimeout(r, 2500)); continue; }
+        // the transaction was in a block and failed there: its sequence is used
+        if (/deliver transaction failed/.test(s)) nextSeq.set(k.addr, acc.seq + 1); else nextSeq.delete(k.addr);
+        throw e;
+      }
+    }
+  } finally { fs.rm(file, { force: true }, () => {}); }
+}
+const callMsg = (key, func, args, { pkg = PKG, deposit = 0, send = 0 } = {}) =>
+  ({ "@type": "/vm.m_call", caller: key.addr, send: coins(send), max_deposit: coins(deposit), pkg_path: pkg, func, ...(args.length ? { args: args.map(String) } : {}) });
+// simulate first to learn the gas, then send with 15% headroom (the fee is charged on gas wanted)
 async function call(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0, send = 0 } = {}) {
-  const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
-  if (deposit) base.push("-max-deposit", deposit + "ugnot");
-  if (send) base.push("-send", send + "ugnot");
-  for (const x of args) base.push("-args", x);
-  const tail = (u) => ["-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name];
-  const sim = parseTx(await onRpc((u) => [...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only", ...tail(u)], PW + "\n", homeOf(key.name), true));
-  const gas = Math.min(max, Math.ceil((sim.gasUsed || max / 1.2) * 1.15));
-  return parseTx(await onRpc((u) => [...base, "-gas-fee", feeFor(gas), "-gas-wanted", String(gas), "-simulate", "skip", ...tail(u)], PW + "\n", homeOf(key.name)));
+  return sendMsgs(key, [callMsg(key, func, args, { pkg, deposit, send })], { max });
+}
+// several calls from one key in one transaction (one block instead of one each)
+async function callMany(key, calls, { max = GAS_MAX } = {}) {
+  return sendMsgs(key, calls.map((c) => callMsg(key, c.func, c.args || [], c)), { max });
 }
 // simulate only: throws if the call would fail (the ecology's unsticking uses it to search for free)
 function simulate(key, func, args, { pkg = PKG, max = GAS_MAX, deposit = 0 } = {}) {
-  const base = ["maketx", "call", "-pkgpath", pkg, "-func", func];
-  if (deposit) base.push("-max-deposit", deposit + "ugnot");
-  for (const x of args) base.push("-args", x);
-  return locked(key.name, async () => parseTx(await onRpc((u) => [...base, "-gas-fee", feeFor(max), "-gas-wanted", String(max), "-simulate", "only",
-    "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name), true)));
+  return locked(key.name, () => sendMsgs(key, [callMsg(key, func, args, { pkg, deposit })], { max, simulateOnly: true }));
 }
+// a send of ugnot from key to addr
+const sendUgnot = (key, to, amount, gas) => sendMsgs(key, [{ "@type": "/bank.MsgSend", from_address: key.addr, to_address: to, amount: amount + "ugnot" }], { gas });
+// the package's files as gnokey addpkg reads them (every file of the directory, sorted by name); the chain marks
+// the package MPUserAll itself. A package's source is signature-checked even in simulation, so this sends with a
+// fixed gas wanted, as gnokey addpkg did here before.
 async function addpkg(key, dir, pkgpath, depositUgnot) {
-  const args = (u) => ["maketx", "addpkg", "-pkgdir", dir, "-pkgpath", pkgpath, "-gas-fee", feeFor(GAS_MAX), "-gas-wanted", String(GAS_MAX),
-    "-max-deposit", depositUgnot + "ugnot", "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name];
-  return parseTx(await onRpc(args, PW + "\n", homeOf(key.name)));
+  const files = fs.readdirSync(dir).filter((f) => !f.startsWith(".") && fs.statSync(path.join(dir, f)).isFile()).sort().map((f) => ({ name: f, body: fs.readFileSync(path.join(dir, f), "utf8") }));
+  const first = files.find((f) => f.name.endsWith(".gno") && !f.name.endsWith("_test.gno")) || files.find((f) => f.name.endsWith(".gno"));
+  const name = first && (/^\s*package\s+([A-Za-z_][A-Za-z0-9_]*)/m.exec(first.body) || [])[1];
+  if (!name) throw new Error("no package clause in " + dir);
+  return sendMsgs(key, [{ "@type": "/vm.m_addpkg", creator: key.addr, package: { name, path: pkgpath, files }, send: "", max_deposit: coins(depositUgnot) }], { gas: GAS_MAX });
 }
 async function isLive(pkgpath) {
   try { const s = await abci("vm/qfile", pkgpath); return s.length > 0; } catch { return false; }
@@ -343,12 +386,27 @@ async function guest(req, res, create) {
   return ensureKey(words);
 }
 let treasury = null;
+// The noisy lane: the treasury mnemonic's second address (BIP44 index 1) plays the noisy world and posts its claims,
+// so the clean world's transactions never wait behind the noisy world's. It is topped up from the treasury.
+const LANE_LOW = +process.env.LANE_LOW || 8_000_000, LANE_FILL = +process.env.LANE_FILL || 20_000_000;
+let lane = null, laneChecked = 0;
+async function getLane() {
+  lane = lane || (await ensureKey(TREASURY, 1));
+  if (Date.now() - laneChecked > 60_000) {
+    laneChecked = Date.now();
+    const bal = await balance(lane.addr).catch(() => null);
+    if (bal != null && bal < LANE_LOW) {
+      treasury = treasury || (await ensureKey(TREASURY));
+      await locked(treasury.name, () => sendUgnot(treasury, lane.addr, LANE_FILL - bal, 3_000_000)).catch((e) => console.error(new Date().toISOString(), "lane top-up", String(e.message || e).slice(0, 200)));
+    }
+  }
+  return lane;
+}
 async function sweep(key) {
   const amt = (await balance(key.addr)) - 1000;
   if (amt < 50_000) return;
   treasury = treasury || (await ensureKey(TREASURY));
-  await locked(key.name, () => onRpc((u) => ["maketx", "send", "-send", amt + "ugnot", "-to", treasury.addr, "-gas-fee", "1000ugnot", "-gas-wanted", "1000000",
-    "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", key.name], PW + "\n", homeOf(key.name)));
+  await locked(key.name, () => sendUgnot(key, treasury.addr, amt, 1_000_000));
 }
 async function fund(key) {
   const bal = await balance(key.addr);
@@ -358,15 +416,55 @@ async function fund(key) {
   const n = topups.get(key.addr) || 0;
   if (n >= MAX_TOPUPS || spent + FUND > DAILY_BUDGET) throw Object.assign(new Error("the guest budget is used up for today; deploy with gnokey and your own testnet GNOT (see the README)"), { code: 429 });
   treasury = treasury || (await ensureKey(TREASURY));
-  await locked(treasury.name, () => onRpc((u) => ["maketx", "send", "-send", FUND + "ugnot", "-to", key.addr, "-gas-fee", "10000ugnot", "-gas-wanted", "3000000",
-    "-broadcast", "-chainid", CHAIN, "-remote", u, "--insecure-password-stdin", treasury.name], PW + "\n", homeOf(treasury.name)));
+  await locked(treasury.name, () => sendUgnot(treasury, key.addr, FUND, 3_000_000));
   topups.set(key.addr, n + 1); spent += FUND;
   return bal + FUND;
 }
 
 
+// ---------- state on disk ----------
+// The jobs of the last two hours and every daily counter (no-wallet entries, guest accounts, AI writes, checks,
+// rooms) are written to STATE_FILE every 3 s and read back at start, so a restart of the server process (a crash,
+// or the kernel stopping it for memory; the image's start script starts it again within a second) loses nothing.
+// Fly gives this machine no volume: a deploy or a restart of the whole machine starts from the image, and then
+// the file is gone too.
+const STATE_FILE = process.env.STATE_FILE || "/tmp/arena-state/state.json";
+const BOOT = new Date().toISOString();
+const persisted = new Map();
+let bootState = null;
+try { bootState = JSON.parse(fs.readFileSync(STATE_FILE, "utf8")); } catch {}
+const asMap = (m) => [...m.entries()];
+// name: a key in the file; get: what to save; set: called once with what was saved before the restart
+function persist(name, get, set) {
+  persisted.set(name, get);
+  if (bootState && bootState[name] !== undefined) { try { set(bootState[name]); } catch (e) { console.error("state: could not restore " + name + ": " + e.message); } }
+}
+function saveState() {
+  const o = { at: new Date().toISOString(), boot: BOOT, since: bootState ? bootState.since || bootState.boot : BOOT };
+  for (const [k, get] of persisted) { try { o[k] = get(); } catch {} }
+  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+  fs.writeFileSync(STATE_FILE + ".tmp", JSON.stringify(o));
+  fs.renameSync(STATE_FILE + ".tmp", STATE_FILE);
+}
+setInterval(() => { try { saveState(); } catch (e) { console.error("state: " + e.message); } }, 3000).unref();
+const restartedAt = bootState ? { at: bootState.at, boot: BOOT } : null;
+if (restartedAt) console.log("state: restored from", STATE_FILE, "written", bootState.at);
+
 // ---------- jobs ----------
 const jobs = new Map();
+// a job that was running when the process stopped cannot go on; it says so, and what of it is already on chain
+persist("jobs", () => [...jobs.values()].filter((j) => Date.now() - j.t0 < 2 * 3_600_000), (xs) => {
+  for (const j of xs) {
+    if (!j.done) {
+      const run = (j.steps || []).find((s) => s.status === "running"), entered = (j.steps || []).some((s) => s.key === "enter" && s.status === "ok");
+      const msg = `the server process restarted at ${BOOT.slice(11, 19)} UTC while this ran${run ? ` (at: ${String(run.label || run.key).split(/[.:;]/)[0]})` : ""}.` +
+        (entered ? " Your realm had already entered: the league plays it and the server's regular rounds post its claims within a few minutes; its program page shows them." : " Nothing of it reached the chain after the last step marked done.");
+      if (run) Object.assign(run, { status: "failed", error: msg, t1: Date.now() });
+      Object.assign(j, { done: true, error: msg, restarted: true });
+    }
+    jobs.set(j.id, j);
+  }
+});
 let entriesDay = "", entries = 0, quotaBal = null;
 const entriesByIp = new Map(); // free no-wallet entries per visitor (IP) today, so one busy visitor cannot use up everyone's
 const clientIp = (req) => String(req.headers["fly-client-ip"] || req.socket.remoteAddress || "");
@@ -593,6 +691,11 @@ function runDry(args) {
 const WRITES_PER_DAY = +process.env.WRITES_PER_DAY || 400, WRITES_PER_IP = +process.env.WRITES_PER_IP || 40;
 let writesDay = "", writes = 0;
 const writeIp = new Map();
+// the daily counters, kept across a restart of the process (see "state on disk")
+persist("quota", () => ({ entriesDay, entries, entriesByIp: asMap(entriesByIp), ipDay: asMap(ipDay), topups: asMap(topups), spentDay, spent, writesDay, writes, writeIp: asMap(writeIp) }), (o) => {
+  ({ entriesDay, entries, spentDay, spent, writesDay, writes } = o);
+  for (const [m, xs] of [[entriesByIp, o.entriesByIp], [ipDay, o.ipDay], [topups, o.topups], [writeIp, o.writeIp]]) for (const [k, v] of xs || []) m.set(k, v);
+});
 async function dryCheck(name, body) {
   const slug = slugify(name).slice(0, 24) + "dry";
   try { wrap({ name, slug, author: "g1urrscerrg5pd4t5y5nd7wmwgg4dy4hrzuapjcy", body }); } catch (e) { if (e instanceof WrapError) return { ok: false, stage: "input", error: e.message }; throw e; }
@@ -725,7 +828,12 @@ const handlers = {
     return { path: p, simulate: sim, ms: Date.now() - t0 };
   },
   "GET /api/me": async (req, res) => { const k = await guest(req, res, false); return k ? { address: k.addr, balance: await balance(k.addr) } : { address: null }; },
-  "GET /api/job": async (req, res, url) => { const j = jobs.get(url.searchParams.get("id") || ""); if (!j) throw Object.assign(new Error("no such job"), { code: 404 }); return j; },
+  "GET /api/job": async (req, res, url) => {
+    const j = jobs.get(url.searchParams.get("id") || "");
+    if (!j) throw Object.assign(new Error(`this server has no job with that id. The server started at ${BOOT.slice(0, 16).replace("T", " ")} UTC (a new version was deployed or the machine restarted; the machine keeps no disk across that), so a job from before then is gone. If a release had reached Enter, its program is still played: open its realm path on the program page.`), { code: 404, boot: BOOT });
+    return j;
+  },
+  "GET /api/boot": async () => ({ boot: BOOT, restoredFrom: restartedAt, stateFile: STATE_FILE }),
   "POST /api/check": async (req) => {
     const b = await body(req);
     if (typeof b.body !== "string") throw bad("bad request");
@@ -831,10 +939,10 @@ const handlers = {
   },
 };
 // ---------- the ecology (app/eco.mjs): /api/eco/*; its claims (app/claims.mjs): /api/eco/claims* ----------
-const claims = claimsApi({ abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, locked, call, balance, body, clientIp,
+const claims = claimsApi({ persist, asMap, abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, locked, call, callMany, balance, body, clientIp, getLane: TREASURY ? getLane : null,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) });
 Object.assign(handlers, claims.handlers);
-Object.assign(handlers, ecoApi({ claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, simulate, addpkg, isLive, fund, sweep, guest, balance, body,
+Object.assign(handlers, ecoApi({ persist, asMap, boot: BOOT, claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, callMany, simulate, getLane: TREASURY ? getLane : null, addpkg, isLive, fund, sweep, guest, balance, body,
   cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));
 http.createServer(async (req, res) => {

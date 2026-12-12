@@ -75,6 +75,8 @@ function finish(res) {
   finish.done = true;
   for (const p of CHILDREN) { try { p.kill("SIGKILL"); } catch {} }
   res.ms = Date.now() - t0;
+  // processor time of the whole check: its commands (res.cpuMs) and this script's own work (the replays of 1980 in JS)
+  if (typeof res.cpuMs === "number") { const u = process.cpuUsage(); res.childCpuMs = res.cpuMs; res.ownCpuMs = Math.round((u.user + u.system) / 1000); res.cpuMs = res.childCpuMs + res.ownCpuMs; }
   if (JSON_OUT) process.stdout.write(JSON.stringify(res) + "\n");
   else if (res.ok) console.log(JSON.stringify(res.forecast, null, 1));
   else console.log("dry run failed (" + res.stage + "): " + res.error);
