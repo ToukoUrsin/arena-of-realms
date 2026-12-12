@@ -425,7 +425,7 @@ pre, .devcode, .tablewrap, .chart { max-width: 100%; }
 @media (max-width: 640px) {
   .devcode { white-space: pre-wrap; overflow-wrap: anywhere; }
   .tbl th, .tbl td { padding-right: 6px; }
-  .tbl th, .tbl td:not(.n) { overflow-wrap: anywhere; }
-  .tbl td.n { white-space: normal; }
+  .tbl td:not(.n) { overflow-wrap: anywhere; }
+  .tbl th, .tbl td.n { white-space: normal; }
   .tbl .tag { white-space: normal; }
 }
