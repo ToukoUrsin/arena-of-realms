@@ -1258,24 +1258,36 @@ function renderLive() {
   const r = LIVE;
   if (!r) return;
   const mine = mineId(), nm = (p) => (p.legend && nameOf(p.id) !== p.id ? nameOf(p.id) : p.name);
-  // the noisy world first: it is the one that still moves; the clean world settles within about 100 generations of each entry
-  const c = r.noisy && r.noisy.programs?.length ? r.noisy : r.clean, o = c === r.noisy ? r.clean : null;
+  // the clean world first, with its programs alive; the noisy world under it as one line with folds
+  const c = r.clean && r.clean.programs?.length ? r.clean : r.noisy, o = c === r.clean && r.noisy && r.noisy.programs?.length ? r.noisy : null;
   if (!c) { $("live-head").textContent = "No population claim yet."; return; }
   const wname = (w) => (w === r.noisy ? "Noisy world (1% of moves misread)" : "Clean world (no misreads)");
-  $("live-head").innerHTML = "<b>" + wname(c) + ", generation " + fmt(c.gen) + "</b>: " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. From " + '<a href="' + esc(r.page) + '">claim ' + c.claim + "</a> (" + esc(c.status) + ") on " + CK() + ".";
-  // the 1980 programs first, then the other entries; our test entries (labelled) folded under one heading
-  const byShare = (a, b) => (a.extinctGen >= 0) - (b.extinctGen >= 0) || b.share - a.share || b.extinctGen - a.extinctGen;
-  const plain = [...c.programs.filter((p) => p.legend).sort(byShare), ...c.programs.filter((p) => !p.legend && !p.test).sort(byShare)], tests = c.programs.filter((p) => !p.legend && p.test).sort(byShare);
-  const tAlive = tests.filter((p) => p.extinctGen < 0), tShare = tAlive.reduce((s, p) => s + +p.share, 0);
-  const top = plain.slice(0, 8), me = c.programs.find((p) => p.id === mine);
-  if (me && !me.test && !top.includes(me)) top.push(me);
-  const li = (p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + (p.extinctGen >= 0 ? "extinct" : pct(p.share)) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>';
+  const from = (w) => 'From <a href="' + esc(r.page) + '">claim ' + w.claim + "</a> (" + esc(w.status) + ") on " + CK() + ".";
+  $("live-head").innerHTML = "<b>" + wname(c) + ", generation " + fmt(c.gen) + "</b>: " + fmt(c.alive) + " of " + fmt(c.members) + " programs alive. " + from(c);
+  const byShare = (a, b) => b.share - a.share || a.id.localeCompare(b.id);
+  const li = (p) => '<li class="' + (p.id === mine ? "mine" : "") + '"><span class="nm">' + (p.legend ? esc(nm(p)) : '<a href="' + esc(link(p.id)) + '" data-p="' + esc(p.id) + '">' + esc(nm(p)) + "</a>") + (p.id === mine ? " (yours)" : "") + '</span><span class="sh">' + pct(p.share) + '</span><span class="bar"><i style="width:' + Math.max(0.5, p.share * 100).toFixed(2) + '%"></i></span></li>';
+  const parts = (w) => {
+    const alive = w.programs.filter((p) => p.extinctGen < 0), dead = w.programs.filter((p) => p.extinctGen >= 0).sort((a, b) => b.extinctGen - a.extinctGen);
+    const tests = alive.filter((p) => p.test).sort(byShare), plain = alive.filter((p) => !p.test).sort(byShare);
+    return { alive, dead, tests, plain, tShare: tests.reduce((s, p) => s + +p.share, 0) };
+  };
+  // folds: our test entries alive (labelled, with shares), and the extinct programs as one line
+  const folds = (w, x) => (x.tests.length ? '<details class="testfold"><summary>Our test entries alive (' + x.tests.length + ", holding " + pct(x.tShare) + ' of this world)</summary><ol class="livelist">' + x.tests.map(li).join("") + "</ol></details>" : "") +
+    (x.dead.length ? '<details class="testfold"><summary>Died out (' + x.dead.length + ')</summary><p class="cap">' + x.dead.map((p) => esc(nm(p)) + " (generation " + fmt(p.extinctGen) + ")").join(", ") + ".</p></details>" : "");
+  const X = parts(c), top = X.plain.slice(0, 8), me = X.alive.find((p) => p.id === mine);
+  if (me && !top.includes(me) && !me.test) top.push(me);
   $("live-list").innerHTML = top.map(li).join("");
-  $("live-tests").hidden = !tests.length;
-  $("live-tests-sum").textContent = "Our test entries (" + tests.length + (tAlive.length ? "; " + tAlive.length + " alive, holding " + pct(tShare) + " of this world" : "") + ")";
-  $("live-tests-list").innerHTML = tests.map(li).join("");
-  const ot = o && o.programs[0];
-  $("live-cap").innerHTML = (plain.length > top.length ? fmt(plain.length - top.length) + " more in this population. " : "") + (ot ? wname(o) + ", generation " + fmt(o.gen) + ": " + esc(nm(ot)) + " leads with " + pct(ot.share) + ". " : "") + '<a href="#hero">The chart of every run</a>.';
+  $("live-folds").innerHTML = folds(c, X);
+  if (o) {
+    const Y = parts(o), legends = o.programs.filter((p) => p.legend), tft = legends.find((p) => p.id === "1980/tft");
+    const allTests = Y.alive.length && Y.alive.every((p) => p.test), legendsDead = legends.length && legends.every((p) => p.extinctGen >= 0);
+    const lead = Y.alive.slice().sort(byShare)[0];
+    const line = "<b>" + wname(o) + ", generation " + fmt(o.gen) + "</b>: " + fmt(o.alive) + " of " + fmt(o.members) + " alive" + (allTests ? ", all our test entries" : lead ? "; " + esc(nm(lead)) + " leads with " + pct(lead.share) : "") +
+      (legendsDead ? "; every 1980 program died out" + (tft ? " (Tit for Tat at generation " + fmt(tft.extinctGen) + ")" : "") : "") + ". " + from(o);
+    $("live-other").innerHTML = '<p class="cap">' + line + "</p>" + folds(o, Y);
+    $("live-other").hidden = false;
+  } else $("live-other").hidden = true;
+  $("live-cap").innerHTML = (X.plain.length > top.length ? fmt(X.plain.length - top.length) + " more alive in the clean world. " : "") + '<a href="#hero">The chart of every run</a>.';
 }
 
 // ---------- claims (checked/ecology): each run is a claim the chain checks on challenge ----------

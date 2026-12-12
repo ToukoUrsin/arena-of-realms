@@ -453,3 +453,6 @@ pre, .devcode, .tablewrap, .chart { max-width: 100%; }
 .first-check { font: 400 0.95rem/1.45 var(--sans); margin: 6px 0 10px; color: var(--ink-2); }
 .testfold { margin: 8px 0 0; }
 .testfold summary { cursor: pointer; font: 600 0.82rem/1.4 var(--sans); color: var(--ink-2); }
+.live-other { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); }
+.live-other > p { margin: 0; }
+.testfold p { margin: 6px 0 0; }
