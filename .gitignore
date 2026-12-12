@@ -1,0 +1,2 @@
+# the live board baked into the image before a deploy (tools/humans-snap.mjs): players' names, not for git
+ref/eco-state/humans.json

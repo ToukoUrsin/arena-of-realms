@@ -15,7 +15,10 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 - **On chain**: new realm `r/<admin>/humans/v1` (append-only batches with sender and height; `Record`, `Count`,
   `BatchJSON`, `SinceJSON`, `Render`; `gno test` and `gno lint` pass). The server sends unsent rows at most once a
   minute from its key once the realm is live, and after a lost disk reads its own key's batches back. Until the realm is
-  live the page says the board is "not yet on chain". Submitted at block 1,803,561, waiting for Onyx's approval. `tools/deploy-eco.mjs --only humans [--no-wait]` deploys it.
+  live the page says the board is "not yet on chain". Submitted at block 1,803,561, waiting for Onyx's approval.
+  The app has no volume, so until then a deploy would start the board afresh: run `node tools/humans-snap.mjs` right
+  before every deploy; it bakes the live board into the image (`ref/eco-state/humans.json`, kept out of git because it
+  holds the names players typed), and `app/daily.mjs` reads it at boot. `tools/deploy-eco.mjs --only humans [--no-wait]` deploys it.
 - **Card and link**: `/og.png?r=<game>` ("Ada beat Tit for Tat 46–41", 1200×630) and `/?r=<game>` (Open Graph tags,
   a banner with the result, then the same program: today's challenge if it still is). Challenge a friend (share or copy)
   and Post on X under the result.

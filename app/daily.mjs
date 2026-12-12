@@ -17,6 +17,7 @@
 // chain, sent there in batches (at most one transaction a minute, from this server's key, which the realm
 // shows as the sender). Until then the page says the board is not yet on chain.
 import crypto from "node:crypto";
+import fs from "node:fs";
 
 const PAY = { CC: [3, 3], CD: [0, 5], DC: [5, 0], DD: [1, 1] };
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,6 +53,16 @@ export function dailyApi(h) {
     for (const r of o.results || []) results.set(r.id, r);
     if (o.chain) chainState = { ...chainState, ...o.chain, error: null };
   });
+  // a deploy starts from a fresh disk: tools/humans-snap.mjs bakes the live board into the image first
+  // (ref/eco-state/humans.json, not in git), and its rows come back here; a game baked without its key can no longer be named
+  try {
+    const o = JSON.parse(fs.readFileSync(new URL("../ref/eco-state/humans.json", import.meta.url), "utf8"));
+    for (const d of o.days || []) if (!days.has(d.date)) days.set(d.date, d);
+    for (const r of o.results || []) {
+      if (results.has(r.id) || (r.name && [...results.values()].some((x) => x.day === r.day && x.name && x.name.toLowerCase() === r.name.toLowerCase()))) continue;
+      results.set(r.id, { ...r, key: "" });
+    }
+  } catch {}
 
   // ---- the day's first block: binary search on block times (blocks only move forward in time)
   const blockAt = async (height) => {
@@ -223,6 +234,8 @@ export function dailyApi(h) {
       r.name = name; r.addr = addr;
       return { ...pub(r), board: board(r.day) };
     },
+    // the board and recent games without their keys, for tools/humans-snap.mjs
+    "GET /api/eco/board/export": async () => ({ at: Date.now(), days: [...days.values()].slice(-14), results: [...results.values()].filter((r) => r.name || Date.now() - r.at < 14 * 86_400_000).map(pub) }),
     "GET /api/eco/game/result": async (req, res, url) => {
       const r = results.get(url?.searchParams.get("id") || "");
       if (!r) throw Object.assign(new Error("no such game"), { code: 404 });
