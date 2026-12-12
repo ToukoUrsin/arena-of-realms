@@ -59,10 +59,11 @@ const BUILDER_TESTS = new Set([
   "gno.land/r/g14cxf0paukmunyqz5c5d97p6urf2zsvf6upu0sl/buildertimingtest12a11b4", // the builder's release timing test
   "gno.land/r/g1d4fl7tkq7gufc7qx67a4dgps8d547aygn7hadc/buildertimingtest12b1510", // the builder's release timing test
   "gno.land/r/g1rpavufq9ep5zucc0r23dqmewrsemcy7v3fw5tf/buildertimingtest12cccaf", // the builder's release timing test
+  "gno.land/r/g1krjt0fqw3c33rvyxkm5a20m7jrsf4axlf8ya26/markcheck12d34c4", // the builder's check of the test mark, 2026-12-12
 ]);
 function markBuilder(j) {
-  const mark = (p) => { if (p && BUILDER_TESTS.has(p.id)) { p.ours = true; p.test = true; } };
-  if (j && typeof j === "object") { (j.programs || []).forEach(mark); (j.standings || []).forEach(mark); (j.entries || []).forEach(mark); mark(j.program); }
+  const mark = (p) => { if (p && BUILDER_TESTS.has(p.id || p.path)) { p.ours = true; p.test = true; if (typeof p.name === "string" && !/^builder\b/i.test(p.name.trim())) p.name = "Builder test: " + p.name; } };
+  if (j && typeof j === "object") { (j.programs || []).forEach(mark); (j.standings || []).forEach(mark); (j.entries || []).forEach(mark); mark(j.program); for (const w of [j.clean, j.noisy]) if (w && typeof w === "object") (w.programs || []).forEach(mark); }
   return j;
 }
 // the label of an entry made by us: a test entry (by the builder or our own test agents; the server marks these
