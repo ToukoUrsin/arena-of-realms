@@ -13,7 +13,10 @@ COPY tools/native ./tools/native
 RUN GO=/usr/local/go/bin/go GNOROOT=/opt/gnoroot node tools/native/native.mjs prepare /opt/native && rm -rf /opt/native/src /opt/native/sample
 
 FROM node:22-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl bubblewrap && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl bubblewrap fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL -o /tmp/resvg.tgz https://github.com/linebender/resvg/releases/download/v0.51.0/resvg-linux-x86_64.tar.gz \
+ && echo "e2a3e1fd663fe4d1bb9569b8080dd86115194a47cdf3462c98bdcb2f1c453bb8  /tmp/resvg.tgz" | sha256sum -c - \
+ && tar -xzf /tmp/resvg.tgz -C /usr/local/bin resvg && rm /tmp/resvg.tgz \
  && curl -fsSL -o /usr/local/bin/gnokey https://github.com/gnolang/gno/releases/download/v1.8.1/gnokey_linux_amd64 \
  && echo "196938766ca6123404c415a40537cce455af0715c8b54f15445866ea95e035f6  /usr/local/bin/gnokey" | sha256sum -c - \
  && curl -fsSL -o /usr/local/bin/gno https://github.com/gnolang/gno/releases/download/v1.8.1/gno_linux_amd64 \
@@ -33,6 +36,6 @@ COPY ref/noisy_parity.json ref/noisy_eco_parity.json ./ref/
 COPY ref/eco-state ./ref/eco-state
 COPY ref/builder-tests.json ./ref/builder-tests.json
 COPY numbers.json ./numbers.json
-ENV NODE_ENV=production PORT=8080 GNO=/usr/local/bin/gno GNOROOT=/opt/gnoroot DRYRUN=/srv/tools/dryrun ECODRY_NATIVE=/opt/native
+ENV NODE_ENV=production PORT=8080 GNO=/usr/local/bin/gno GNOROOT=/opt/gnoroot DRYRUN=/srv/tools/dryrun ECODRY_NATIVE=/opt/native RESVG=/usr/local/bin/resvg
 EXPOSE 8080
 CMD ["sh", "app/start.sh"]

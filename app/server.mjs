@@ -12,6 +12,9 @@ import { writeStrategy, writerReady } from "./writer.mjs";
 import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 import { claimsApi } from "./claims.mjs";
+import { gameApi, LEGEND_SLUGS, LEGEND_NAMES } from "./game.mjs";
+import { cardApi } from "./card.mjs";
+import { mcpApi } from "./mcp.mjs";
 import { keyFrom, signTx } from "./signer.mjs";
 
 const PORT = +process.env.PORT || 8080;
@@ -203,17 +206,17 @@ async function buildWall(n) {
     field: rd.field.filter((f) => !f.out).map((f) => ({ id: f.id, name: f.name, place: f.place, score: f.score })), matches: out };
 }
 
-// Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . , ( ) & / and dashes.
+// Strategy names: 2 to 40 letters (any script), digits, spaces and - ' . , ( ) & / % + and dashes.
 // Same rule for the dry run and the on-chain entry; the message names the first bad character.
 function cleanName(raw) {
   const name = String(raw || "").trim().replace(/\s+/g, " ");
   const chars = [...name];
   if (chars.length < 2 || chars.length > 40) throw bad("give the strategy a name of 2 to 40 characters");
-  const badc = chars.find((c) => !/[\p{L}\p{M}\p{N} '\-.,()&/\u2013\u2014]/u.test(c));
+  const badc = chars.find((c) => !/[\p{L}\p{M}\p{N} '\-.,()&/%+\u2013\u2014]/u.test(c));
   if (badc) {
     const cp = "U+" + badc.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
     const shown = /[\p{C}\p{Z}]/u.test(badc) ? `an invisible character (${cp})` : `"${badc}"`;
-    throw bad(`${shown} can't be used in a name; use letters, digits, spaces or - ' . , ( ) & /`);
+    throw bad(`${shown} can't be used in a name; use letters, digits, spaces or - ' . , ( ) & / % +`);
   }
   if (!/^[\p{L}\p{N}]/u.test(name)) throw bad("start the name with a letter or a digit");
   return name;
@@ -954,14 +957,32 @@ Object.assign(handlers, claims.handlers);
 Object.assign(handlers, ecoApi({ persist, asMap, boot: BOOT, claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, callMany, simulate, getLane: TREASURY ? getLane : null, addpkg, isLive, fund, sweep, guest, balance, body,
   cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));
+// ---------- "Play it yourself" (app/game.mjs), the share cards (app/card.mjs), the MCP server (app/mcp.mjs) ----------
+const game = gameApi({ abci, bad, body, clientIp, live: () => handlers["GET /api/eco/live"]() });
+Object.assign(handlers, game.handlers);
+const originOf = (req) => (req.headers["x-forwarded-proto"] || (req.socket.encrypted ? "https" : "http")) + "://" + (req.headers.host || "localhost");
+const card = cardApi({ live: () => handlers["GET /api/eco/live"](), describe: game.describe, legendName: (id) => LEGEND_NAMES[LEGEND_SLUGS.indexOf(id.replace(/^1980\//, ""))] || id,
+  where: (id) => handlers["GET /api/eco/where"]({ headers: {}, socket: {} }, null, new URL("http://x/?path=" + encodeURIComponent(id))) });
+const mcp = mcpApi({ handlers, jobs, origin: originOf });
+const INDEX = path.join(PUBLIC, "index.html");
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
+    if (url.pathname === "/mcp") return await mcp(req, res);
+    if (url.pathname === "/og.png" && req.method === "GET") return await card.serve(req, res, url);
     const h = handlers[req.method + " " + url.pathname];
     if (h) { const out = await h(req, res, url); return send(res, 200, url.pathname.startsWith("/api/eco/") ? markOurs(out) : out); }
     if (url.pathname.startsWith("/api/")) return send(res, 404, { error: "not found" });
     let f = path.normalize(path.join(PUBLIC, url.pathname === "/" ? "index.html" : url.pathname));
     if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUBLIC, "index.html");
+    // the page with its Open Graph tags (a program's card at ?p=<id>), so a posted link shows the card
+    if (f === INDEX) {
+      const m = await card.meta(url, originOf(req)).catch(() => null);
+      let html = fs.readFileSync(INDEX, "utf8");
+      if (m) { html = html.replace(/(<meta name="description"[^>]*>)/, (x) => x + "\n" + m.tags); if (url.searchParams.get("p")) html = html.replace(/<title>[^<]*<\/title>/, () => "<title>" + m.title.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</title>"); }
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
+      return res.end(html);
+    }
     res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", "cache-control": f.endsWith(".html") ? "no-cache" : "public, max-age=300" });
     fs.createReadStream(f).pipe(res);
   } catch (e) {
