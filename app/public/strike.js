@@ -76,7 +76,7 @@ function renderOpen() {
     return "<tr" + (mine && mine.id === c.id ? " class=\"acc\"" : "") + "><td>#" + c.id + " " + (c.post ? link(c.post.link, "tx") : "") + "</td><td>" + esc(who(c.posterKind, c.bounty)) + (mine && mine.id === c.id ? " (yours)" : "") +
       "</td><td class=\"n\">" + gnot(c.bond) + "</td><td class=\"n\">" + n(Math.max(0, left)) + (bs > 0 ? "<span class=\"who\">our backstop in " + n(bs) + "</span>" : "<span class=\"who\">our backstop may strike now</span>") +
       "</td><td>" + (c.right == null ? "reading…" : c.right ? "right: no strike possible" : "wrong from interval " + c.wrongFrom) + "</td><td>" +
-      (c.right === false ? "<button type=\"button\" class=\"quiet sc-c\" data-id=\"" + c.id + "\">Catch it</button>" : "") + "</td></tr>";
+      (c.right === false ? "<button type=\"button\" class=\"quiet sc-c\" data-id=\"" + c.id + "\"" + (busy ? " disabled" : "") + ">Catch it</button>" : "") + "</td></tr>";
   }).join("") + "</tbody>";
 }
 
@@ -163,14 +163,18 @@ $("sc-post").addEventListener("click", async () => {
   if (mine) $("sc-go").focus();
 });
 
+const verdictOf = new Map(); // claim id -> "struck" once this page saw it struck (a later answer never replaces it)
 async function catchIt(id) {
+  if (busy) return;
   const out = $("sc-catch-out");
-  busy = true; renderMine(); out.hidden = false; out.className = "sc-out"; out.textContent = "Recomputing claim #" + id + " from its seed and sending Check from your test key…";
+  busy = true; renderMine(); for (const b of document.querySelectorAll(".sc-c")) b.disabled = true; out.hidden = false; out.className = "sc-out"; out.textContent = "Recomputing claim #" + id + " from its seed and sending Check from your test key…";
   try {
     const r = await api("/api/strike/catch", { id });
     const g = full(), cap = r.txGasCap;
     const struck = r.result === "struck";
-    out.innerHTML = "<p class=\"sc-verdict\">" + (struck ? "Struck. Claim #" + r.id + " is wrong from hash " + n(r.hashes[0] + 1) + " on, and the chain says so." : "The chain answered: " + esc(r.result) + ".") + "</p><dl class=\"sc-dl\">" +
+    if (!struck && verdictOf.get(id) === "struck") { busy = false; await load(); return; } // a late answer never replaces Struck
+    if (struck) verdictOf.set(id, "struck");
+    out.innerHTML = "<p class=\"sc-verdict\">" + (struck ? "Struck. The chain re-ran hashes " + n(r.hashes[0] + 1) + " to " + n(r.hashes[1]) + " of claim #" + r.id + ", where its wrong step is, and they do not end in the claimed checkpoint." : "The chain answered: " + esc(r.result) + ".") + "</p><dl class=\"sc-dl\">" +
       "<dt>Blocks from lie to strike</dt><dd>" + n(r.blocks) + " (posted at " + n(r.posted) + ", struck at " + n(r.height) + ")</dd>" +
       "<dt>What the chain re-ran</dt><dd>hashes " + n(r.hashes[0] + 1) + " to " + n(r.hashes[1]) + ", 1,000 of " + n(r.steps) + "</dd>" +
       "<dt>Gas of this challenge</dt><dd>" + mgas(r.gasUsed) + ", " + pct(r.gasUsed, cap) + " of the 3B a transaction may spend</dd>" +
@@ -178,12 +182,12 @@ async function catchIt(id) {
       "<dt>The bond</dt><dd>" + gnot(r.bond) + " from the claim to your test key " + esc(short(r.address)) + ": its balance went from " + gnot(r.before) + " to " + gnot(r.after) + " (after the Check's fee)</dd>" +
       "<dt>On chain</dt><dd>" + link(r.link, "the strike on gnoscan") + "</dd></dl>";
     if (mine && mine.id === id) mine = null;
-  } catch (e) { out.className = "sc-out bad"; out.textContent = e.message; }
+  } catch (e) { if (verdictOf.get(id) !== "struck") { out.className = "sc-out bad"; out.textContent = e.message; } }
   busy = false;
   await load();
 }
 $("sc-go").addEventListener("click", () => mine && catchIt(mine.id));
-$("sc-open").addEventListener("click", (e) => { const b = e.target.closest(".sc-c"); if (b) catchIt(+b.dataset.id); });
+$("sc-open").addEventListener("click", (e) => { const b = e.target.closest(".sc-c"); if (b && !busy && !b.disabled) catchIt(+b.dataset.id); });
 
 load();
 setInterval(() => { if (!document.hidden && !busy) load(); }, 10_000);

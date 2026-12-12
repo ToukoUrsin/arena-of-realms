@@ -9,7 +9,7 @@ import zlib from "node:zlib";
 import os from "node:os";
 import path from "node:path";
 import { wrap, slugify, normalizeBody, paramMismatch, WrapError } from "../tools/wrap.mjs";
-import { writeStrategy, writerReady } from "./writer.mjs";
+import { writeStrategy, writerReady, writerDown } from "./writer.mjs";
 import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 import { claimsApi } from "./claims.mjs";
@@ -687,7 +687,8 @@ function send(res, code, body, type = "application/json") {
 async function body(req) {
   let s = "";
   for await (const ch of req) { s += ch; if (s.length > 400_000) throw Object.assign(new Error("the request is over 400 KB; a strategy's function body may be at most 6,000 bytes"), { code: 413 }); }
-  return JSON.parse(s || "{}");
+  try { return JSON.parse(s || "{}"); }
+  catch { throw Object.assign(new Error("the request body is not valid JSON"), { code: 400 }); }
 }
 const bad = (m) => Object.assign(new Error(m), { code: 400 });
 const tooBig = (body) => { const n = Buffer.byteLength(body, "utf8"); if (n > 6000) throw bad(`the function body is ${n.toLocaleString("en")} bytes; the limit is 6,000`); };
@@ -848,6 +849,8 @@ async function writeJob(job, idea) {
     job.done = true;
   } catch (e) {
     job.error = e.message; job.done = true;
+    // the writer being out (its provider's spend limit) is ours, not the visitor's: the write is not counted
+    if (e.code === 503 && writes > 0) { writes--; if (job.ip && writeIp.get(job.ip) > 0) writeIp.set(job.ip, writeIp.get(job.ip) - 1); }
     const s = job.steps.find((x) => x.status === "running");
     if (s) Object.assign(s, { status: "failed", error: e.message, t1: Date.now() });
   }
@@ -855,7 +858,7 @@ async function writeJob(job, idea) {
 const handlers = {
   // video: VIDEO_URL (fly.eco.toml [env], or a Fly secret, which wins); empty until the ecology's video is published
   "GET /api/eco/config": async () => handlers["GET /api/config"](),
-  "GET /api/config": async () => ({ rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED, builderUntil: +process.env.BUILDER_UNTIL || 0, season: +process.env.ECO_SEASON || 1 }),
+  "GET /api/config": async () => ({ writer: !writerReady() ? "none" : writerDown() ? "down" : "up", rpc: RPC, chain: CHAIN, pkg: PKG, gnoweb: GNOWEB, repo: process.env.REPO_URL || "", video: process.env.VIDEO_URL || "", failed: FAILED, builderUntil: +process.env.BUILDER_UNTIL || 0, season: +process.env.ECO_SEASON || 1 }),
   // how many free no-wallet entries are left today, so nobody writes code only to be refused
   "GET /api/quota": async (req) => {
     rollDay();
@@ -976,6 +979,7 @@ const handlers = {
     if (idea.length < 3 || !/\p{L}{2,}/u.test(idea)) throw bad("describe the strategy in a few words first");
     if (idea.length > 1000) throw bad(`the description is ${idea.length} characters; the limit is 1,000: keep the rule itself (when to cooperate, when to defect, for how long) and leave out the reasons`);
     if (!writerReady()) throw Object.assign(new Error("this server has no AI writer configured; write the code by hand or pick a known strategy"), { code: 503 });
+    if (writerDown()) throw Object.assign(new Error(writerDown()), { code: 503 });
     if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
     if (writesDay !== today()) { writesDay = today(); writes = 0; writeIp.clear(); }
     const ip = req.headers["fly-client-ip"] || req.socket.remoteAddress || "";

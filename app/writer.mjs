@@ -5,6 +5,12 @@
 const BASE = (process.env.LLM_BASE_URL || "https://hk-llm-relay.fly.dev/v1").replace(/\/$/, "");
 const KEY = process.env.LLM_API_KEY || "";
 export const writerReady = () => !!KEY;
+// When the model's provider refuses for money (the relay's cap, or the upstream project's spend limit: 402, or 429 with
+// insufficient_quota), the writer is out until that is raised by a person; this server does not route around it. For ten
+// minutes after such an answer every write is refused at once with UNAVAILABLE, which names the paths that need no model.
+export const UNAVAILABLE = "The AI writer is unavailable right now: its model provider's spend limit is reached, so plain words cannot be turned into code at the moment. You can still make a program without it: play a game and press \"Make this my program\", start from a known strategy under \"The Gno code\", or write the Gno body yourself.";
+let downUntil = 0;
+export const writerDown = () => (Date.now() < downUntil ? UNAVAILABLE : null);
 
 const SYSTEM_ARENA = `You write strategies for an iterated Prisoner's Dilemma tournament (Axelrod's 1980 rules) that runs on gno.land, where code is Gno, a subset of Go.
 
@@ -164,7 +170,9 @@ async function chat(messages) {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       const msg = j.error?.message || "the model answered " + r.status;
-      if (r.status === 402 || r.status === 429) throw Object.assign(new Error("the AI writer has used today's budget; write the code by hand or pick a known strategy above"), { code: 429 });
+      const money = r.status === 402 || (r.status === 429 && /insufficient_quota|spend limit|spend_limit|budget|cap reached/i.test(JSON.stringify(j)));
+      if (money) { downUntil = Date.now() + 10 * 60_000; throw Object.assign(new Error(UNAVAILABLE), { code: 503 }); }
+      if (r.status === 429) throw Object.assign(new Error("the AI writer is busy (too many requests a minute); try again in a minute"), { code: 429 });
       throw new Error("the AI writer failed: " + msg.slice(0, 200));
     }
     const text = j.choices?.[0]?.message?.content || "";

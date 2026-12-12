@@ -328,7 +328,7 @@
 
   <section class="use" id="use" aria-labelledby="use-title">
     <h2 id="use-title">p/claimcheck, for any realm: 14 lines</h2>
-    <p class="cap use-lede"><code>p/claimcheck</code> lets a realm accept a claim about a long deterministic computation and re-run only the interval someone challenges. A realm gives it a machine (any <code>Step(i, state) state</code>) and keeps a <code>Book</code>; the package checks posts, Merkle paths, strikes and bonds. The smallest user, <a id="dev-ex" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck">addclaimcheck</a>, is all of this (<a id="dev-test" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck$source&amp;file=addclaimcheck_test.gno">its test</a> strikes a claim wrong at one step):</p>
+    <p class="cap use-lede"><code>p/claimcheck</code> lets a realm accept a claim about a long deterministic computation and re-run only the interval someone challenges. A realm gives it a machine (any <code>Step(i, state) state</code>) and keeps a <code>Book</code>; the package checks posts, Merkle paths, strikes and bonds. The smallest user, <a id="dev-ex" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck">addclaimcheck</a>, is all of this (<a id="dev-test" href="https://github.com/ToukoUrsin/arena-of-realms/blob/ecology/gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck/addclaimcheck_test.gno">its test</a> strikes a claim wrong at one step):</p>
 <pre class="devcode usecode"><code>import "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck"
 
 type sum struct{} // the machine: step i adds i+1
@@ -464,6 +464,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 
 <div class="tip" id="tip" role="status" hidden></div>
 <script src="app.js?v=88" type="module"></script>
-<script src="strike.js?v=10" type="module"></script>
+<script src="strike.js?v=11" type="module"></script>
 </body>
 </html>

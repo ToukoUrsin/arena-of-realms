@@ -39,6 +39,8 @@ export function strikeApi(h) {
 
   const st = { claims: [], height: 0, at: 0, txs: [], txTo: FIRST_BLOCK - 1, error: null };
   const verdicts = new Map(); // id -> { interval } (-1: right)
+  const inflight = new Set();  // claim ids with a Check on its way (a page Catch or our backstop)
+  const struckHere = new Map(); // claim id -> the block this server's Check struck it at (before every node shows it)
   const posts = new Map();    // id -> the post (seed, leaves, ...): our own posts right away, the others from the indexer
   const bounty = { nextAt: Date.now() + (5 + Math.random() * 20) * 60_000, day: "", n: 0, addr: null, posted: [], last: null };
   const day = { d: "", lies: 0, catches: 0, ip: new Map() };
@@ -161,6 +163,7 @@ export function strikeApi(h) {
     const args = S.checkArgs(c.id, v.interval, v.honest, posts.get(c.id).leaves);
     const r = await h.locked(key.name, () => h.call(key, "Check", args, { pkg: REALM, max: 150_000_000, memo }));
     // the tally reads who struck from the transaction's memo: keep this one until the tx indexer has it
+    if (r.result === "struck") struckHere.set(c.id, r.height);
     if (r.hash && !st.txs.some((t) => t.hash === r.hash)) st.txs.push({ hash: r.hash, block_height: r.height, gas_used: r.gasUsed, memo, messages: [{ value: { func: "Check", caller: key.addr, args: [String(c.id), String(v.interval)] } }] });
     refresh().catch(() => {});
     return { result: r.result, height: r.height, gasUsed: r.gasUsed, hash: r.hash, link: txLink(r.hash), interval: v.interval, hashes: [S.at(v.interval, c.steps, c.every), S.at(v.interval + 1, c.steps, c.every)] };
@@ -181,10 +184,11 @@ export function strikeApi(h) {
         for (const c of all()) {
           if (c.status !== "open" || st.height - c.posted < BACKSTOP) continue;
           const v = await judge(c);
-          if (!v || v.interval < 0 || v.tried) continue;
-          v.tried = true;
+          if (!v || v.interval < 0 || v.tried || inflight.has(c.id)) continue;
+          v.tried = true; inflight.add(c.id);
           try { const r = await strike(key, c, MEMO.backstop); note("backstop struck", c.id, r.result, r.height, r.gasUsed); }
           catch (e) { v.tried = false; note("backstop", c.id, String(e.message || e).slice(0, 200)); }
+          finally { inflight.delete(c.id); }
         }
         // a new bounty lie: at a random time, one open at a time, a few a day, while the key has the GNOT
         const d = new Date().toISOString().slice(0, 10);
@@ -254,8 +258,15 @@ export function strikeApi(h) {
         return { ...r, address: key.addr, balance: await h.balance(key.addr).catch(() => null) };
       },
       "POST /api/strike/catch": async (req, res) => {
-        const b = await h.body(req), id = +b.id;
-        if (!Number.isInteger(id) || id < 0) throw Object.assign(new Error("give the claim's id"), { code: 400 });
+        const b = await h.body(req);
+        if (b.id == null || b.id === "" || typeof b.id === "boolean" || Array.isArray(b.id)) throw Object.assign(new Error("give the claim's id (a whole number)"), { code: 400 });
+        const id = +b.id;
+        if (!Number.isInteger(id) || id < 0) throw Object.assign(new Error("give the claim's id (a whole number)"), { code: 400 });
+        // one strike of a claim at a time: a second Catch while the first is on its way would only send a late Check
+        if (struckHere.has(id)) throw Object.assign(new Error("claim " + id + " was struck already, at block " + struckHere.get(id)), { code: 409 });
+        if (inflight.has(id)) throw Object.assign(new Error("a strike of claim " + id + " is already on its way; its result will show in a few seconds"), { code: 409 });
+        inflight.add(id);
+        try {
         if (!h.hasTreasury()) throw Object.assign(new Error("this server has no treasury key; catch it with the open watcher: strike-watch watch --key YOUR_KEY"), { code: 503 });
         const c = await R.claim(id).catch(() => null);
         if (!c) throw Object.assign(new Error("no claim " + id), { code: 404 });
@@ -271,6 +282,7 @@ export function strikeApi(h) {
         const r = await strike(key, c, h.isTest?.(req) ? MEMO.testCatch : MEMO.guestCatch);
         const after = await h.balance(key.addr).catch(() => null);
         return { id, ...r, posted: c.posted, blocks: r.height - c.posted, bond: c.bond, poster: c.poster, address: key.addr, before, after, steps: c.steps, every: c.every, txGasCap: S.TX_GAS_CAP, gas: h.numbers?.strike || null };
+        } finally { inflight.delete(id); }
       },
     },
   };
