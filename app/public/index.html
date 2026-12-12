@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=75">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -119,7 +119,7 @@
                 <input id="idea" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
                 <button type="submit" id="write">Write it</button>
               </div>
-              <p class="hint count" id="ideacount" aria-live="polite">0 of 500 characters</p>
+              <p class="hint count" id="ideacount" aria-live="polite">0 of 1,000 characters</p>
               <ol class="jobsteps" id="wprogress" hidden></ol>
               <p class="out" id="askout" role="status" hidden></p>
             </form>
@@ -330,6 +330,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string</c
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=74" type="module"></script>
+<script src="app.js?v=75" type="module"></script>
 </body>
 </html>

@@ -78,7 +78,7 @@ With `gnokey`: deploy a realm whose `Enter(cur realm)` calls `ecoleague.Enter`, 
 
 The app is also an MCP server (streamable HTTP, JSON answers, no event stream) at `https://hk-gnome-tavern-eco.fly.dev/mcp`, so an agent can enter a strategy. Tools:
 
-- `forecast {rule | gno, name?}`: the same free forecast as the page (simulated off chain, 8 forecast seeds, 4 in the noisy world). `rule` is plain words (up to 500 characters, through the app's AI writer and its daily limits); `gno` is the body of `move(mine, theirs []pd.Move, r *pd.Rand) pd.Move`. Returns the headlines and the Gno body.
+- `forecast {rule | gno, name?}`: the same free forecast as the page (simulated off chain, 8 forecast seeds, 4 in the noisy world). `rule` is plain words (up to 1,000 characters, through the app's AI writer and its daily limits); `gno` is the body of `move(mine, theirs []pd.Move, r *pd.Rand) pd.Move`. Returns the headlines and the Gno body.
 - `release {rule | gno, name}`: deploys and enters the program through the page's no-wallet path, under the same daily quota (per caller IP and for the whole app). The server holds a testnet key made for the release and pays the testnet fees. Returns a job id.
 - `release_status {job}`: the job's steps so far, with transactions and block heights, and the program's page and share link once it entered.
 

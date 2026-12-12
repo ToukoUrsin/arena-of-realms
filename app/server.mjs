@@ -12,7 +12,7 @@ import { writeStrategy, writerReady } from "./writer.mjs";
 import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 import { claimsApi } from "./claims.mjs";
-import { gameApi, LEGEND_SLUGS, LEGEND_NAMES } from "./game.mjs";
+import { gameApi, strategyFile, LEGEND_SLUGS, LEGEND_NAMES } from "./game.mjs";
 import { cardApi } from "./card.mjs";
 import { mcpApi } from "./mcp.mjs";
 import { markOurs, displayName, startMarkCheck, testCookie } from "./ours.mjs";
@@ -718,8 +718,24 @@ async function ecoPaceNote() {
   if (p && p.lastOk === false) return ` The last check ran out of time after ${Math.round(p.lastMs / 1000)} s because the server was busy; this one may take long too.`;
   return p && p.lastMs > 25_000 ? ` The last check took ${Math.round(p.lastMs / 1000)} s: this small server's shared processor slows down after many checks in a row.` : "";
 }
+// the writer's own probes (writer.mjs parts[].probe), played on the native build of the code (game.probe); returns the
+// parts whose probe the code fails, as a step of the job. A probe whose move depends on the seed, or that the code
+// cannot be built or run for, is not counted (the dry run reports a code that does not build).
+async function probeParts(job, attempt, w, body) {
+  const ps = (w.parts || []).map((p, i) => ({ ...p.probe, asked: p.asked, i })).filter((p) => p.expect && !/^not done/i.test(w.parts[p.i].code));
+  if (!ps.length || !game.probe) return [];
+  const pk = "probe" + attempt;
+  step(job, pk, { label: "Play the code against each part's own example moves (" + ps.length + (ps.length === 1 ? " probe" : " probes") + ", off chain)" });
+  let got = null;
+  try { got = await game.probe(strategyFile(wrap({ name: w.name, slug: "probe", author: "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", body, eco: true }).files), ps); } catch {}
+  if (!got) { step(job, pk, { status: "ok", note: "not run (the code does not build natively; the check below decides)" }); return []; }
+  const bad = ps.map((p, k) => ({ ...p, got: got[k] })).filter((p) => p.got && p.got !== p.expect);
+  step(job, pk, bad.length ? { status: "failed", error: bad.length + " of " + ps.length + " parts do not do what they say" } : { status: "ok" });
+  return bad;
+}
 async function writeJob(job, idea) {
   const history = [];
+  let probeRetried = false;
   try {
     for (let attempt = 1; attempt <= 3; attempt++) {
       const wk = "write" + attempt, ck = "check" + attempt;
@@ -731,6 +747,23 @@ async function writeJob(job, idea) {
       job.model = w.model;
       job.attempts.push({ name: w.name, body, how: w.how, differs: w.differs, parts: w.parts });
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
+      // each part's probe: the code is played against the opponent's moves the part names, and its next move checked
+      if (job.eco) {
+        const bad = await probeParts(job, attempt, w, body);
+        if (bad.length && !probeRetried && attempt < 3) {
+          probeRetried = true;
+          const err = bad.map((x) => "for \u201c" + x.asked + "\u201d, after the opponent's moves " + (x.theirs || "(none: the first move)") + " the code plays " + x.got + ", but this part asks for " + x.expect).join("; ");
+          job.attempts[job.attempts.length - 1].error = "the code does not do what its parts say: " + err;
+          history.push({ ...w, probe: true, error: err + ". Fix the code so that every part does what was asked; if a part cannot be done, say so in \"differs\"." });
+          continue;
+        }
+        if (bad.length) {
+          for (const x of bad) { const p = w.parts[x.i]; p.code = "not done (checked by playing it): after " + (x.theirs || "no moves") + " it plays " + x.got + ", not " + x.expect; }
+          const note = "Checked by playing the code: " + bad.map((x) => "\u201c" + x.asked + "\u201d is not done (after the opponent's moves " + (x.theirs || "(none)") + " it plays " + x.got + ", not " + x.expect + ")").join("; ") + ".";
+          w.differs = (w.differs ? w.differs + " " : "") + note;
+          Object.assign(job.attempts[job.attempts.length - 1], { parts: w.parts, differs: w.differs });
+        }
+      }
       const check = job.eco ? ecoCheck : dryCheck;
       step(job, ck, { label: job.eco ? "Type-check, play it against the fifteen programs of 1980 and replay 1980 with it under 8 forecast seeds (off chain)." + (await ecoPaceNote()) : "Type-check and dry run against the 15 legends (off chain)" + (dryWaiting ? `; ${dryWaiting} ahead in the queue` : "") });
       let r = await check(w.name, body);
@@ -892,7 +925,7 @@ const handlers = {
     const b = await body(req);
     const idea = typeof b.idea === "string" ? b.idea.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";
     if (idea.length < 3 || !/\p{L}{2,}/u.test(idea)) throw bad("describe the strategy in a few words first");
-    if (idea.length > 500) throw bad(`the description is ${idea.length} characters; the limit is 500`);
+    if (idea.length > 1000) throw bad(`the description is ${idea.length} characters; the limit is 1,000: keep the rule itself (when to cooperate, when to defect, for how long) and leave out the reasons`);
     if (!writerReady()) throw Object.assign(new Error("this server has no AI writer configured; write the code by hand or pick a known strategy"), { code: 503 });
     if (!DRYRUN) throw Object.assign(new Error("this server has no dry run"), { code: 503 });
     if (writesDay !== today()) { writesDay = today(); writes = 0; writeIp.clear(); }

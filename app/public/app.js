@@ -951,13 +951,13 @@ const STARTER = ["My strategy", "// Your program. Return C to cooperate or D to 
 showGno();
 const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.className = "out " + cls; o.innerHTML = html; };
 
-// The writer takes at most 500 characters (the server's limit). Nothing is cut: a longer text stays whole in the
+// The writer takes at most 1,000 characters (the server's limit). Nothing is cut: a longer text stays whole in the
 // box, the counter turns red, and Write it says how much to shorten, so the program is never written from part of it.
-const IDEA_MAX = 500;
+const IDEA_MAX = 1000;
 const ideaOver = () => $("idea").value.trim().length > IDEA_MAX;
 {
   const idea = $("idea"), cnt = $("ideacount");
-  const show = () => { const n = idea.value.trim().length; cnt.textContent = n + " of " + IDEA_MAX + " characters" + (n > IDEA_MAX ? ": " + (n - IDEA_MAX) + " too many. Shorten it before you press Write it; the server takes at most " + IDEA_MAX + "." : ""); cnt.classList.toggle("full", n > IDEA_MAX); };
+  const show = () => { const n = idea.value.trim().length; cnt.textContent = fmt(n) + " of " + fmt(IDEA_MAX) + " characters" + (n > IDEA_MAX ? ": " + fmt(n - IDEA_MAX) + " too many. Shorten it before you press Write it; the server takes at most " + fmt(IDEA_MAX) + "." : ""); cnt.classList.toggle("full", n > IDEA_MAX); };
   idea.addEventListener("input", show);
   show();
 }
@@ -989,7 +989,7 @@ $("ask").addEventListener("submit", async (ev) => {
     return;
   }
   if (idea.length > IDEA_MAX) {
-    say("askout", "The description is " + idea.length + " characters; the limit is " + IDEA_MAX + ". Shorten it (the counter under the box stops being red at " + IDEA_MAX + "), then press Write it. Nothing was sent.", "bad");
+    say("askout", "The description is " + fmt(idea.length) + " characters; the limit is " + fmt(IDEA_MAX) + ". Keep the rule itself (when to cooperate, when to defect, for how long, what makes it forgive) and leave out the reasons and examples; the counter under the box stops being red at " + fmt(IDEA_MAX) + ". Then press Write it. Nothing was sent.", "bad");
     ideaIn.setAttribute("aria-invalid", "true"); ideaIn.focus();
     return;
   }
@@ -1025,6 +1025,15 @@ $("ask").addEventListener("submit", async (ev) => {
 });
 
 // ---------- the forecast ----------
+// " (line 6, column 8)" for a check error with a line; atLine.rest drops the same "line 6, column 8: " from its text,
+// so the line number is said once
+const LINE_HEAD = /^line (\d+)(?:, column (\d+))?:\s*/;
+function atLine(r) {
+  if (!r.line) return "";
+  const m = LINE_HEAD.exec(r.error || "");
+  return " (line " + r.line + (m && +m[1] === +r.line && m[2] ? ", column " + m[2] : "") + ")";
+}
+atLine.rest = (r) => { const m = LINE_HEAD.exec(r.error || ""); return r.line && m && +m[1] === +r.line ? (r.error || "").slice(m[0].length) : r.error || ""; };
 let FORECASTING = false, WRITE_THEN = "";
 async function forecast() {
   if (FORECASTING) return;
@@ -1048,7 +1057,7 @@ async function forecast() {
     clearInterval(iv);
     if (!r.ok && r.stage === "busy") { say("fc-status", "The server was busy: " + esc(r.error) + '<br><button type="button" class="secondary" id="fc-retry" style="margin-top:8px">Try again</button>', "warn"); $("fc-retry").addEventListener("click", forecast); return; }
     if (!r.ok && r.stage === "input" && /^line \d+: /.test(r.error || "")) { const m = /^line (\d+): ([\s\S]*)$/.exec(r.error); r.stage = "compile"; r.line = +m[1]; r.error = m[2]; }
-    if (!r.ok) { say("fc-status", (r.stage === "compile" ? "It does not compile" : r.stage === "run" ? "It failed when played" : "The check stopped it") + (r.line ? " (line " + r.line + ")" : "") + ": " + esc(r.error), "bad"); return; }
+    if (!r.ok) { say("fc-status", (r.stage === "compile" ? "It does not compile" : r.stage === "run" ? "It failed when played" : "The check stopped it") + atLine(r) + ": " + esc(atLine.rest(r)), "bad"); return; }
     $("fc-status").hidden = true;
     renderForecast(r, r.ms);
   } catch (e) { clearInterval(iv); say("fc-status", esc(cap1(e.message)) + ".", "bad"); }
@@ -1452,7 +1461,7 @@ $("adena").addEventListener("click", async () => {
     step("connect", { status: "ok", address: me });
     cur = "check"; step("check");
     const wr = await api("/api/eco/wrap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value, author: me }) });
-    if (!wr.ok) throw new Error(wr.error + (wr.line ? " (line " + wr.line + ")" : ""));
+    if (!wr.ok) throw new Error(atLine.rest(wr) + atLine(wr));
     step("check", { status: "ok", replay: wr.replay && { headline: wr.replay.headline, seeds: wr.replay.seeds } });
     if (wr.replay) renderForecast(wr);
     cur = "deploy"; step("deploy", { path: wr.path });

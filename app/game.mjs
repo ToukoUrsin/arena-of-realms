@@ -198,6 +198,26 @@ export function gameApi(h) {
     // for the program card (app/card.mjs): an entry's name and the plain-words first line of its code
     // an entry's strategy file (app/ours.mjs reads the builder test mark in it)
     source: entrySource,
+    // the AI writer's probe check (app/server.mjs writeJob): for each probe, the program's next move after the opponent
+    // played p.theirs (C/D string, maybe empty), the program having answered each of those moves itself, as in a match.
+    // Run under two seeds: a move that differs between them (a random rule) is null, as is a probe that crashes.
+    // null when this server has no native build or the program uses what only GnoVM runs exactly (map, cap).
+    async probe(src, probes) {
+      if (!ready() || /\bmap\s*\[/.test(src) || /\bcap\s*\(/.test(src)) return null;
+      const key = "w" + crypto.createHash("sha256").update(src).digest("hex").slice(0, 24);
+      try {
+        const bin = await build(key, nativeStrat(src));
+        const out = [];
+        for (const p of probes) {
+          const human = p.theirs + "C", t = p.theirs.length;
+          try {
+            const [a, b] = [await exec(bin, "play -1 1 " + human), await exec(bin, "play -1 2 " + human)];
+            out.push(a.moves[t] === b.moves[t] ? a.moves[t] : null);
+          } catch { out.push(null); }
+        }
+        return out;
+      } finally { bins.delete(key); fs.rm(path.join(DIR, key), { recursive: true, force: true }, () => {}); }
+    },
     describe: async (id) => (LEGEND_RE.test(id) ? { name: LEGEND_NAMES[LEGEND_SLUGS.indexOf(LEGEND_RE.exec(id)[1])] || id, rule: "" } : describe(await entrySource(id))),
   };
 }

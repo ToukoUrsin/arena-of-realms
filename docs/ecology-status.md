@@ -1,7 +1,35 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 03:00 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 02:38 UTC.
+
+## Writer: checked by playing it (12 December 2026, committed 02:38 UTC, not yet deployed)
+
+- **Each part is played.** The writer now gives every deterministic part of its parts list a probe: the opponent's
+  moves (0 to 12) at which that part decides the next move, and the move it should give. Before the dry run the
+  server builds the code natively (`tools/native`, the same build as "Play it yourself") and plays each probe under
+  two seeds; a part whose code gives another move is sent back to the model once with what went wrong. If the
+  rewrite still fails, that part reads "not done (checked by playing it): after DDD it plays D, not C" and
+  "differs" says the same, so a page never says the code does what it does not. Parts with randomness, code
+  using `map` or `cap`, and code that does not build natively are not probed (the dry run below still decides).
+  A new step in the write progress, "Play the code against each part's own example moves (N probes, off chain)".
+- **Forgiving.** The writer's prompt says a forgive branch must return C and never mirror the last move ("forgive
+  every third defection": after D, D, D it plays C), with the word in German, Finnish, French, Spanish and Italian.
+- **Early moves.** For a rule over the last N moves the prompt says moves 1 to N have fewer than N moves; "like Tit
+  for Tat but ..." means Tit for Tat there, and otherwise "differs" names what the code does on those moves.
+- **Line number once.** A compile error reads "It does not compile (line 6, column 8): undefined: X" (the
+  checker's own "line 6, column 8: " prefix is taken off the text), on the forecast and on a release error.
+- **Ideas up to 1,000 characters** (was 500): the page counter, the server and the MCP `release` tool. Over the
+  limit, the page and the server say to keep the rule (when to cooperate, when to defect, for how long, what makes
+  it forgive) and leave out the reasons and examples. Page assets v=75.
+- **Tests (drun).** Native probe: plain Tit for Tat with a "forgive every third" test that never forgives plays D
+  after DDD (caught); the fixed body plays C; code with `map` is skipped. Local server with a stand-in model on
+  drun: a wrong first body fails the probe step, the model is sent "after the opponent's moves DDD the code plays
+  D, but this part asks for C", and the fixed rewrite passes; a model that keeps the wrong body gets the part marked
+  "not done" and "differs" filled. A 900-character idea is accepted, 1,100 gets the shortening message. With the
+  real writer (gpt-6-luna), the German idea from the input check now gives `if ... defections(theirs)%3 == 0
+  { return C }` with a probe DDD → C, and "like tft but look at their last 3 moves: if majority D then D" gives
+  Tit for Tat on moves 1 and 2 and says so in its part.
 
 ## Play it yourself, share cards, MCP (12 December 2026)
 
