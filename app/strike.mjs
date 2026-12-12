@@ -16,8 +16,8 @@ import * as S from "../tools/strike-core.mjs";
 const MEMO = {
   testLie: "strike-a-lie: builder test through the page (Arena of Realms, ours)",
   testCatch: "strike-a-lie: builder test Catch through the page (Arena of Realms, ours)",
-  guestLie: "strike-a-lie: test lie posted from the page by a visitor (guest key held by hk-gnome-tavern-eco)",
-  guestCatch: "strike-a-lie: Catch pressed by a visitor (guest key held by hk-gnome-tavern-eco)",
+  guestLie: "strike-a-lie: test lie posted from the page (a test key for one browser, guest key held by hk-gnome-tavern-eco)",
+  guestCatch: "strike-a-lie: Catch pressed on the page (a test key for one browser, guest key held by hk-gnome-tavern-eco)",
   bountyLie: "strike-a-lie bounty: lie posted by our bounty bot (Arena of Realms, ours)",
   backstop: "strike-a-lie: our backstop watcher (Arena of Realms, ours)",
 };

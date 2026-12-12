@@ -34,7 +34,7 @@
     <div class="sc">
       <div class="sc-card" id="sc-lie">
         <h2 class="sc-h"><span class="sc-n">1</span> Post a lie</h2>
-        <p class="sc-p">Your test key claims that <b id="sc-steps">500,000</b> rounds of sha256 from a fresh seed end in a hash they do not: one step is wrong. Re-running all of them would take <span id="sc-full">more than the 3 billion gas</span> one transaction may spend. It posts a checkpoint every 1,000 hashes and a bond of 0.1 GNOT to <a id="sc-realm" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain">checked/hashchain</a>.</p>
+        <p class="sc-p">Your test key claims that <b id="sc-steps">500,000</b> rounds of sha256 from a fresh seed end in a hash they do not: one step is wrong. Re-running all of them would take <span id="sc-full">more than the 3B gas</span> one transaction may spend. It posts a checkpoint every 1,000 hashes and a bond of 0.1 GNOT to <a id="sc-realm" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain">checked/hashchain</a>.</p>
         <label class="sc-lbl" for="sc-where">Where is the wrong step?</label>
         <select id="sc-where"></select>
         <div class="btnrow"><button type="button" class="primary" id="sc-post">Post the lie</button></div>
@@ -461,6 +461,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 
 <div class="tip" id="tip" role="status" hidden></div>
 <script src="app.js?v=88" type="module"></script>
-<script src="strike.js?v=7" type="module"></script>
+<script src="strike.js?v=8" type="module"></script>
 </body>
 </html>

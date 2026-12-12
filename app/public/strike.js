@@ -20,7 +20,7 @@ const mgas = (g) => g >= 1e9 ? (g / 1e9).toLocaleString("en", { maximumFractionD
 const pct = (g, cap) => (100 * g / cap).toLocaleString("en", { maximumFractionDigits: g / cap < 0.1 ? 2 : 1 }) + "%";
 const short = (a) => a ? a.slice(0, 8) + "…" + a.slice(-4) : "";
 const link = (href, text) => href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + "</a>" : esc(text);
-const who = (kind, bounty) => kind === "ours" ? (bounty ? "our bounty bot" : "us (builder)") : kind === "guest" ? "a page visitor" : "someone else";
+const who = (kind, bounty) => kind === "ours" ? (bounty ? "our bounty bot" : "us (builder)") : kind === "guest" ? "a page test key" : "someone else";
 let S = null, mine = null, busy = false;
 
 async function api(path, body) {
@@ -58,10 +58,10 @@ function renderTally() {
   $("t-addrs").textContent = n(t.strikers);
   const parts = [];
   if (t.strikersOurs) parts.push(n(t.strikersOurs) + " ours (builder tests, our backstop; " + n(t.strikesOurs) + " strikes)");
-  if (t.strikersGuest) parts.push(n(t.strikersGuest) + " test keys this page holds for visitors (" + n(t.strikesGuest) + " strikes)");
+  if (t.strikersGuest) parts.push(n(t.strikersGuest) + " of the page's test keys (any browser; so far our own testing; " + n(t.strikesGuest) + " strikes)");
   parts.push(t.strikersOther ? n(t.strikersOther) + " other addresses (" + n(t.strikesOther) + " strikes)" : "none by any other address yet");
   const lb = t.liesBy || {};
-  const posted = [lb.ours ? n(lb.ours) + " by us (" + n(t.bountyLies) + " by the bounty bot, the rest builder tests)" : "", lb.guest ? n(lb.guest) + " by page visitors' test keys" : "", lb.other ? n(lb.other) + " by other addresses" : ""].filter(Boolean);
+  const posted = [lb.ours ? n(lb.ours) + " by us (" + n(t.bountyLies) + " by the bounty bot, the rest builder tests)" : "", lb.guest ? n(lb.guest) + " from the page's test keys (any browser; so far our own testing)" : "", lb.other ? n(lb.other) + " by other addresses" : ""].filter(Boolean);
   $("sc-who").innerHTML = (posted.length ? "Lies posted: " + posted.join(", ") + ". " : "") + "Who struck: " + parts.join("; ") + ". All from the chain: the claims in " + link(S.page, "checked/hashchain") + " and their transactions" +
     (catchGas() ? "; a strike of a " + n(S.steps) + "-hash lie re-runs 1,000 hashes for " + mgas(catchGas()) + " gas" : "") + ". Block " + n(S.height) + ".";
 }
@@ -139,7 +139,7 @@ async function load() {
   fillWhere();
   $("sc-steps").textContent = n(S.steps);
   const wg = wholeGas(S.steps);
-  if (wg) $("sc-full").textContent = "about " + mgas(wg) + " gas, more than the 3B one transaction may spend";
+  if (wg) $("sc-full").textContent = "about " + mgas(wg) + " gas, more than the 3B gas";
   renderTally(); renderOpen(); renderAll(); renderMine();
   try { renderUsers(); } catch (e) { $("users-note").textContent = "Could not show the measurements (" + e.message + ")."; }
   renderReader();
