@@ -1,7 +1,37 @@
 # Ecology upgrade: status
 
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
-(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 03:14 UTC.
+(hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 04:00 UTC.
+
+## Noisy twins, writer timing and growing punishments (12 December 2026, app v=79)
+
+- **Noisy forecast: an entry that plays like Tit for Tat usually beats 1980's Tit for Tat. A true effect, not a bug.**
+  Our test agents saw a Tit for Tat copy end first in the noisy forecast while 1980's Tit for Tat died out.
+  Checks: the copy wins 15 of 20 noisy forecast seeds. In the other 5, Tit for Tat ends at 72.54%, the same as with no
+  entry. A Monte Carlo of a Tit for Tat pair under the league's noise (5 games of 100 to 199 moves, 1% misread per
+  side) scores 2.212 (5th percentile), 2.539 (median) and 2.785 (95th percentile) points per move. On chain,
+  1980's Tit for Tat against itself scored 2.470, the 35th percentile: its draws, fixed on chain, are a little
+  unlucky, and each forecast seed draws new ones for the entry. The chain shows the same pattern. Builder test
+  "Mark check 12D" (noisy member 47) plays exactly like Tit for Tat. Its on-chain noisy replay ends with it first
+  at 62.69% and Tit for Tat at 0. Most other nice Tit for Tat variants also win their noisy replays, with Tit for
+  Tat at 0. The replicator turns a few hundredths of a point per move into one survivor over 1,000 generations.
+  Nothing in claims, replays or numbers changed. The noisy forecast caption now explains this, but only when a
+  seed ends with the entry and Tit for Tat on opposite sides (one above 10%, the other under 1%).
+- **Writer timing.** The prompt says the opponent's reply to our move mine[i] is theirs[i+1], and theirs[i] is
+  played at the same time. A request about how they answered us ("if they retaliate") reads theirs[i+1], and its
+  probe has at least two moves. Relay test with the "tester: defect on move 1, if they retaliate play tft..."
+  request: 3 of 3 writes read theirs[1]. Against C, D, D, C... they play D, C, D, D, C (Tit for Tat after the
+  retaliation). Against all C they play D, C, D, C...
+- **Growing punishments.** The prompt now has a tested body for a doubling punishment that checks the new D
+  before it counts down, and a rule that every part's probe must differ from Tit for Tat's move. Relay test with
+  the doubling essay: 3 of 3 writes play C, C, D, D, D, C against C, D, D, C, C, C. On 9 test sequences they match
+  the reference body move for move and pass their own probes, such as "CDDC" expecting D. Before the change, 2
+  of 2 writes played exactly like Tit for Tat, and 2 of 2 repairs that were told which probe failed still failed it.
+- **Server check.** For requests with two parts or more that do not simply ask for Tit for Tat, the server also
+  plays the code natively against 6 opponent sequences of 12 moves. If every move matches Tit for Tat's, the model
+  gets one repair round that says so (app/server.mjs TFT_SEQS, app/game.mjs probe `seqs`). Tested on drun with a
+  mock model: a Tit for Tat body for a doubling request was sent back once, and the repaired body passed. A plain
+  "Tit for Tat" request was not sent back.
 
 ## Release feedback, folded page, own watcher (12 December 2026, deployed, app v=78)
 

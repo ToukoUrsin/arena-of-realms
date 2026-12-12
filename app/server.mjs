@@ -734,16 +734,24 @@ async function ecoPaceNote() {
 // the writer's own probes (writer.mjs parts[].probe), played on the native build of the code (game.probe); returns the
 // parts whose probe the code fails, as a step of the job. A probe whose move depends on the seed, or that the code
 // cannot be built or run for, is not counted (the dry run reports a code that does not build).
-async function probeParts(job, attempt, w, body) {
+// bad.tft: the code made exactly Tit for Tat's moves against every one of TFT_SEQS, though the request has two parts
+// or more and does not simply ask for Tit for Tat (a punishment counted down before the new defection is checked,
+// for example, leaves plain Tit for Tat).
+const TFT_SEQS = ["CDDCCCCCCCCC", "CDCDCDCDCCCC", "DDDCCCDCCCCC", "CCCDDDDCCCCD", "DCCCCCDDCCCC", "CDDDDDDDDCCC"];
+const tftOf = (s) => "C" + s.slice(0, -1);
+const JUST_TFT = (idea) => /tit[\s-]*for[\s-]*tat|\btft\b/i.test(idea) && !/\d|\b(but|except|unless|then|after|aber|pero|mais|mutta)\b|doubl|forgiv|punish|alternat|retaliat|test|probe|grudg|random|chance/i.test(idea);
+async function probeParts(job, attempt, w, body, final) {
   const ps = (w.parts || []).map((p, i) => ({ ...p.probe, asked: p.asked, i })).filter((p) => p.expect && !/^not done/i.test(w.parts[p.i].code));
-  if (!ps.length || !game.probe) return [];
+  const askTft = (w.parts || []).length >= 2 && !JUST_TFT(job.idea || "");
+  if ((!ps.length && !askTft) || !game.probe) return [];
   const pk = "probe" + attempt;
-  step(job, pk, { label: "Play the code against each part's own example moves (" + ps.length + (ps.length === 1 ? " probe" : " probes") + ", off chain)" });
+  step(job, pk, { label: "Play the code against each part's own example moves (" + ps.length + (ps.length === 1 ? " probe" : " probes") + (askTft ? " and " + TFT_SEQS.length + " test sequences that tell it from Tit for Tat" : "") + ", off chain)" });
   let got = null;
-  try { got = await game.probe(strategyFile(wrap({ name: w.name, slug: "probe", author: "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", body, eco: true }).files), ps); } catch {}
+  try { got = await game.probe(strategyFile(wrap({ name: w.name, slug: "probe", author: "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", body, eco: true }).files), ps, askTft ? TFT_SEQS : []); } catch {}
   if (!got) { step(job, pk, { status: "ok", note: "not run (the code does not build natively; the check below decides)" }); return []; }
   const bad = ps.map((p, k) => ({ ...p, got: got[k] })).filter((p) => p.got && p.got !== p.expect);
-  step(job, pk, bad.length ? { status: "failed", error: bad.length + " of " + ps.length + " parts do not do what they say" } : { status: "ok" });
+  bad.tft = askTft && got.plays.length === TFT_SEQS.length && got.plays.every((m, k) => m === tftOf(TFT_SEQS[k]));
+  step(job, pk, bad.length ? { status: "failed", error: bad.length + " of " + ps.length + " parts do not do what they say" } : bad.tft && !final ? { status: "failed", error: "it plays exactly like Tit for Tat on " + TFT_SEQS.length + " test sequences, though its parts ask for more" } : bad.tft ? { status: "ok", note: "it plays exactly like Tit for Tat on " + TFT_SEQS.length + " test sequences" } : { status: "ok" });
   return bad;
 }
 async function writeJob(job, idea) {
@@ -762,10 +770,11 @@ async function writeJob(job, idea) {
       if (Buffer.byteLength(body, "utf8") > 6000) { history.push({ ...w, error: "the body is over 6,000 bytes; make it shorter" }); continue; }
       // each part's probe: the code is played against the opponent's moves the part names, and its next move checked
       if (job.eco) {
-        const bad = await probeParts(job, attempt, w, body);
-        if (bad.length && !probeRetried && attempt < 3) {
+        const bad = await probeParts(job, attempt, w, body, probeRetried || attempt >= 3);
+        if ((bad.length || bad.tft) && !probeRetried && attempt < 3) {
           probeRetried = true;
-          const err = bad.map((x) => "for \u201c" + x.asked + "\u201d, after the opponent's moves " + (x.theirs || "(none: the first move)") + " the code plays " + x.got + ", but this part asks for " + x.expect).join("; ");
+          const tftErr = "against each of the opponent's move sequences " + TFT_SEQS.join(", ") + " the code makes exactly Tit for Tat's moves (C first, then the opponent's last move), yet the parts describe more than Tit for Tat. If the request asks for exactly Tit for Tat, reply with the same JSON. Otherwise the code drops a part: a common slip is a punishment counter lowered before the new defection is checked, which restarts it at 1 every time. Fix it, and give each part a probe on which the move it asks for differs from Tit for Tat's";
+          const err = bad.map((x) => "for \u201c" + x.asked + "\u201d, after the opponent's moves " + (x.theirs || "(none: the first move)") + " the code plays " + x.got + ", but this part asks for " + x.expect).concat(bad.tft ? [tftErr] : []).join("; ");
           job.attempts[job.attempts.length - 1].error = "the code does not do what its parts say: " + err;
           history.push({ ...w, probe: true, error: err + ". Fix the code so that every part does what was asked; if a part cannot be done, say so in \"differs\"." });
           continue;

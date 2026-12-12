@@ -1147,7 +1147,13 @@ function renderNoisyForecast(res, name) {
   box.hidden = false; draw(); REDRAW.fcn = draw;
   const wide = N.share[1] - N.share[0] > 0.2;
   $("fc-n-cap").innerHTML = "The replay that noisy/replay runs on chain for every entry, run here off chain with the noisy league's code: the matches are five games per pair, and in each game every move a player sees of its opponent is misread with probability 1% (Axelrod 1984, pp. 182–183). " +
-    (wide ? "The seeds spread widely: a single misread can start a long run of retaliation, and the replicator rule amplifies a small difference in points into a large difference in share. " : "") + "Simulated, not on chain: the noisy league draws its real seed after entry.";
+    (wide ? "The seeds spread widely: a single misread can start a long run of retaliation, and the replicator rule amplifies a small difference in points into a large difference in share. " : "") +
+    (twins(N) ? "Two programs that play alike need not end alike here: every pair plays its own five games with its own misreads, so two Tit for Tats score anywhere from about 2.2 to 2.8 points per move against each other (9 draws in 10, in our simulation of the league's misreads), and over 1,000 generations the replicator rule can turn that gap into one survivor and one extinct twin; 1980's Tit for Tat keeps the draws it got on chain, while each seed gives this program new ones. " : "") +
+    "Simulated, not on chain: the noisy league draws its real seed after entry.";
+}
+// a seed where this program and 1980's Tit for Tat end on opposite sides (one above 10%, the other under 1%)
+function twins(N) {
+  return (N.runs || []).some((r) => r.tft && ((r.share > 0.1 && r.tft.share < 0.01) || (r.tft.share > 0.1 && r.share < 0.01)));
 }
 
 // ---------- one entry's replay of 1980 (ecology/v2), on its program page ----------

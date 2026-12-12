@@ -211,7 +211,8 @@ export function gameApi(h) {
     // played p.theirs (C/D string, maybe empty), the program having answered each of those moves itself, as in a match.
     // Run under two seeds: a move that differs between them (a random rule) is null, as is a probe that crashes.
     // null when this server has no native build or the program uses what only GnoVM runs exactly (map, cap).
-    async probe(src, probes) {
+    // seqs (optional): whole opponent move strings; out.plays holds the program's moves against each (null if seed-dependent).
+    async probe(src, probes, seqs = []) {
       if (!ready() || /\bmap\s*\[/.test(src) || /\bcap\s*\(/.test(src)) return null;
       const key = "w" + crypto.createHash("sha256").update(src).digest("hex").slice(0, 24);
       try {
@@ -223,6 +224,14 @@ export function gameApi(h) {
             const [a, b] = [await exec(bin, "play -1 1 " + human), await exec(bin, "play -1 2 " + human)];
             out.push(a.moves[t] === b.moves[t] ? a.moves[t] : null);
           } catch { out.push(null); }
+        }
+        out.plays = [];
+        for (const s of seqs) {
+          try {
+            const [a, b] = [await exec(bin, "play -1 1 " + s), await exec(bin, "play -1 2 " + s)];
+            const m = String(a.moves).slice(0, s.length), m2 = String(b.moves).slice(0, s.length);
+            out.plays.push(m === m2 ? m : null);
+          } catch { out.plays.push(null); }
         }
         return out;
       } finally { bins.delete(key); fs.rm(path.join(DIR, key), { recursive: true, force: true }, () => {}); }
