@@ -476,7 +476,7 @@ persist("jobs", () => [...jobs.values()].filter((j) => Date.now() - j.t0 < 2 * 3
         (entered ? " Your realm had already entered: the league plays it and the server's regular rounds post its claims within a few minutes; its program page shows them."
           : deployed ? " Your realm is deployed: the server picks this release up again within a minute and finishes it (this page keeps following it)." : " Nothing of it reached the chain after the last step marked done.");
       if (run) Object.assign(run, { status: "failed", error: msg, t1: Date.now() });
-      Object.assign(j, { done: true, error: msg, restarted: true });
+      Object.assign(j, { done: true, error: msg, restarted: true, resuming: undefined });
     }
     jobs.set(j.id, j);
   }

@@ -13,7 +13,7 @@ async function rpcJson(p) {
   }
   throw last;
 }
-async function blockTime(h) {
+export async function blockTime(h) {
   if (times.has(h)) return times.get(h);
   const j = await rpcJson("block?height=" + h);
   const t = Date.parse(j.result.block.header.time);

@@ -11,7 +11,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { runHeadline, memberPay, why } from "../tools/replay.mjs";
 import { isTestRelease, markLine, addTest } from "./ours.mjs";
-import { approverStatus } from "./approver.mjs";
+import { approverStatus, blockTime } from "./approver.mjs";
 
 const ADMIN = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c";
 const ID_RE = /^(?:1980\/[a-z]{2,30}|gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+){1,4})$/;
@@ -687,7 +687,9 @@ export function ecoApi(h) {
   async function finishEntry(job, w, key, ip) {
       const treasury = await h.getTreasury();
       h.step(job, "live", { label: "Wait for Onyx's code approvers to enable the package" });
-      const t0 = job.deployedAt || Date.now(); job.deployedAt = t0;
+      // deployedAt is when the package reached the chain (shown to the visitor); waitFrom starts the wait budget,
+      // reset when the server picks a release up again so a resumed wait gets its full LIVE_WAIT_MS
+      const t0 = job.waitFrom || job.deployedAt || Date.now(); if (!job.deployedAt) job.deployedAt = t0;
       // a slow approver never ends the release: the server keeps asking every RPC it knows for up to
       // LIVE_WAIT_MS (90 min) and goes on by itself; the visitor can leave and come back to the job or program URL
       for (let n = 0; !(await h.isLive(w.path)); n++) {
@@ -695,7 +697,7 @@ export function ecoApi(h) {
         if (n % 10 === 0) { job.approver = await approverStatus().catch(() => job.approver || null); }
         await sleep(3000);
       }
-      h.step(job, "live", { status: "ok", seconds: Math.round((Date.now() - t0) / 1000) });
+      h.step(job, "live", { status: "ok", seconds: Math.round((Date.now() - (job.deployedAt || t0)) / 1000) });
       if (key) h.sweep(key).catch(() => {});
       // Enter and the clean league's next Play go in one transaction: the Play right after an Enter draws the
       // joining program's seed (or plays a program queued before it), so the matches can be played one block later
@@ -803,7 +805,7 @@ export function ecoApi(h) {
   const resumeTries = new Map();
   async function resumeJob(job, w) {
     if (job.resuming) return;
-    job.resuming = true; job.done = false; job.error = undefined; job.restarted = undefined;
+    job.resuming = true; job.waitFrom = Date.now(); job.done = false; job.error = undefined; job.restarted = undefined;
     job.steps = job.steps.filter((s) => s.status === "ok");
     if (!job.expect) { job.expect = expectS(); job.expectFrom = "the last releases on this server"; }
     try { await finishEntry(job, w, null, job.counted ? job.counted.ip : ""); }
@@ -839,6 +841,7 @@ export function ecoApi(h) {
           job.steps.push({ key: "deploy", label: "Deploy your strategy as a realm under your address", status: "ok", path: p, tx: { height: x.block_height }, t0: Date.now(), t1: Date.now() });
           h.jobs.set(id, job);
         }
+        if (!job.deployedAt) job.deployedAt = await blockTime(x.block_height).catch(() => undefined);
         job.note = "Picked up again by the server at " + new Date().toISOString().slice(11, 19) + " UTC: its package was deployed at block " + x.block_height + " and had not entered the league yet.";
         console.error("eco: resuming the release of " + p + " (deployed at block " + x.block_height + ")");
         resumeJob(job, { path: p, name: v.package.name });
