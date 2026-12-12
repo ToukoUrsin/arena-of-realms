@@ -127,7 +127,12 @@ function renderMine() {
 }
 
 async function load() {
-  try { S = await api("/api/strike"); S.gnoweb = S.page.replace(/\/r\/.*$/, ""); }
+  let s;
+  try { s = await api("/api/strike"); }
+  catch (e) { $("sc-who").textContent = "Could not read the claims just now (" + e.message + "); trying again."; return; }
+  // a server that has just started has not read the chain yet: keep what is shown and ask again shortly
+  if (!s.height) { if (!S) $("sc-who").textContent = "Reading the claims from the chain…"; setTimeout(load, 3000); return; }
+  try { S = s; S.gnoweb = S.page.replace(/\/r\/.*$/, ""); }
   catch (e) { $("sc-who").textContent = "Could not read the claims just now (" + e.message + "); trying again."; return; }
   fillWhere();
   $("sc-steps").textContent = n(S.steps);
