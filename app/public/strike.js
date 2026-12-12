@@ -2,7 +2,17 @@
 const $ = (id) => document.getElementById(id);
 const sec = $("strike");
 const qs = new URLSearchParams(location.search);
-if (qs.get("p") || qs.get("r") || qs.get("room")) sec.hidden = true; // a program page, a shared result or a room opens as before
+// the live world (the prisoner's dilemma ecology) is folded below; a program page, a shared result, a room or a link into
+// the world opens it as before, and a program page, result or room hides the claims' sections
+const world = $("world"), wbody = $("world-body"), wt = $("world-toggle");
+function fold(open) { world.classList.toggle("folded", !open); wt.setAttribute("aria-expanded", String(open)); wt.textContent = open ? "Fold the live world" : "Show the live world"; }
+const deep = !!(qs.get("p") || qs.get("r") || qs.get("room"));
+const inWorld = (h) => { try { const el = h && h.length > 1 && document.querySelector(h); return !!(el && wbody.contains(el)); } catch { return false; } };
+fold(deep || inWorld(location.hash) || /^#claim-\d+$/.test(location.hash));
+if (deep) for (const id of ["strike", "use", "threats", "reader"]) $(id).hidden = true;
+wt.addEventListener("click", () => { const open = world.classList.contains("folded"); fold(open); if (open) wbody.scrollIntoView({ block: "start" }); });
+addEventListener("hashchange", () => { if (inWorld(location.hash) || /^#claim-\d+$/.test(location.hash)) fold(true); });
+document.addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (!a) return; const m = /(#[a-z0-9-]+)$/.exec(a.getAttribute("href")); if (m && inWorld(m[1])) fold(true); }, true);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const n = (x) => Number(x).toLocaleString("en");
 const gnot = (u) => (u / 1e6).toLocaleString("en", { maximumFractionDigits: 3 }) + " GNOT";
@@ -72,6 +82,32 @@ function renderAll() {
     "</td><td class=\"n\">" + (c.strike ? mgas(c.strike.gasUsed) : "") + "</td></tr>").join("") + "</tbody>";
 }
 
+function renderUsers() {
+  const g = S.gas || {}, b = g.bound, hc = g.hashchain;
+  if (!b) { $("users").innerHTML = "<tbody><tr><td class=\"dead\">Not measured yet.</td></tr></tbody>"; return; }
+  const cap = b.txGasCap, e = b.ecology, row = (realm, href, what, iv, gas, pc, full) => "<tr><td>" + link(href, realm) + "</td><td>" + what + "</td><td>" + iv + "</td><td class=\"n\">" + gas + "</td><td class=\"n\">" + pc + "</td><td>" + full + "</td></tr>";
+  const gw = S.page.replace(/\/r\/.*$/, "");
+  const popMax = e.measured.filter((m) => m.kind === "population").reduce((a, x) => (x.gasUsed > a.gasUsed ? x : a));
+  $("users").innerHTML = "<thead><tr><th>Realm</th><th>One claim</th><th>Longest interval the chain re-runs</th><th class=\"n\">Heaviest Check</th><th class=\"n\">Of the 3B cap</th><th>The whole claim in one transaction</th></tr></thead><tbody>" +
+    row("checked/ecology", gw + "/r/" + e.realm.replace(/^gno\.land\/r\//, ""), "1,000 generations of Axelrod's ecology (" + n(popMax.programs) + " programs now)", "25 generations", mgas(e.heaviest), pct(e.heaviest, cap) + " (at " + n(e.seasonMax.programs) + " programs, a full league: about " + mgas(e.seasonMax.gas) + ", " + pct(e.seasonMax.gas, cap) + ")",
+      "about " + mgas(40 * e.heaviest) + " (40 intervals), over the cap") +
+    row("checked/hashchain", S.page, n(S.steps) + " sha256 hashes (the test lies above)", n(b.hashchain.maxEvery) + " hashes", mgas(b.hashchain.heaviest), pct(b.hashchain.heaviest, cap), hc ? "about " + mgas(hc.full100k) + " (" + n(hc.perHash) + " gas a hash)" : "") +
+    row("addclaimcheck", gw + "/r/" + b.addclaimcheck.realm.replace(/^gno\.land\/r\//, ""), "steps of sum, up to 10,000", n(b.addclaimcheck.maxEvery) + " steps", mgas(b.addclaimcheck.heaviest), pct(b.addclaimcheck.heaviest, cap), "") + "</tbody>";
+  $("users-note").innerHTML = "Measured " + esc(String(b.at).slice(0, 16).replace("T", " ")) + " UTC. checked/ecology's Check grows with the square of the programs (fit over the measured population Checks: " + n(e.fit.a) + " + " + n(e.fit.b) + " × programs²); a season 1 league takes at most " + n(e.seasonMax.programs) +
+    " programs, and the cap would be reached at about " + n(e.programsAtCap) + ". " + esc(b.verdict.replace(/^every/, "Every")) + ".";
+  const h = hc && b.hashchain;
+  $("tm-gas").textContent = "Check re-runs one interval, so its gas is bounded by the realm's cap on the interval: the heaviest measured is " + mgas(e.heaviest) + " for checked/ecology (" + pct(e.heaviest, cap) + " of the cap), " + mgas(b.hashchain.heaviest) + " for checked/hashchain and " + mgas(b.addclaimcheck.heaviest) + " for addclaimcheck. Every claim stays challengeable.";
+  const sg = S.tally.strikeGas;
+  $("tm-bond").textContent = "A lie loses its bond to whoever strikes it first: at least " + gnot(S.minBond) + " on checked/hashchain (the bounty's lies: " + gnot(S.bounty ? S.bounty.bond : S.minBond) + "), at least 1 GNOT on checked/ecology. Catching costs the Check's fee, one GNOT per billion gas" + (sg ? ": a strike here used " + mgas(sg.median) + " gas, about " + gnot(Math.ceil(sg.median / 1000)) : "") + ". A watcher earns on every lie it strikes first.";
+}
+
+function renderReader() {
+  const r = S.reader;
+  if (!r || !r.live) { $("reader").hidden = true; return; }
+  $("reader").hidden = deep;
+  $("reader-text").innerHTML = link(S.gnoweb + "/r/" + r.path.replace(/^gno\.land\/r\//, ""), r.path.replace(/^gno\.land\/r\//, "")) + " was deployed from a second key of ours, not the key that posts the claims. It reads checked/ecology's claims through typed cross-realm calls and records a world's population leader only when the claim behind it is Final; an Open claim waits, a Struck or Void one is refused. Anyone may call <code>Record(id)</code>. Records so far: " + n(r.count) + ".";
+}
+
 function renderMine() {
   const go = $("sc-go");
   const c = mine && S && S.open.find((x) => x.id === mine.id);
@@ -85,6 +121,8 @@ async function load() {
   try { S = await api("/api/strike"); S.gnoweb = S.page.replace(/\/r\/.*$/, ""); }
   catch (e) { $("sc-who").textContent = "Could not read the claims just now (" + e.message + "); trying again."; return; }
   renderTally(); renderOpen(); renderAll(); renderMine();
+  try { renderUsers(); } catch (e) { $("users-note").textContent = "Could not show the measurements (" + e.message + ")."; }
+  renderReader();
 }
 
 function lieText(r) {

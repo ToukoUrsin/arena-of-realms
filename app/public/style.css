@@ -338,7 +338,7 @@ main p, main li, main dd, main figcaption { overflow-wrap: break-word; }
 .page { padding-top: 22px; }
 .first { margin: 0 0 8px; }
 .first-grid { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 20px 40px; align-items: start; }
-.first h1 { font: 800 clamp(1.45rem, 2.4vw, 1.95rem)/1.12 var(--sans); letter-spacing: -0.02em; margin: 0; max-width: 34ch; }
+.first h1, .first .first-h { font: 800 clamp(1.45rem, 2.4vw, 1.95rem)/1.12 var(--sans); letter-spacing: -0.02em; margin: 0; max-width: 34ch; }
 .first-lede { font: 400 1rem/1.5 var(--serif); color: var(--ink-2); margin: 8px 0 0; max-width: 70ch; }
 .game-weak { font-size: .9rem; line-height: 1.45; margin: 8px 0 0; }
 .first-claims { font-size: .875rem; line-height: 1.45; color: var(--ink-2); margin: 6px 0 0; max-width: 70ch; }
@@ -495,4 +495,22 @@ pre, .devcode, .tablewrap, .chart { max-width: 100%; }
   .sc-tally { grid-template-columns: 1fr 1fr; }
   .sc-dl { grid-template-columns: 1fr; gap: 0 0; }
   .sc-dl dd { margin-bottom: 6px; }
+}
+
+/* ---- Use it, threat model, the live world fold ---- */
+.use, .threats, .reader { max-width: 980px; margin: 0 auto; padding: 30px 0 26px; border-bottom: 1px solid var(--rule-2); }
+.use h2, .threats h2, .reader h2, .world-head h2 { margin: 0 0 6px; font: 800 1.3rem/1.25 var(--sans); }
+.use .use-h2 { margin-top: 26px; }
+.usecode { margin: 12px 0 0; background: var(--paper-2); border: 1px solid var(--rule-2); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 400 0.8rem/1.5 var(--mono); white-space: pre; tab-size: 4; }
+#users td:first-child { min-width: 9em; }
+.tm { margin: 10px 0 0; display: grid; grid-template-columns: 14em 1fr; gap: 8px 18px; font-size: 0.98rem; }
+.tm dt { font: 600 0.86rem/1.45 var(--sans); }
+.tm dd { margin: 0; }
+.world { max-width: none; }
+.world-head { max-width: 980px; margin: 0 auto; padding: 30px 0 10px; }
+.world-head .secondary { margin-top: 12px; }
+.world.folded .world-body { height: 0; overflow: hidden; visibility: hidden; }
+@media (max-width: 760px) {
+  .tm { grid-template-columns: 1fr; gap: 2px; }
+  .tm dd { margin-bottom: 10px; }
 }

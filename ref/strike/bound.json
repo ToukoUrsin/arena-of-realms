@@ -1,0 +1,118 @@
+{
+ "at": "2026-12-12T21:32:53.572Z",
+ "method": "gnokey maketx call -simulate only on Onyx (https://rpc.apollo-validator.eu/gnoland-onyx/)",
+ "txGasCap": 3000000000,
+ "hashchain": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
+  "maxEvery": 1000,
+  "unit": "hashes",
+  "heaviest": 27155584,
+  "pctOfCap": 0.91,
+  "basis": "Check of a 1,000-hash interval (the most the realm allows), claim 1 interval 36"
+ },
+ "addclaimcheckPost": {
+  "id": 0,
+  "gasUsed": 117607393,
+  "height": 1815307,
+  "hash": "Cb07abkIJWaDvHxr6YFbkrc84vWADuQw0vgSDIPGM48=",
+  "result": "0"
+ },
+ "addclaimcheck": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+  "maxEvery": 100,
+  "unit": "steps of sum",
+  "claim": 0,
+  "interval": 50,
+  "heaviest": 28244039,
+  "result": "open",
+  "pctOfCap": 0.94,
+  "basis": "Check of a 100-step interval (the most the realm allows)"
+ },
+ "ecology": {
+  "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+  "measured": [
+   {
+    "claim": 139,
+    "world": "clean",
+    "kind": "population",
+    "programs": 50,
+    "generations": 25,
+    "interval": 20,
+    "gasUsed": 318446470,
+    "result": "agreed",
+    "pctOfCap": 10.61
+   },
+   {
+    "claim": 57,
+    "world": "clean",
+    "kind": "population",
+    "programs": 15,
+    "generations": 25,
+    "interval": 20,
+    "gasUsed": 72406259,
+    "result": "agreed",
+    "pctOfCap": 2.41
+   },
+   {
+    "claim": 2,
+    "world": "clean",
+    "kind": "replay",
+    "programs": 16,
+    "generations": 50,
+    "interval": 10,
+    "gasUsed": 104969747,
+    "result": "agreed",
+    "pctOfCap": 3.5
+   },
+   {
+    "claim": 143,
+    "world": "noisy",
+    "kind": "population",
+    "programs": 50,
+    "generations": 25,
+    "interval": 20,
+    "gasUsed": 271106338,
+    "result": "agreed",
+    "pctOfCap": 9.04
+   },
+   {
+    "claim": 33,
+    "world": "noisy",
+    "kind": "population",
+    "programs": 15,
+    "generations": 25,
+    "interval": 20,
+    "gasUsed": 70449214,
+    "result": "agreed",
+    "pctOfCap": 2.35
+   },
+   {
+    "claim": 15,
+    "world": "noisy",
+    "kind": "replay",
+    "programs": 16,
+    "generations": 50,
+    "interval": 10,
+    "gasUsed": 101869184,
+    "result": "agreed",
+    "pctOfCap": 3.4
+   }
+  ],
+  "heaviest": 318446470,
+  "heaviestClaim": 139,
+  "pctOfCap": 10.61,
+  "fit": {
+   "a": 49338308,
+   "b": 98175,
+   "note": "population Check (25 generations) = a + b x programs^2, least squares over the measured population Checks"
+  },
+  "seasonMax": {
+   "programs": 60,
+   "gas": 402769166,
+   "pctOfCap": 13.43,
+   "basis": "the fit at 60 programs: 15 of 1980 plus a season 1 league's 45 entries (Enter refuses the 46th)"
+  },
+  "programsAtCap": 173
+ },
+ "verdict": "every deployed user's heaviest single-interval re-run is below the 3B cap; no new package version is needed"
+}

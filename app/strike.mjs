@@ -202,6 +202,19 @@ export function strikeApi(h) {
   }
   if (env("STRIKE", "on") !== "off") { setTimeout(tick, 8_000); setInterval(tick, 20_000); }
 
+  // the reading realm (gno/r/<second key>/finalleaders): shown once Onyx has enabled it
+  const READER = env("READER_REALM", "gno.land/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders");
+  let readerAt = 0, readerSt = { path: READER, live: false };
+  async function reader() {
+    if (Date.now() - readerAt < 60_000) return readerSt;
+    readerAt = Date.now();
+    try {
+      const live = await h.isLive(READER);
+      const count = live ? +String(await R.abci("vm/qeval", READER + ".Count()")).replace(/[^0-9]/g, "") || 0 : 0;
+      readerSt = { path: READER, live, count };
+    } catch { readerAt = 0; }
+    return readerSt;
+  }
   const rules = { realm: REALM, page: h.gnoweb + "/r/" + REALM.replace(/^gno\.land\/r\//, ""), window: S.WINDOW, minBond: S.MIN_BOND, maxEvery: S.MAX_EVERY, steps: S.STEPS, every: S.EVERY,
     points: S.points(S.STEPS, S.EVERY), backstopAfter: BACKSTOP, txGasCap: S.TX_GAS_CAP, bounty: BOUNTY ? { bond: BOUNTY_BOND, meanMinutes: BOUNTY_MEAN_MIN, perDay: BOUNTY_PER_DAY } : null,
     watcher: "npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY" };
@@ -216,7 +229,7 @@ export function strikeApi(h) {
           open: all().filter((c) => c.status === "open").map(view), claims: recent,
           me: me ? { address: me.addr, balance: await h.balance(me.addr).catch(() => null) } : null, left: left(req),
           bountyKey: bounty.addr ? { address: bounty.addr, balance: await h.balance(bounty.addr).catch(() => null), nextAt: BOUNTY ? new Date(bounty.nextAt).toISOString() : null, today: bounty.n, last: bounty.last } : null,
-          gas: h.numbers?.strike || null };
+          gas: h.numbers?.strike || null, reader: await Promise.race([reader(), new Promise((r) => setTimeout(() => r(readerSt), 3000))]) };
       },
       "POST /api/strike/lie": async (req, res) => {
         const b = await h.body(req);

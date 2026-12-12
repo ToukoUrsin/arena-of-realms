@@ -1062,7 +1062,7 @@ Object.assign(handlers, claims.handlers);
 // (BIP44 index 3), funded once from tavern; it posts the bounty's lies and is our backstop watcher.
 let bountyKey = null;
 const NUMBERS = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "numbers.json"), "utf8")); } catch { return {}; } })();
-const strike = strikeApi({ rpcs: RPCS, gnoweb: GNOWEB, numbers: NUMBERS, persist, asMap, body, clientIp, balance, locked, call, guest, isTest: isTestRelease,
+const strike = strikeApi({ rpcs: RPCS, gnoweb: GNOWEB, numbers: NUMBERS, persist, asMap, body, clientIp, balance, locked, call, guest, isTest: isTestRelease, isLive,
   hasTreasury: () => !!TREASURY,
   getBounty: async () => (bountyKey = bountyKey || (await ensureKey(TREASURY, 3))),
   ourKey: async (k) => (!TREASURY ? null : k === "bounty" ? (await ensureKey(TREASURY, 3)).addr : (await ensureKey(TREASURY)).addr),
