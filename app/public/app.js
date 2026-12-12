@@ -766,6 +766,7 @@ async function renderProgram(id) {
   }
   const p = d.program, unit = d.unit || 65535, now = Math.max(STATE?.gen ?? 0, d.curve.at(-1)?.[0] ?? p.startGen);
   $("prog-name").textContent = p.name;
+  renderShare(id, p.name);
   document.title = p.name + ": " + (p.extinctGen >= 0 ? "extinct at generation " + fmt(p.extinctGen) : pct(p.share) + " of the population") + " · Arena of Realms";
   const after = (g) => fmt(g - p.startGen);
   let v = p.legend ? "<b>" + esc(p.name) + "</b> was one of the fifteen programs of 1980 (" + esc(BY[p.legend] || "") + ") and started the founding run with " + pct(p.startShare) + " of the population. "
@@ -801,6 +802,7 @@ async function renderProgram(id) {
 // an entry that joined after 11 December 2026: its runs are claims on checked/ecology (no ecology/v1 record)
 function renderClaimProgram(id, w) {
   const c = w.claims, nm = $("prog-name").textContent || id.split("/").pop();
+  renderShare(id, nm);
   document.title = nm + ": " + (c.clean ? pct(+c.clean.share) + " of the population" : "its claims") + " · Arena of Realms";
   const claimLink = (x) => '<a href="' + esc(c.page) + '" title="checked/ecology on gnoweb lists every claim with its status">claim ' + x.id + "</a>";
   const what = (x) => (x.world === "noisy" ? "noisy world, " : "") + (x.kind === "replay" ? "its replay of 1980" : "the shared population's run it joined") + ", " + esc(x.status) + (x.status === "open" && x.until ? " until block " + fmt(x.until) : "");
@@ -887,14 +889,14 @@ const STARTER = ["My strategy", "// Your program. Return C to cooperate or D to 
 showGno();
 const say = (id, html, cls = "") => { const o = $(id); o.hidden = false; o.className = "out " + cls; o.innerHTML = html; };
 
-// The idea field holds at most 500 characters (the server's limit too). The counter shows the
-// count and says so when a paste was cut, instead of cutting silently.
+// The writer takes at most 500 characters (the server's limit). Nothing is cut: a longer text stays whole in the
+// box, the counter turns red, and Write it says how much to shorten, so the program is never written from part of it.
+const IDEA_MAX = 500;
+const ideaOver = () => $("idea").value.trim().length > IDEA_MAX;
 {
-  const idea = $("idea"), max = idea.maxLength, cnt = $("ideacount");
-  let cut = false;
-  const show = () => { cnt.textContent = idea.value.length + " of " + max + " characters" + (cut ? ". What you pasted was cut at " + max + "." : idea.value.length >= max ? ", the limit" : ""); cnt.classList.toggle("full", cut || idea.value.length >= max); };
-  idea.addEventListener("paste", (e) => { const t = (e.clipboardData && e.clipboardData.getData("text")) || ""; cut = idea.value.length - (idea.selectionEnd - idea.selectionStart) + t.length > max; setTimeout(show); });
-  idea.addEventListener("input", () => { if (idea.value.length < max) cut = false; show(); });
+  const idea = $("idea"), cnt = $("ideacount");
+  const show = () => { const n = idea.value.trim().length; cnt.textContent = n + " of " + IDEA_MAX + " characters" + (n > IDEA_MAX ? ": " + (n - IDEA_MAX) + " too many. Shorten it before you press Write it; the server takes at most " + IDEA_MAX + "." : ""); cnt.classList.toggle("full", n > IDEA_MAX); };
+  idea.addEventListener("input", show);
   show();
 }
 const ideaIn = $("idea");
@@ -922,6 +924,11 @@ $("ask").addEventListener("submit", async (ev) => {
     say("askout", idea ? "That is too short to write a program from. Describe the strategy in a few words, then press Write it." : "The box is empty. Type a strategy in plain words first (the grey text in the box is an example), then press Write it. Or start from a known strategy, or write the Gno, below.", "bad");
     ideaIn.setAttribute("aria-invalid", "true"); ideaIn.focus();
     $("askout").scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
+    return;
+  }
+  if (idea.length > IDEA_MAX) {
+    say("askout", "The description is " + idea.length + " characters; the limit is " + IDEA_MAX + ". Shorten it (the counter under the box stops being red at " + IDEA_MAX + "), then press Write it. Nothing was sent.", "bad");
+    ideaIn.setAttribute("aria-invalid", "true"); ideaIn.focus();
     return;
   }
   ideaIn.removeAttribute("aria-invalid");
@@ -978,6 +985,7 @@ async function forecast() {
     const r = await api("/api/eco/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nameIn.value || "My strategy", body: code.value }) });
     clearInterval(iv);
     if (!r.ok && r.stage === "busy") { say("fc-status", "The server was busy: " + esc(r.error) + '<br><button type="button" class="secondary" id="fc-retry" style="margin-top:8px">Try again</button>', "warn"); $("fc-retry").addEventListener("click", forecast); return; }
+    if (!r.ok && r.stage === "input" && /^line \d+: /.test(r.error || "")) { const m = /^line (\d+): ([\s\S]*)$/.exec(r.error); r.stage = "compile"; r.line = +m[1]; r.error = m[2]; }
     if (!r.ok) { say("fc-status", (r.stage === "compile" ? "It does not compile" : r.stage === "run" ? "It failed when played" : "The check stopped it") + (r.line ? " (line " + r.line + ")" : "") + ": " + esc(r.error), "bad"); return; }
     $("fc-status").hidden = true;
     renderForecast(r, r.ms);
@@ -1003,7 +1011,7 @@ function renderForecast(res, ms) {
   };
   $("fc").hidden = false; draw(); REDRAW.fc = draw;
   $("fc-cap").innerHTML = "The replay that ecology/v2 runs on chain for every entry, run here off chain: the 15 programs of 1980 and " + esc(name) + " start at 1/16 each and " + fmt(R.gens) + " generations of Axelrod's rule run, with the 1980 programs' payoffs from the league's stored matches" + (MOCK ? " (sample data)" : " read from the chain") + " and yours from " + n + " forecast seeds (match lengths and random moves). " +
-    "The " + n + " forecast seeds depend only on your code, so the same code gets the same forecast; the league draws its real seed after entry, so the chain's run can land anywhere in this range, or outside it. The arithmetic is an exact port of the realm's integers (<code>tools/replay.mjs</code>; <code>tools/ecodry-check.mjs</code> compares it byte for byte with the realm's own <code>TrialJSON</code>)." + (ms ? " Took " + (ms / 1000).toFixed(1) + " s." : "");
+    "The " + n + " forecast seeds depend only on your code, so the same code gets the same forecast while the league stays as it is; the league draws its real seed after entry, so the chain's run can land anywhere in this range, or outside it. The arithmetic is an exact port of the realm's integers (<code>tools/replay.mjs</code>; <code>tools/ecodry-check.mjs</code> compares it byte for byte with the realm's own <code>TrialJSON</code>)." + (ms ? " Took " + (ms / 1000).toFixed(1) + " s." : "");
   $("fc-why").innerHTML = R.why ? "<b>Why a league place and a share differ</b> (the median seed). " + esc(R.why.text) : "";
   const ms_ = R.matches || [], vs = ms_.filter((m) => m.k < 15);
   const won = vs.filter((m) => m.mine > m.theirs).length, lost = vs.filter((m) => m.mine < m.theirs).length;
@@ -1260,7 +1268,7 @@ function renderJob(j, ol, expect = null, labels = ELABELS) {
     if (s.key === "deploy" && s.path) sub.push(esc(s.path));
     if ((s.key === "fund" || s.key === "connect") && s.address) sub.push("address " + esc(s.address));
     // the forecast's headline here is the same sentence as in the forecast panel; the replay's is the realm's own
-    if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline) + "<br>The " + s.replay.seeds + " forecast seeds depend only on your code, so the same code gets the same forecast; the league draws its real seed after entry.");
+    if (s.key === "check" && s.replay) sub.push("forecast, off chain (" + s.replay.seeds + " seeds): " + esc(s.replay.headline) + "<br>The " + s.replay.seeds + " forecast seeds depend only on your code, so the same code gets the same forecast while the league stays as it is; the league draws its real seed after entry.");
     if (s.claim != null) sub.push('claim ' + s.claim + ' in <a href="#claims">checked/ecology</a>, open to challenge until block ' + fmt(s.until));
     if (s.key === "replay" && j.replay) sub.push("on chain: <b>" + esc(j.replay.headline) + "</b>");
     if (s.key === "ecology" && s.gen) sub.push("now at generation " + fmt(s.gen));
@@ -1516,6 +1524,132 @@ function renderLinks() {
   $("foot-chain").innerHTML = "Arena of Realms, for the Gnome Tavern hackathon on gno.land. Chain " + esc(CFG.chain || "onyx-1") + ', ecology realm <span class="addr">' + esc(eco) + "</span>.";
 }
 
+
+// ---------- "Play it yourself": a game against a program from the chain (app/game.mjs) ----------
+// The visitor's move goes to the server with the moves before it; the program's moves come back for every round
+// so far (its move in a round sees only the visitor's earlier moves). The game ends at a round between 12 and 20
+// the visitor does not know, as league matches end at a move no program knows.
+const G = { opp: "", game: "", len: 15, mine: "", theirs: "", name: "", opps: [], busy: false };
+const PAY = { CC: [3, 3], CD: [0, 5], DC: [5, 0], DD: [1, 1] };
+const newGameId = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); };
+function gameScore() {
+  let a = 0, b = 0;
+  for (let t = 0; t < G.theirs.length; t++) { const p = PAY[G.mine[t] + G.theirs[t]]; a += p[0]; b += p[1]; }
+  return [a, b];
+}
+function renderGame() {
+  const n = G.theirs.length, [a, b] = gameScore(), oname = G.name || "the program";
+  const over = n >= G.len;
+  $("game-round").textContent = over ? "The match is over after " + n + " rounds." : "Round " + (n + 1) + ". Your move:" + (n ? "" : " (the match ends at a round between 12 and 20 you do not know, as league matches end at a move no program knows)");
+  $("game-score").innerHTML = n ? "You <b>" + a + "</b> · " + esc(oname) + " <b>" + b + "</b>" + (n ? '<span class="cap"> after ' + n + " round" + (n === 1 ? "" : "s") + "</span>" : "") : "";
+  const chip = (m, i, who) => '<span class="chip ' + (m === "C" ? "c" : "d") + '" title="Round ' + (i + 1) + ": " + who + (m === "C" ? " cooperated" : " defected") + '">' + m + "</span>";
+  $("game-hist").innerHTML = n ? '<div class="hrow"><span class="who">You</span>' + [...G.mine.slice(0, n)].map((m, i) => chip(m, i, "you")).join("") + '</div><div class="hrow"><span class="who">' + esc(oname) + "</span>" + [...G.theirs].map((m, i) => chip(m, i, oname)).join("") + "</div>" : "";
+  $("game-hist").scrollLeft = 1e6;
+  for (const id of ["game-c", "game-d"]) $(id).disabled = G.busy || over || !G.opp;
+  $("game-board").classList.toggle("over", over);
+}
+function startGame(opp) {
+  G.opp = opp; G.game = newGameId(); G.mine = ""; G.theirs = "";
+  G.len = 12 + (parseInt(G.game.slice(0, 2), 16) % 9);
+  const o = G.opps.find((x) => x.id === opp);
+  G.name = o ? o.name : opp;
+  $("game-opp-note").innerHTML = o ? esc(o.name) + ": " + esc(o.note) + (o.legend ? "" : '. <a href="' + link(o.id) + '" data-p="' + esc(o.id) + '">Its page</a>') + "." : "";
+  $("game-end").hidden = true; $("game-err").hidden = true;
+  renderGame();
+}
+async function gameMove(m) {
+  if (G.busy || !G.opp || G.theirs.length >= G.len) return;
+  G.busy = true; renderGame();
+  const mine = G.mine.slice(0, G.theirs.length) + m;
+  try {
+    const r = await api("/api/eco/game/move", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ opp: G.opp, game: G.game, mine }) });
+    if (typeof r.moves !== "string" || r.moves.length !== mine.length || !r.moves.startsWith(G.theirs)) throw new Error("the server's answer did not continue this game");
+    G.mine = mine; G.theirs = r.moves; G.name = r.name || G.name; $("game-err").hidden = true;
+  } catch (e) { const x = $("game-err"); x.textContent = cap1(e.message) + "."; x.hidden = false; }
+  G.busy = false; renderGame();
+  if (G.theirs.length >= G.len) endGame();
+}
+// the visitor's moves as a rule in plain words: what they did first, after the opponent cooperated and after it defected
+function ruleOf(mine, theirs) {
+  const n = mine.length, notes = [];
+  if (!mine.includes("D")) return { rule: "Always cooperate.", notes };
+  if (!mine.includes("C")) return { rule: "Always defect.", notes };
+  const fd = theirs.indexOf("D");
+  if (fd >= 0 && fd < n - 1 && !mine.slice(0, fd + 1).includes("D") && !mine.slice(fd + 1).includes("C")) return { rule: "Cooperate until the opponent defects once, then defect for the rest of the match.", notes };
+  const after = { C: { C: 0, D: 0 }, D: { C: 0, D: 0 } };
+  for (let t = 1; t < n; t++) after[theirs[t - 1]][mine[t]]++;
+  const say = (k, unseen) => {
+    const c = after[k].C, d = after[k].D;
+    if (!c && !d) { notes.push("The opponent never " + (k === "C" ? "cooperated" : "defected") + ", so the rule's answer to that (" + unseen + ") is a guess: change it in the box if you would play otherwise."); return unseen; }
+    const q = d / (c + d);
+    if (q >= 0.8) return "defect"; if (q <= 0.2) return "cooperate";
+    return "defect " + Math.round(q * 10) * 10 + "% of the time, at random";
+  };
+  const first = mine[0] === "C" ? "Cooperate" : "Defect";
+  const ac = say("C", "cooperate"), ad = say("D", "defect back");
+  let rule = first + " on the first move. After the opponent cooperates, " + ac + ". After the opponent defects, " + ad + ".";
+  if (first === "Cooperate" && ac === "cooperate" && (ad === "defect" || ad === "defect back")) rule = "Cooperate on the first move, then copy the opponent's last move (Tit for Tat).";
+  return { rule, notes };
+}
+async function endGame() {
+  const [a, b] = gameScore(), n = G.theirs.length, best = 3 * n;
+  $("game-end").hidden = false;
+  $("game-result").innerHTML = "<b>You " + a + ", " + esc(G.name) + " " + b + "</b> in " + n + " rounds." + (a > b ? " You beat it in this match; in a population, what counts is how well a program does against everyone." : a === b ? " A draw." : "") + " Cooperating on every round both ways would have given " + best + " each.";
+  const { rule, notes } = ruleOf(G.mine, G.theirs);
+  if (G.mine.at(-1) === "D" && G.mine.slice(0, -1).split("").filter((m) => m === "C").length >= (n - 1) * 0.7) notes.push("You defected in the last round. A program cannot plan that: league matches end at a move between 100 and 199 that no program knows.");
+  $("game-rule").innerHTML = "As a program, the way you played reads: <b>" + esc(rule) + "</b>";
+  $("game-rule-note").textContent = notes.join(" ");
+  G.rule = rule;
+  $("game-like").textContent = "Comparing your moves with the fifteen programs of 1980…";
+  try {
+    const r = await api("/api/eco/game/like", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ game: G.game, mine: G.mine, theirs: G.theirs }) });
+    const all = [...r.like, { name: "Always Cooperate", agree: [...G.mine].filter((m) => m === "C").length }, { name: "Always Defect", agree: [...G.mine].filter((m) => m === "D").length }].sort((x, y) => y.agree - x.agree);
+    const top = all[0], same = all.filter((x) => x.agree === top.agree);
+    $("game-like").innerHTML = "You played most like <b>" + same.slice(0, 3).map((x) => esc(x.name)).join("</b>, <b>") + "</b>" + (same.length > 3 ? " and " + (same.length - 3) + " more" : "") + ": the same move in " + top.agree + " of " + n + " rounds, given the same moves before." + (all[same.length] ? ' <span class="cap">Next: ' + esc(all[same.length].name) + ", " + all[same.length].agree + " of " + n + ".</span>" : "");
+  } catch (e) { $("game-like").textContent = ""; }
+}
+async function loadGame() {
+  if (MOCK) { $("game").hidden = true; return; }
+  let o;
+  try { o = await api("/api/eco/game/opponents"); } catch (e) { $("game-opp-note").textContent = "Could not read the programs: " + e.message + "."; return; }
+  if (!o.ready) { $("game").hidden = true; return; }
+  G.opps = o.opponents;
+  const grp = (label, xs) => xs.length ? '<optgroup label="' + esc(label) + '">' + xs.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + " (" + esc(x.note) + ")</option>").join("") + "</optgroup>" : "";
+  $("game-opp").innerHTML = grp("On chain now", o.opponents.filter((x) => !x.legend)) + grp("The fifteen programs of 1980", o.opponents.filter((x) => x.legend));
+  const want = Q.get("vs") && o.opponents.some((x) => x.id === Q.get("vs")) ? Q.get("vs") : o.default;
+  $("game-opp").value = want;
+  startGame(want);
+}
+$("game-opp").addEventListener("change", () => startGame($("game-opp").value));
+$("game-c").addEventListener("click", () => gameMove("C"));
+$("game-d").addEventListener("click", () => gameMove("D"));
+$("game-again").addEventListener("click", () => { startGame(G.opp); $("game").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
+$("game-make").addEventListener("click", () => {
+  if (!G.rule) return;
+  ideaIn.value = G.rule; ideaIn.dispatchEvent(new Event("input"));
+  nameIn.value = ""; saveCode();
+  $("release").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" });
+  $("forecast").click();
+});
+// the claims are for builders: folded, and opened when a link points at them
+function openClaims() { const d = $("claims-more-wrap"); if (d) d.open = true; }
+if (location.hash === "#claims") openClaims();
+addEventListener("hashchange", () => { if (location.hash === "#claims") openClaims(); });
+document.addEventListener("click", (e) => { if (e.target.closest('a[href="#claims"]')) openClaims(); });
+// a program's share card and its rule in plain words (the first line of its code)
+async function renderShare(id, name) {
+  const img = $("prog-card"), u = location.origin + location.pathname + "?p=" + encodeURIComponent(id);
+  img.src = "og.png?p=" + encodeURIComponent(id); img.alt = "The share card of " + name; img.hidden = false;
+  $("prog-x").href = "https://x.com/intent/post?text=" + encodeURIComponent(name + " on Arena of Realms, a prisoner's dilemma population on gno.land") + "&url=" + encodeURIComponent(u);
+  $("prog-share-btn").onclick = async () => { if (navigator.share) { try { await navigator.share({ title: name + " · Arena of Realms", url: u }); } catch {} } else { try { await navigator.clipboard.writeText(u); $("prog-share-btn").textContent = "Link copied"; setTimeout(() => { $("prog-share-btn").textContent = "Share this result"; }, 2000); } catch { prompt("Copy this link:", u); } } };
+  $("prog-rule").hidden = true;
+  if (MOCK) return;
+  const d = await api("/api/eco/describe?id=" + encodeURIComponent(id)).catch(() => null);
+  if (PROG_ID !== id || !d || !d.rule) return;
+  $("prog-rule").innerHTML = "Its rule, in the first line of its code: <i>" + esc(d.rule) + "</i> " + (d.legend ? "" : '<a href="?vs=' + encodeURIComponent(id) + '#game">Play against it</a>.');
+  $("prog-rule").hidden = false;
+}
+
 // ---------- boot ----------
 for (const [id, mode] of [["x-runs", "runs"], ["x-lin", "lin"]]) $(id).addEventListener("click", () => { XMODE = mode; $("x-runs").setAttribute("aria-pressed", String(mode === "runs")); $("x-lin").setAttribute("aria-pressed", String(mode === "lin")); renderPop(); });
 let rz = 0, lastW = innerWidth;
@@ -1524,7 +1658,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   if (MOCK) { $("mockbar").hidden = false; for (const a of document.querySelectorAll('a[href="./"]')) a.href = HOME; }
   try { CFG = { ...CFG, ...(await api("/api/config")) }; } catch {}
   if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = $("first").hidden = true; }
-  loadLive();
+  loadLive(); loadGame();
   await loadPop();
   renderLive();
   route(false);

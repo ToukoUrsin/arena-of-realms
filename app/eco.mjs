@@ -85,6 +85,7 @@ export function ecoApi(h) {
     snapP.set(key, p);
     return p;
   }
+  const roomAsOf = (k) => { const x = snaps.get(k); return x ? { height: x.height || null, at: new Date(x.at).toISOString(), live: true } : undefined; };
   const labelled = (x, why) => (x.v && typeof x.v === "object" && !Array.isArray(x.v) ? { ...x.v, asOf: { height: x.height || null, at: new Date(x.at).toISOString(), live: false, why: why || undefined } } : x.v);
   // ttl: how old an answer may be and still count as fresh; wait: how long a request waits for a new read
   // when the last answer is older than that (0: never, the background refresh brings the next one)
@@ -836,7 +837,8 @@ export function ecoApi(h) {
       const [clean, noisy] = await Promise.all([HOTREAD("eco-replays"), NW.on ? HOTREAD("n-eco-replays") : null]);
       const treasury = h.hasTreasury() ? await h.getTreasury() : null;
       return { ...r, rows: rankRoom(r.entries, clean, noisy), byServer: !!treasury && r.creator === treasury.addr, realm: ROOMS, page: h.gnoweb + "/r/" + ROOMS.replace(/^gno\.land\/r\//, "") + ":" + id,
-        asOf: clean && clean.asOf || undefined };
+        // asOf: the block the room was read at, and whether the replays came from a fresh read (live) or the last good one
+        asOf: clean && clean.asOf || roomAsOf("room:" + id) };
     },
     "POST /api/eco/rooms": async (req) => {
       const b = await h.body(req);

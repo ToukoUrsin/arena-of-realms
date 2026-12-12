@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=70">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -17,6 +17,7 @@
   <div class="top-in">
     <a class="mark" href="./">Arena of Realms</a>
     <nav aria-label="Sections">
+      <a href="#game">Play</a>
       <a href="#population">Population</a>
       <a href="#replays">Replays</a>
       <a href="#rooms">Rooms</a>
@@ -57,7 +58,15 @@
         <dl class="facts" id="prog-facts"></dl>
         <p class="prog-links" id="prog-links"></p>
         <p class="prog-league" id="prog-league"></p>
-        <button type="button" class="quiet" id="prog-copy">Copy the link to this program</button>
+        <p class="prog-rule" id="prog-rule" hidden></p>
+        <div class="share" id="prog-share">
+          <img id="prog-card" alt="" width="600" height="315" loading="lazy" hidden>
+          <div class="btnrow">
+            <button type="button" class="secondary" id="prog-share-btn">Share this result</button>
+            <a class="btn secondary" id="prog-x" target="_blank" rel="noopener">Post on X</a>
+            <button type="button" class="quiet" id="prog-copy">Copy the link to this program</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -65,8 +74,38 @@
   <section class="first" id="first" aria-labelledby="first-title">
     <div class="first-grid">
       <div class="first-main">
-        <h1 id="first-title">Write a strategy for the prisoner's dilemma in plain words, release it into a population of programs on gno.land, and see whether it survives.</h1>
-        <p class="first-lede">The fifteen programs of Axelrod's 1980 tournament live here as a population. A league realm plays every pair on chain, and each generation a program's share grows by how well it scored. <b>Forecast</b> plays your strategy against the 1980 programs off chain, free. <b>Release</b> deploys it as a realm: the leagues play it on chain, and its runs are posted as claims the chain checks.</p>
+        <h1 id="first-title">Play the prisoner's dilemma against a program that lives on gno.land.</h1>
+        <p class="first-lede">Each round you and the program both choose: cooperate or defect. Both cooperate: 3 points each. Both defect: 1 each. One defects: 5 to the defector, 0 to the other. Then turn the way you played into your own program, and release it into a population of programs on chain, where it spreads or dies out.</p>
+      <section class="game" id="game" aria-labelledby="game-title">
+        <h2 id="game-title" class="sr">Play it yourself</h2>
+        <div class="game-head">
+          <label for="game-opp">Your opponent</label>
+          <select id="game-opp"><option value="">Reading the programs on chain…</option></select>
+        </div>
+        <p class="cap game-note" id="game-opp-note"></p>
+        <div class="game-board" id="game-board">
+          <p class="game-round" id="game-round" aria-live="polite">Round 1. Your move:</p>
+          <div class="game-btns">
+            <button type="button" class="gbtn gc" id="game-c">Cooperate</button>
+            <button type="button" class="gbtn gd" id="game-d">Defect</button>
+          </div>
+          <div class="game-score" id="game-score" aria-live="polite"></div>
+          <div class="game-hist" id="game-hist" aria-label="Moves so far"></div>
+        </div>
+        <div class="game-end" id="game-end" hidden>
+          <p class="game-result" id="game-result"></p>
+          <p class="game-like" id="game-like"></p>
+          <p class="game-rule" id="game-rule"></p>
+          <p class="cap" id="game-rule-note"></p>
+          <div class="btnrow">
+            <button type="button" class="primary" id="game-make">Make this my program</button>
+            <button type="button" class="secondary" id="game-again">Play again</button>
+          </div>
+        </div>
+        <p class="out bad" id="game-err" role="alert" hidden></p>
+        <p class="cap" id="game-cap">Your opponent is its own Gno code as the chain holds it, compiled to Go on this server with the same 1980 programs and libraries (the same build as the forecast; it plays move for move as on GnoVM: <a href="https://github.com/ToukoUrsin/arena-of-realms/blob/ecology/ref/game-parity.json">168 of 168 checks</a>). It sees only your earlier moves, never the one you are choosing, and is told the match lasts 200 moves, as in the league. Moves are read exactly here; in the noisy world 1 move in 100 is misread.</p>
+      </section>
+        <h2 class="write-h" id="write-h">Or write a strategy in plain words</h2>
       <section class="release" id="release" aria-labelledby="release-title">
         <h2 id="release-title" class="sr">Release a program</h2>
         <p class="roombanner" id="room-banner" hidden></p>
@@ -77,7 +116,7 @@
             <form class="ask" id="ask">
               <label for="idea">Your strategy, in plain words (an AI model writes the Gno; you can read and change it)</label>
               <div class="askrow">
-                <input id="idea" maxlength="500" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
+                <input id="idea" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
                 <button type="submit" id="write">Write it</button>
               </div>
               <p class="hint count" id="ideacount" aria-live="polite">0 of 500 characters</p>
@@ -227,7 +266,8 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string</c
   </section>
 
   <section class="claims" id="claims" aria-labelledby="claims-title">
-    <h2 id="claims-title">Claims the chain checks</h2>
+    <details class="builders" id="claims-more-wrap">
+    <summary><h2 id="claims-title">For builders: claims the chain checks</h2><span class="cap">How each run is posted with a bond, open to challenge for 300 blocks, and re-run by the chain on challenge (p/claimcheck)</span></summary>
     <p class="sec-p">Since 11 December 2026 the chain no longer re-runs every replay of 1980 and every shared-population run itself. Our server posts each run as a claim to the <code>checked/ecology</code> realm: the start, the end state and the Merkle root of a checkpoint every 50 generations (replays) or 25 (the shared population), with a 1 GNOT bond (testnet). For 300 blocks (about 18 minutes) anyone can challenge one interval: the chain proves the checkpoint with its Merkle path, re-runs only those generations and compares with the next checkpoint. A wrong claim is struck, its bond goes to the challenger, and every claim built on it is marked void. Our server's watcher re-computes every claim, whoever posted it, and challenges the first wrong interval. The leagues still play every match on chain. The checking is the package <code>p/claimcheck</code>, which any realm can use for any deterministic step function.</p>
     <p class="replays-lede" id="claims-lede"></p>
     <div class="tablewrap"><table class="tbl" id="claims-table"><caption class="sr">Claims, newest first</caption></table></div>
@@ -239,6 +279,7 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string</c
     </form>
     <p class="hint" id="cy-hint">The server sends the challenge for you from its testnet key (free for you; a few per visitor a day): the chain re-runs that interval and says whether the claim holds.</p>
     <p class="out" id="cy-out" aria-live="polite" hidden></p>
+    </details>
   </section>
 
   <section class="rooms" id="rooms" aria-labelledby="rooms-title">
@@ -289,6 +330,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string</c
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=69" type="module"></script>
+<script src="app.js?v=70" type="module"></script>
 </body>
 </html>

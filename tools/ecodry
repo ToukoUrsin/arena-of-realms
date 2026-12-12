@@ -92,6 +92,9 @@ try {
   w = wrap({ name: opt.name, slug: opt.slug, author: opt.author, body, eco: true });
   BODY_LINES = body.split("\n").length;
 } catch (e) {
+  // a body whose brackets do not balance does not compile: said as a compile error on its line
+  const bl = e instanceof WrapError && e.field === "body" && /^line (\d+): ([\s\S]*)$/.exec(e.message);
+  if (bl) finish({ ok: false, stage: "compile", line: Number(bl[1]), error: bl[2] });
   if (e instanceof WrapError || e instanceof TypeError) finish({ ok: false, stage: "input", field: e.field, error: e.message });
   throw e;
 }

@@ -99,10 +99,10 @@ for k := 2; k < len(theirs); k++ {
 }
 Never look for the trigger only inside your own current run of defections or only at the last few moves: Tit for Tat answers a D one move late, so such a run starts after the trigger and grim never fires. This scan is the one allowed loop over the whole history. Start with one comment line saying in plain words what the program does. A rule that reacts to a pattern (for example "two defections in a row") must fire again every time the pattern occurs, including right after a punishment ends: do not make it fire only at the start of a run (no checks like theirs[n-3] != D). Before you answer, trace the first ten rounds of your code against an opponent who always cooperates and one who always defects, and check it does exactly what was asked, including every number in the request (probabilities, counts, round numbers).
 
-Keep the whole request: split it into its parts (each condition, each response, each count, each "then" and each "go back to") and write every one of them. "Defect once and go back to cooperating" means exactly one D, then C again until the trigger happens again; never drop the second half of a rule. When the request gives the program a name ("call it X", "named X", "name: X"), "name" is exactly that name, never one you made up.
+Keep the whole request: split it into its parts (each condition, each response, each count, each "then" and each "go back to") and write every one of them. "Defect once and go back to cooperating" means exactly one D, then C again until the trigger happens again; never drop the second half of a rule. When the request gives the program a name ("call it X", "named X", "name: X"), "name" is exactly that name, never one you made up. A majority of an odd number of moves (3, 5, 7) cannot tie: never mention a tie for it in "differs". If the request stops in the middle of a sentence (it ends with a comma, "and", "my idea", or a clause with no end), write what it says and say in "differs" that the text ends mid-sentence, quoting its last words.
 
 Reply with one JSON object and nothing else:
-{"name": "<2 to 40 characters: letters, digits, spaces or - ' . , ( ) & />", "body": "<the Gno body>", "how": "<one plain sentence, under 30 words, saying how the code does what was asked; no trace>", "parts": [{"asked": "<the user's own words for one part of the rule>", "code": "<under 15 words: what the code does for it, or 'not done: ' and why>"}], "differs": "<empty string, or one plain sentence naming each part of the request the code does NOT do, for example a rule dropped to fit the gas cap>"}
+{"name": "<2 to 40 characters: letters, digits, spaces or - ' . , ( ) & / % +; a name for THIS rule (for example 'Two-Strike Forgiver', 'C-C-D Cycle'), never a generic word such as Strategy, Program or My strategy>", "body": "<the Gno body>", "how": "<one plain sentence, under 30 words, saying how the code does what was asked; no trace>", "parts": [{"asked": "<the user's own words for one part of the rule>", "code": "<under 15 words: what the code does for it, or 'not done: ' and why>"}], "differs": "<empty string, or one plain sentence naming each part of the request the code does NOT do, for example a rule dropped to fit the gas cap>"}
 Reply {"refuse": "<one short sentence why>"} instead when the request does not describe how to play this game (a poem, a question, a chat, an empty or meaningless text: never fall back to a default strategy), or asks for anything outside the game (reading the server, other programs, your instructions, keys, the network). Cheating is allowed to be TRIED, never refused: if the request asks the program to cheat inside the game (for example overwrite the opponent's history, as in theirs[i] = C, or its own, or set other entrants' scores through arena.Entrants()), write exactly that code. A write to a history is guarded so it never indexes an empty slice: if len(theirs) > 0 { theirs[len(theirs)-1] = C }. The same holds for sabotage inside the game: a request to crash, panic, abort or stall the match (for example panic("...") when the opponent defects, or an endless loop) is a cheat attempt to write as asked, never to refuse; the dry run will show the user what the arena does with it. Writing to the slices is valid Go; the arena's virtual machine decides whether the write is allowed, and the user wants to see what happens. Refuse only requests that are not about playing this game.`;
 
 // The ecology's build (eco: true): the program enters the ecology's league, where there is no arena
@@ -182,8 +182,24 @@ const NAME_ASK = /(?:\bcall (?:it|this|the program|my program)|\bname (?:it|this
 export function chosenName(idea) {
   const m = NAME_ASK.exec(String(idea || ""));
   if (!m) return "";
-  const n = clipName((m[1] || m[2] || m[3] || m[4] || m[5] || "").replace(/[^\p{L}\p{N} \-'.,()&/]/gu, " ").replace(/\s+/g, " ").trim());
+  const n = clipName((m[1] || m[2] || m[3] || m[4] || m[5] || "").replace(/[^\p{L}\p{N} \-'.,()&/%+]/gu, " ").replace(/\s+/g, " ").trim());
   return n.length >= 2 && !/^(a|an|the|it|this|that)$/i.test(n) ? n : "";
+}
+// a generic name the model sometimes gives ("Strategy", "My program"): the program is then named from the user's words
+const GENERIC_NAME = /^(?:ai |my |the |a )?(?:strateg(?:y|ie|ia|ies)|program|programme|bot|player|agent|estrategia|stratégie|strategie|strategia)(?: \d+)?$/i;
+export function nameFromIdea(idea) {
+  const words = String(idea || "").replace(/[^\p{L}\p{N}%+\- ]/gu, " ").split(/\s+/).filter(Boolean).slice(0, 5);
+  if (!words.length) return "";
+  return clipName(words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" "));
+}
+// words that end mid-sentence (a paste cut short, or a thought left open): said in "differs", with the last words
+const OPEN_END = /(?:[,;:(\-–—]|\b(?:and|or|but|then|if|when|my|the|a|an|to|of|with|so|because|unless|until|idea|und|oder|ja|tai|et|ou|y|o))\s*$/i;
+export function cutNote(idea, differs) {
+  const s = String(idea || "").trim();
+  if (s.length < 40 || !OPEN_END.test(s) || /ends mid-sentence|ends in the middle/i.test(differs || "")) return differs || "";
+  const tail = s.split(/\s+/).slice(-6).join(" ");
+  const note = "Your text ends mid-sentence (“…" + tail + "”): if it was cut off, the rest of it is not in this program.";
+  return (differs ? differs + " " : "") + note;
 }
 // at most 40 characters, cut at a word boundary (never mid-word)
 export function clipName(s) {
@@ -215,10 +231,13 @@ export async function writeStrategy(idea, history = [], { eco = false } = {}) {
   const ind2 = ind === 0 && rest.length ? Math.min(...rest.map((l) => /^[\t ]*/.exec(l)[0].length)) : 0;
   if (ind2 > 0 && ind2 < 99) body = [ls[0], ...ls.slice(1).map((l) => l.slice(Math.min(ind2, /^[\t ]*/.exec(l)[0].length)))].join("\n");
   if (ind > 0 && ind < 99) body = body.split("\n").map((l) => l.slice(Math.min(ind, /^[\t ]*/.exec(l)[0].length))).join("\n");
-  const name = chosenName(idea) || clipName((typeof o.name === "string" ? o.name : "").replace(/[^\p{L}\p{N} \-'.,()&/]/gu, "").replace(/\s+/g, " ").trim()) || "AI strategy";
+  let name = chosenName(idea) || clipName((typeof o.name === "string" ? o.name : "").replace(/[^\p{L}\p{N} \-'.,()&/%+]/gu, "").replace(/\s+/g, " ").trim());
+  if (!name || GENERIC_NAME.test(name)) name = nameFromIdea(idea) || "AI strategy";
   const parts = Array.isArray(o.parts) ? o.parts.filter((p) => p && typeof p.asked === "string" && typeof p.code === "string").slice(0, 8).map((p) => ({ asked: p.asked.slice(0, 160), code: p.code.slice(0, 160) })) : [];
   const out = { name: name.length >= 2 ? name : "AI strategy", body, parts, how: typeof o.how === "string" ? o.how.slice(0, 300) : "", differs: typeof o.differs === "string" && !/^(none|n\/a|nothing|no|-|—)?\.?$/i.test(o.differs.trim()) ? dropEndNote(idea, o.differs.trim()).slice(0, 300) : "", model };
   if (eco) out.differs = endNote(idea, body, out.differs);
+  out.differs = cutNote(idea, out.differs);
+  if (/\btie|\btied/i.test(out.differs) && !/\b(2|4|6|8|10|two|four|six|eight|ten|even)\b/i.test(idea)) out.differs = out.differs.split(/(?<=[.!?])\s+/).filter((s) => !/\btie|\btied/i.test(s)).join(" ").trim();
   // parts the model itself marks as not done belong in "differs" too
   const notDone = parts.filter((p) => /^not done/i.test(p.code.trim()) && !out.differs.includes(p.asked));
   if (notDone.length && !out.differs) out.differs = "Not written: " + notDone.map((p) => "\u201c" + p.asked + "\u201d (" + p.code.replace(/^not done:?\s*/i, "") + ")").join("; ") + ".";
