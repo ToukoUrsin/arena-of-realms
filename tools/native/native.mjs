@@ -111,7 +111,7 @@ export function compileArgs(nat, dir, files) {
   ];
 }
 
-const SAMPLE = `package sample
+export const SAMPLE = `package sample
 
 import (
 	"gno.land/p/${ADMIN}/pd"

@@ -1,0 +1,1362 @@
+{
+ "checked": "2026-12-12T01:31:17.021Z",
+ "what": "the program's 20 moves against 8 visitor sequences, each with its own seed: the Go binary of the game (tools/native/zzgame.go) vs a Gno test of the same loop on GnoVM (gno test)",
+ "programs": 21,
+ "entries": [
+  "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+  "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+  "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+  "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+  "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+  "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6"
+ ],
+ "cases": 168,
+ "same": 168,
+ "differ": 0,
+ "rows": [
+  {
+   "id": "1980/tft",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tft",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/tft",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDCDCDCDCDCDCDCDC",
+   "gnovm": "CCDCDCDCDCDCDCDCDCDC",
+   "same": true
+  },
+  {
+   "id": "1980/tft",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tft",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDCDCCDCCCCCD",
+   "gnovm": "CCCCDCCDDCDCCDCCCCCD",
+   "same": true
+  },
+  {
+   "id": "1980/tft",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCDCDCCDDDDDDCCC",
+   "gnovm": "CDCCCCDCDCCDDDDDDCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tft",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCDCCCCCCDCCDCCCC",
+   "gnovm": "CCCDCDCCCCCCDCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tft",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDCCDCCCCCC",
+   "gnovm": "CCCCCCCDCCDCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDDDDDCDDDDDDDDDC",
+   "gnovm": "CCDCDDDDDCDDDDDDDDDC",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDCDDDDDDDCCD",
+   "gnovm": "CCCCDCCDDCDDDDDDDCCD",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCDDDDDDDDDDDDDD",
+   "gnovm": "CDCCCCDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCDDCCCCCDDDDDDDC",
+   "gnovm": "CCCDCDDCCCCCDDDDDDDC",
+   "same": true
+  },
+  {
+   "id": "1980/tidemanchieruzzi",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDDCDDDCCCC",
+   "gnovm": "CCCCCCCDCCDDCDDDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDCCCCCCCCCCCCCCCCC",
+   "gnovm": "CDDCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDCDCDCDCDCDCDCDC",
+   "gnovm": "CCDCDCDCDCDCDCDCDCDC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDDDCCDCDCDDCCCCCCCC",
+   "gnovm": "CDDDCCDCDCDDCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/nydegger",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDCDCDCDCCCDCDCCDCCD",
+   "gnovm": "CDCDCDCDCCCDCDCCDCCD",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCCCDDCCDDCCDDCCDDCC",
+   "gnovm": "CCCCDDCCDDCCDDCCDDCC",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDDDDDCDDDCCCCC",
+   "gnovm": "CCCCCCDDDDDCDDDCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDDDCCCDDDCCCCCCD",
+   "gnovm": "CCCCDDDCCCDDDCCCCCCD",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDDDCCDDCCCCCDCDCCCC",
+   "gnovm": "CDDDCCDDCCCCCDCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDDCCCCCCCCCCDDCCC",
+   "gnovm": "CCCDDCCCCCCCCCCDDCCC",
+   "same": true
+  },
+  {
+   "id": "1980/grofman",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCCCCDDDCCCCCCC",
+   "gnovm": "CCCCCCCCCCDDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDCDDCDDDCDDDDCDDDDD",
+   "gnovm": "CDCDDCDDDCDDDDCDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDDCCDDDCDDDDCCDD",
+   "gnovm": "CCDCDDCCDDDCDDDDCCDD",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDCDDDCCCCCCD",
+   "gnovm": "CCCCDCCDDCDDDCCCCCCD",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCDDCCCDDDCDDDDC",
+   "gnovm": "CDCCCCDDCCCDDDCDDDDC",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCDDCCCCCDDDCCCCC",
+   "gnovm": "CCCDCDDCCCCCDDDCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/shubik",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDDCDDDCCCC",
+   "gnovm": "CCCCCCCDCCDDCDDDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CCCCDDDDDDDDDDDDDDDD",
+   "gnovm": "CCCCDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCCCDCDCDCDCDCDDDDDD",
+   "gnovm": "CCCCDCDCDCDCDCDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDCDCCDDDDDDD",
+   "gnovm": "CCCCDCCDDCDCCDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CCCCCCDCDCCDDDDDDDDD",
+   "gnovm": "CCCCCCDCDCCDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCCCDCCCCCCDCCDCCCC",
+   "gnovm": "CCCCCDCCCCCCDCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/steinrapoport",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDCCDCCCCCC",
+   "gnovm": "CCCCCCCDCCDCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CCDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDDDDDDDDDDDDDD",
+   "gnovm": "CCCCCCDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDDDDDDDDDDDDDDDD",
+   "gnovm": "CCCCDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDDDDDDDDDDDDDDDDD",
+   "gnovm": "CCCDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/grudger",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDDDDDDDDDDDDD",
+   "gnovm": "CCCCCCCDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CCCCCCCCCCDDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCCCCCCCCCDDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCCCCCDDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCCCCCCCDDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CCCCCCCCCCDDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCCCCCCCCDDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/davis",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCCCCDDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDCDCDCDCDCDCDCDC",
+   "gnovm": "CCDCDCDCDCDCDCDCDCDC",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDCDCCDCCCCCD",
+   "gnovm": "CCCCDCCDDCDCCDCCCCCD",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCDCDCCDDDDDDCCC",
+   "gnovm": "CDCCCCDCDCCDDDDDDCCC",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCDCCCCCCDCCDCCCC",
+   "gnovm": "CCCDCDCCCCCCDCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/graaskamp",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDCCDCCCCCC",
+   "gnovm": "CCCCCCCDCCDCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "DDCDDDDDDDDDDDDDDDDD",
+   "gnovm": "DDCDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "DDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "DDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "DDCDDDDDDDDDDDDDDDDD",
+   "gnovm": "DDCDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "DDCDDDDDDDDDDDDDDDDD",
+   "gnovm": "DDCDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "DDCDDDDDDDDDDDDDDDDD",
+   "gnovm": "DDCDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "DDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "DDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "DDCDCDCDCDCDDDDDDDDD",
+   "gnovm": "DDCDCDCDCDCDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/downing",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "DDCDDDDDDDDDDDDDDDDD",
+   "gnovm": "DDCDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCDCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCDCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDCDCDCDCDCDCDCDC",
+   "gnovm": "CCDCDCDCDCDCDCDCDCDC",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDCDCCDCCCCCD",
+   "gnovm": "CCCCDCCDDCDCCDCCCCCD",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCDCDCCDDDDDDCCC",
+   "gnovm": "CDCCCCDCDCCDDDDDDCCC",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCDCCCCCCDCCDCCCC",
+   "gnovm": "CCCDCDCCCCCCDCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/feld",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDCCDCCCCDC",
+   "gnovm": "CCCCCCCDCCDCCDCCCCDC",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCDDCCCCCCCCCCCC",
+   "gnovm": "CCCCCCDDCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDCDCDCDCDCDCDCDC",
+   "gnovm": "CCDCDCDCDCDCDCDCDCDC",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCDCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDCDCDDCCCCCD",
+   "gnovm": "CCCCDCCDDCDCDDCCCCCD",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCDCDDDCCDDDDDDCCC",
+   "gnovm": "CDCCDCDDDCCDDDDDDCCC",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDDDCCCCCCDDCDCCCC",
+   "gnovm": "CCCDDDCCCCCCDDCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/joss",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDCCDCCCDCC",
+   "gnovm": "CCCCCCCDCCDCCDCCCDCC",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCDC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCDC",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CCCCCCCCCCCDDDDDDDDD",
+   "gnovm": "CCCCCCCCCCCDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCCCCCCCCCCCDDCCCCDD",
+   "gnovm": "CCCCCCCCCCCCDDCCCCDD",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCCCCCCCDDCDCCDC",
+   "gnovm": "CCCCCCCCCCCCDDCDCCDC",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCCCCCCCCDDDCDCCCC",
+   "gnovm": "CCCCCCCCCCCDDDCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CCCCCCCCCCCCDDDDDDDD",
+   "gnovm": "CCCCCCCCCCCCDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCCCCCCCCCCDCCCCDDD",
+   "gnovm": "CCCCCCCCCCCCDCCCCDDD",
+   "same": true
+  },
+  {
+   "id": "1980/tullock",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCCCCCCCDCCCCDC",
+   "gnovm": "CCCCCCCCCCCCCDCCCCDC",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCDDDCDDDDCCCCCCCDDC",
+   "gnovm": "CCDDDCDDDDCCCCCCCDDC",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "DCDCCDCDDDDDDDDCDDCD",
+   "gnovm": "DCDCCDCDDDDDDDDCDDCD",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CDCDDDCCDDCCCCDCCDDC",
+   "gnovm": "CDCDDDCCDDCCCCDCCDDC",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CDDCDCCCCCCCDCDCDCCD",
+   "gnovm": "CDDCDCCCCCCCDCDCDCCD",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "DDCCCCDDDDDCDCDCCDCD",
+   "gnovm": "DDCCCCDDDDDCDCDCCDCD",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "DDCCDDDCDCCCDCCCCCDD",
+   "gnovm": "DDCCDDDCDCCCDCCCCCDD",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "DDDCCCDCCCDCDCCDDDDD",
+   "gnovm": "DDDCCCDCCCDCDCCDDDDD",
+   "same": true
+  },
+  {
+   "id": "1980/anonymous",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CDDDDCDDDDCDDCCDDCCD",
+   "gnovm": "CDDDDCDDDDCDDCCDDCCD",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CDCDCCDCDDCCCCCDCCCC",
+   "gnovm": "CDCDCCDCDDCCCCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "DCDCDCDCCCDDCCDDDDCC",
+   "gnovm": "DCDCDCDCCCDDCCDDDDCC",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "DDDDCDCCDCDCDDDDCDCC",
+   "gnovm": "DDDDCDCCDCDCDDDDCDCC",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CDCCCDDDDCCCDDDCDDDC",
+   "gnovm": "CDCCCDDDDCCCDDDCDDDC",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "DCDDDDDDDDDCCDDCCCCC",
+   "gnovm": "DCDDDDDDDDDCCDDCCCCC",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "DDDDCDDDDDDDCCCDCCDC",
+   "gnovm": "DDDDCDDDDDDDCCCDCCDC",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDDCDCCCDCDCDCCCCD",
+   "gnovm": "CCCDDCDCCCDCDCDCCCCD",
+   "same": true
+  },
+  {
+   "id": "1980/random",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "DDCDCDCCDCDCDCCCDDDC",
+   "gnovm": "DDCDCDCCDCDCDCCCDDDC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CCCCCDCDCDCDCDCDCDCD",
+   "gnovm": "CCCCCDCDCDCDCDCDCDCD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCCCCDCDCDCDCDCDCDCD",
+   "gnovm": "CCCCCDCDCDCDCDCDCDCD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCCCCCCCDCDCCCCC",
+   "gnovm": "CCCCCCCCCCCCDCDCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCCCCDCDCDCDCCCCCC",
+   "gnovm": "CCCCCCCDCDCDCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CCCCCCCCDCDCDCDCDCDC",
+   "gnovm": "CCCCCCCCDCDCDCDCDCDC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCCCDCDCCCCCCCDCCCC",
+   "gnovm": "CCCCCDCDCCCCCCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lg0wqt27v8vf9c87kjhz3ttuufd7vk2vhhtq4k/nicetester914b",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCCCCDCCDCCCCCC",
+   "gnovm": "CCCCCCCCCCDCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDCDDCDDCDDCDDCDDCD",
+   "gnovm": "CDDCDDCDDCDDCDDCDDCD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDCCCDCDCCCDCDCCC",
+   "gnovm": "CCDCDCCCDCDCCCDCDCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDCCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDCCDCCDCCCCCC",
+   "gnovm": "CCCCDCCDCCDCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCDCCCCDDCDDCCCC",
+   "gnovm": "CDCCCCDCCCCDDCDDCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCDCCCCCCCCCDCCCC",
+   "gnovm": "CCCDCDCCCCCCCCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1lx9e8t8neglxxvt3v44vd7mtp5fc9yhhvtwcnu/roundsixseqa176e",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDCCCCCCCCC",
+   "gnovm": "CCCCCCCDCCDCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDCDCDCDCDCDCDCDCDCD",
+   "gnovm": "CDCDCDCDCDCDCDCDCDCD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCCCDCCCDCCCDCCCDC",
+   "gnovm": "CCDCCCDCCCDCCCDCCCDC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCCDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCCDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCCDCCCCDCCCCCC",
+   "gnovm": "CCCCDCCCDCCCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCCCDCCCDCDCDCCC",
+   "gnovm": "CDCCCCCCDCCCDCDCDCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCCCCCCCCDCCCCCCC",
+   "gnovm": "CCCDCCCCCCCCDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1w9wuhkxe77qcr65ldfwtttevg728uh38c5v6fq/oddgrudge6756",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCCCCDCCCCCC",
+   "gnovm": "CCCCCCCDCCCCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CDDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDCDCDDDDDDDDDDDDDD",
+   "gnovm": "CCDCDCDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCDCCCCDDCCCCCCC",
+   "gnovm": "CCCCCCDCCCCDDCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCDCCDDDDDDDCCCCCD",
+   "gnovm": "CCCCDCCDDDDDDDCCCCCD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDCCCCDCDCCDDDDDDDDD",
+   "gnovm": "CDCCCCDCDCCDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCDCDCCCCCCDCCDCCCC",
+   "gnovm": "CCCDCDCCCCCCDCCDCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g19f6e75ay3ful8zrn2x4cpah4ae5kjve6xevfd7/threeoffivetwice68e7",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCDCCDCCDCCCCCC",
+   "gnovm": "CCCCCCCDCCDCCDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CCDDDDDDDDDDDDDDDDDD",
+   "gnovm": "CCDDDDDDDDDDDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCCCDCDCDCDCDCDCDCDC",
+   "gnovm": "CCCCDCDCDCDCDCDCDCDC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCCCCCCCDDCCCCCC",
+   "gnovm": "CCCCCCCCCCCCDDCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCCCCCDDDCCCCCCCCC",
+   "gnovm": "CCCCCCCCDDDCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CCCCCCCCDCCCDDDDDDCC",
+   "gnovm": "CCCCCCCCDCCCDDDDDDCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCCCDCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCDCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1skpd5eq42yvgdumvyf50d7q3l2rua5wr3c2ctm/roundsixpaire10c3",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 0,
+   "human": "CCCCCCCCCCCCCCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 1,
+   "human": "DDDDDDDDDDDDDDDDDDDD",
+   "native": "CDCDCDCDCDCDCDCDCDCD",
+   "gnovm": "CDCDCDCDCDCDCDCDCDCD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 2,
+   "human": "CDCDCDCDCDCDCDCDCDCD",
+   "native": "CCDDCCDDCCDDCCDDCCDD",
+   "gnovm": "CCDDCCDDCCDDCCDDCCDD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 3,
+   "human": "CCCCCDCCCCDDCCCCCCCD",
+   "native": "CCCCCCCCCCCCDDDDDDDD",
+   "gnovm": "CCCCCCCCCCCCDDDDDDDD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 4,
+   "human": "CCCDCCDDCDCCDCCCCCDD",
+   "native": "CCCCCCCCDDCCCCCCCCCC",
+   "gnovm": "CCCCCCCCDDCCCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 5,
+   "human": "DCCCCDCDCCDDDDDDCCCC",
+   "native": "CDDDDDCCDDDCDCDCDDDD",
+   "gnovm": "CDDDDDCCDDDCDCDCDDDD",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 6,
+   "human": "CCDCDCCCCCCDCCDCCCCC",
+   "native": "CCCCCDDDDDDDCCCCCCCC",
+   "gnovm": "CCCCCDDDDDDDCCCCCCCC",
+   "same": true
+  },
+  {
+   "id": "gno.land/r/g1rw075l22psz9fhdqe456wgm9h75fyz36pk66wc/roundsixpairf4bb6",
+   "seq": 7,
+   "human": "CCCCCCDCCDCCDCCCCCCC",
+   "native": "CCCCCCCCCCCCCCCCCCCC",
+   "gnovm": "CCCCCCCCCCCCCCCCCCCC",
+   "same": true
+  }
+ ]
+}
