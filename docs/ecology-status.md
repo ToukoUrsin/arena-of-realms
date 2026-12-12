@@ -34,6 +34,9 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
   releases through the page opens it once with `?bt=<token>`: the server sets an HttpOnly cookie (7 days) that counts
   as the header, and the page drops `bt` from the address bar. A no-wallet release by anyone else may not use a name
   that starts with "Builder".
+  Live check, 12 December 2026: test release "Mark check 12D" (`gno.land/r/g1krjt0fqw3c33rvyxkm5a20m7jrsf4axlf8ya26/markcheck12d34c4`, claims 132 to 135)
+  with `tools/test-release.mjs`: its realm's source on chain has the mark line, the mark verifies under the token,
+  and /api/eco/replays shows it as "Builder test: Mark check 12D" (ours, test). Clean result 77.6 s, all steps 99 s.
   `tools/test-release.mjs` and `tools/loadtest-eco.mjs` send the header and refuse to release without the token.
 
 
