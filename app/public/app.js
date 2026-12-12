@@ -811,6 +811,12 @@ async function renderProgram(id) {
   else if (p.benchedGen >= 0) v += "The league benched it at generation " + fmt(p.benchedGen) + ".";
   else v += "At generation " + fmt(now) + " it holds <b>" + pct(p.share) + "</b>" + (p.peak > p.share * 1.002 ? ", down from a peak of " + pct(p.peak) + " at generation " + fmt(p.peakGen) : p.share > p.startShare * 1.002 ? ", its highest yet" : "") + ".";
   $("prog-verdict").innerHTML = v;
+  // the same program in the noisy world's shared population (its claims), when it is there
+  if (d.claims) noisyPop().then((np) => {
+    const q = np?.source && PROG_ID === id ? np.programs.find((x) => x.id === id) : null;
+    if (!q) return;
+    $("prog-verdict").innerHTML += " In the noisy world's shared population (1% of moves misread, claim " + np.claim + "), " + (q.extinctGen >= 0 ? "it died out at generation " + fmt(q.extinctGen) : "it holds <b>" + pct(q.share) + "</b> at generation " + fmt(np.gen)) + (q.peak > q.share * 1.002 ? ", after a peak of " + pct(q.peak) + " at generation " + fmt(q.peakGen) : "") + ".";
+  }).catch(() => {});
   // the record at the entry generation was taken before the entry: the share at entry is startShare
   const pts = d.curve.filter(([g]) => g >= p.startGen).map(([g, u]) => [g, u / unit]);
   if (pts.length && pts[0][0] === p.startGen && !pts[0][1] && p.startShare > 0) pts[0][1] = p.startShare;
