@@ -3,7 +3,7 @@
 Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouched). The submitted app
 (hk-gnome-tavern) and the realms it uses were not touched. Updated 2026-12-12 07:55 UTC.
 
-## Season 2: a league with room for 1,000 entries (12 December 2026, built and tested; not deployed)
+## Season 2: a league with room for 1,000 entries (12 December 2026, built and tested; realms not deployed yet)
 
 - **Why.** Season 1's leagues (ecoleague/v1, noisy/league) take 45 entries each and have no admin key (see
   "League capacity" below). A bigger season 1 is not possible: a population run's Check re-runs its interval
@@ -28,13 +28,21 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
 - **Fresh start.** Season 2 starts again from the 1980 mix, not from season 1's final population: a season 1
   entry's realm calls season 1's `Enter` only and a deployed realm cannot change, so season 1's entries cannot
   play season 2's matches. Season 1 stays on chain as it is, with its claims; the app shows it as season 1.
-- **App.** `ECO_SEASON=2` with `ECOLEAGUE`, `NOISY_LEAGUE` and `CHECKED` set to the season2 realms (commented
-  in fly.eco.toml) switches releases, claims, the population view and the rule tables (slots `s2table1`..., built
-  by app/tables.mjs `slotSource`) to season 2. Season 1's claims and populations stay readable at
-  `/api/eco/s1/claims`, `/api/eco/s1/pop`, `/api/eco/s1/live` and its room at `/api/eco/s1/room`; the page
-  says which season is live and says season 1 is full only when its leagues are. The forecast's dry run keeps
-  playing on season 1's league code and state. tools/watch.mjs `--season 2` checks season 2's claims, reading
-  retired members' rows with RowsJSON. Until the season2 realms are on Onyx the app stays on season 1.
+- **App: season 1 first, then season 2 by itself** (`ECO_SEASON=auto` in fly.eco.toml). Releases enter season 1
+  while its leagues have room. Season 1 keeps its last 2 places (`ECO_SWITCH_AT`) for releases already on their
+  way (a release waiting for Onyx's approval); a new release is refused then, with the reason. Every 2 minutes the
+  server checks: when season 1 has 2 or fewer places left, season 2's realms are live (both leagues founded, the
+  claims realm answering), no job is under way and the scan for stuck releases finds none of season 1 left, it
+  writes a mark next to its state file and ends its process; app/start.sh starts it again within a second and it
+  boots in season 2. At boot the server reads season 1's room from the chain: full (or marked) and season 2 live:
+  season 2; otherwise season 1, and the check above. In season 2 releases, claims, the population view and the rule
+  table slots (`s2table1`..., app/tables.mjs `slotSource`) are season 2's, and season 1's ecology is served
+  read-only under `/api/eco/s1/*` (the same code on season 1's realms: league, populations, claims, program pages,
+  replays, room). The page shows season 1 while season 2 has no entries, for a program of season 1 and with
+  `?season=1`, and says "Season 1 is full; new programs go to season 2, which started fresh from the 1980 mix"
+  (with "for new programs" when places were kept). The forecast's dry run plays on season 1's league code and
+  state. tools/watch.mjs `--season 2` checks season 2's claims. Season 2 releases that were deployed before a
+  restart are found again only if their code imports season 2's league.
 - **Also fixed:** the noisy lane's key could post claims right after playing, before its once-a-minute top-up,
   and fail with "insufficient coins" on the storage deposit; the claims poster now asks for its bonds, deposits
   and fees and the lane is filled first.
@@ -46,7 +54,7 @@ Branch `ecology` (from `main`; `main` and the tag `final-submission` are untouch
   right by the watcher, season 1 read-only endpoints, where and worlds).
 - **Deploy** (needs Onyx's approver, down since about 05:11 UTC):
   `hsec exec --only GNO_KEYBASE_PASSWORD -- node tools/deploy-eco.mjs --rpc https://rpc.onyx.testnets.gno.land:443 --chain onyx-1 --log gno/deploy-log.jsonl --only season2`,
-  then uncomment the season 2 lines in fly.eco.toml and deploy the app.
+  the app needs no change: it switches by itself when season 1 is full (above).
 
 ## Rule tables: entering while Onyx's approval is down (12 December 2026, app v=82)
 

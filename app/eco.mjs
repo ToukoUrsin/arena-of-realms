@@ -22,21 +22,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // h: the server's helpers (see server.mjs, "ecology").
 export function ecoApi(h) {
-  const ECO = process.env.ECOLOGY || `gno.land/r/${ADMIN}/ecology/v1`;
-  const LEAGUE = process.env.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`;
+  // h.env: settings that replace the process environment's (the read-only season 1 view under /api/eco/s1, server.mjs)
+  const ENV = { ...process.env, ...(h.env || {}) };
+  const ECO = ENV.ECOLOGY || `gno.land/r/${ADMIN}/ecology/v1`;
+  const LEAGUE = ENV.ECOLEAGUE || `gno.land/r/${ADMIN}/ecoleague/v1`;
   // the season releases enter (ECO_SEASON=2: season 2's leagues and claims, gno/r/<admin>/season2); season 1's
   // leagues (ecoleague/v1, noisy/league) are full at 45 entries and stay as history
-  const SEASON = +process.env.ECO_SEASON || 1;
+  const SEASON = +ENV.ECO_SEASON || 1;
+  // ECO_SEASON=auto (h.season, app/server.mjs): season 1 keeps its last switchAt places for releases under way
+  const AUTO = !!(h.season && h.season.auto), RESERVE_S1 = AUTO && SEASON === 1 ? h.season.switchAt : 0;
+  let live2At = 0, live2 = false;
+  const season2Ready = async () => { if (!AUTO) return false; if (Date.now() - live2At > 60_000) { live2 = await h.season.season2Live(); live2At = Date.now(); } return live2; };
   const lname = (p) => p.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, "");
-  const ECO2 = process.env.ECOLOGY2 || `gno.land/r/${ADMIN}/ecology/v2`;
-  const ECODRY = process.env.ECODRY || "";
-  const ECO_NEED = +process.env.ECO_NEED || 15_000_000;       // what one guest entry may cost the treasury in both worlds: matches, 1,000 generations in each realm, storage (the noisy world measured 4.1 to 5 GNOT per entry plus its replay's 1.3)
-  const LIVE_WAIT_MS = +process.env.LIVE_WAIT_MS || 90 * 60_000, RESUME_BLOCKS = +process.env.RESUME_BLOCKS || 8000;
-  const IDXQ = process.env.GNO_INDEXER || "https://indexer.onyx.testnets.gno.land/graphql/query";
+  const ECO2 = ENV.ECOLOGY2 || `gno.land/r/${ADMIN}/ecology/v2`;
+  const ECODRY = ENV.ECODRY || "";
+  const ECO_NEED = +ENV.ECO_NEED || 15_000_000;       // what one guest entry may cost the treasury in both worlds: matches, 1,000 generations in each realm, storage (the noisy world measured 4.1 to 5 GNOT per entry plus its replay's 1.3)
+  const LIVE_WAIT_MS = +ENV.LIVE_WAIT_MS || 90 * 60_000, RESUME_BLOCKS = +ENV.RESUME_BLOCKS || 8000;
+  const IDXQ = ENV.GNO_INDEXER || "https://indexer.onyx.testnets.gno.land/graphql/query";
   // " (Onyx's package checker last ran N min ago)": why the approver is slow, when it says so
   const approverWhy = (a) => (a && a.checker && a.checker.lastPass && a.degraded ? " (Onyx's package checker has not run since " + new Date(a.checker.lastPass).toISOString().slice(11, 16) + " UTC)" : "");
-  const ECO_DAILY_ENTRIES = +process.env.ECO_DAILY_ENTRIES || 4, ECO_IP_ENTRIES = +process.env.ECO_IP_ENTRIES || 2;
-  const ECO_DAILY_BUDGET = +process.env.ECO_DAILY_BUDGET || 60_000_000; // ugnot the treasury may spend on the ecology per UTC day
+  const ECO_DAILY_ENTRIES = +ENV.ECO_DAILY_ENTRIES || 4, ECO_IP_ENTRIES = +ENV.ECO_IP_ENTRIES || 2;
+  const ECO_DAILY_BUDGET = +ENV.ECO_DAILY_BUDGET || 60_000_000; // ugnot the treasury may spend on the ecology per UTC day
   const PLAY_GAS = 2_900_000_000;
   const { abci, unq, bad, cached } = h;
   const q = async (pkg, expr) => {
@@ -47,10 +53,10 @@ export function ecoApi(h) {
   const qE = (e) => q(ECO, e), qL = (e) => q(LEAGUE, e), qR = (e) => q(ECO2, e);
   // class rooms (r/ecology/rooms): a room stores only its name, creator and entry paths on chain; its ranking
   // is read from the replays the chain already played (ecology/v2 and noisy/replay), here and in the realm
-  const ROOMS = process.env.ECO_ROOMS || `gno.land/r/${ADMIN}/ecology/rooms`;
+  const ROOMS = ENV.ECO_ROOMS || `gno.land/r/${ADMIN}/ecology/rooms`;
   const ROOM_ID = /^[a-z0-9-]{1,80}$/;
   const ENTRY_PATH = /^gno\.land\/r\/g1[02-9ac-hj-np-z]{38}(\/[a-z0-9_]+)+$/;
-  const ROOMS_PER_IP = +process.env.ECO_ROOMS_PER_IP || 3, ROOMS_PER_DAY = +process.env.ECO_ROOMS_PER_DAY || 30, JOINS_PER_IP = +process.env.ECO_JOINS_PER_IP || 30;
+  const ROOMS_PER_IP = +ENV.ECO_ROOMS_PER_IP || 3, ROOMS_PER_DAY = +ENV.ECO_ROOMS_PER_DAY || 30, JOINS_PER_IP = +ENV.ECO_JOINS_PER_IP || 30;
   const roomDay = { day: "", n: 0, ip: new Map(), joins: new Map() };
   if (h.persist) h.persist("rooms-quota", () => ({ day: roomDay.day, n: roomDay.n, ip: h.asMap(roomDay.ip), joins: h.asMap(roomDay.joins) }), (o) => Object.assign(roomDay, { day: o.day, n: o.n, ip: new Map(o.ip), joins: new Map(o.joins) }));
   const roomQuota = (ip, kind) => {
@@ -144,13 +150,13 @@ export function ecoApi(h) {
   };
   // the two worlds: the clean one (ecoleague/v1, ecology/v1, ecology/v2) and the noisy one
   // (noisy/league, noisy/ecology, noisy/replay: 5 games per pair, 1% of moves misread)
-  const NLEAGUE = process.env.NOISY_LEAGUE || `gno.land/r/${ADMIN}/noisy/league`;
-  const NECO = process.env.NOISY_ECOLOGY || `gno.land/r/${ADMIN}/noisy/ecology`;
-  const NREPLAY = process.env.NOISY_REPLAY || `gno.land/r/${ADMIN}/noisy/replay`;
+  const NLEAGUE = ENV.NOISY_LEAGUE || `gno.land/r/${ADMIN}/noisy/league`;
+  const NECO = ENV.NOISY_ECOLOGY || `gno.land/r/${ADMIN}/noisy/ecology`;
+  const NREPLAY = ENV.NOISY_REPLAY || `gno.land/r/${ADMIN}/noisy/replay`;
   const CW = { noisy: false, on: true, L: LEAGUE, E: ECO, R2: ECO2, qL, qE, qR, tag: "", key: (k) => k, label: (s) => s };
   // the dry run plays on season 1's league code and state, whichever season releases enter (tools/ecodry)
   const DRY_LEAGUE = SEASON === 2 ? `gno.land/r/${ADMIN}/ecoleague/v1` : LEAGUE, DRY_NLEAGUE = SEASON === 2 ? `gno.land/r/${ADMIN}/noisy/league` : NLEAGUE;
-  const NW = { noisy: true, on: process.env.NOISY !== "off", L: NLEAGUE, E: NECO, R2: NREPLAY, qL: (e) => q(NLEAGUE, e), qE: (e) => q(NECO, e), qR: (e) => q(NREPLAY, e),
+  const NW = { noisy: true, on: ENV.NOISY !== "off", L: NLEAGUE, E: NECO, R2: NREPLAY, qL: (e) => q(NLEAGUE, e), qE: (e) => q(NECO, e), qR: (e) => q(NREPLAY, e),
     tag: "noisy:", key: (k) => "noisy-" + k, label: (s) => "Noisy world: " + s };
   const num = async (pkg, e) => +unq(await abci("vm/qeval", pkg + "." + e)).replace(/[^0-9-]/g, "") || 0;
   const notFound = (m) => Object.assign(new Error(m), { code: 404 });
@@ -393,7 +399,7 @@ export function ecoApi(h) {
   }
   Object.defineProperty(playState, "busy", { get: () => !!(lanes.clean.busy || lanes.noisy.busy) });
   async function tick() {
-    if (!h.hasTreasury() || process.env.ECO_TICK === "off" || playState.busy) return;
+    if (!h.hasTreasury() || ENV.ECO_TICK === "off" || playState.busy) return;
     try {
       const pendingIn = async (W) => {
         const left = await num(W.L, "Left()");
@@ -403,7 +409,7 @@ export function ecoApi(h) {
       if ((await pendingIn(CW)) || (NW.on && (await pendingIn(NW).catch(() => false)))) await playAll(null);
     } catch {}
   }
-  if (h.hasTreasury() && process.env.ECO_TICK !== "off") { setTimeout(tick, 25_000); setInterval(tick, 3 * 60_000); }
+  if (h.hasTreasury() && ENV.ECO_TICK !== "off") { setTimeout(tick, 25_000); setInterval(tick, 3 * 60_000); }
 
   // ---- the off-chain dry run
   async function realmDir(p) {
@@ -444,7 +450,7 @@ export function ecoApi(h) {
   // The lean dry run (tools/ecodry LEAN: no shared forecast, no VM check) plays only the program's own
   // matches against the 15 programs of 1980, so it needs no entry's source: the fresh read then skips
   // the vm/qfile reads of every entry's realm, and takes a few queries instead of dozens.
-  const LEAN_DRY = process.env.ECODRY_SHARED === "0" && process.env.ECODRY_VMCHECK !== "1" && process.env.ECODRY_LEAN !== "0";
+  const LEAN_DRY = ENV.ECODRY_SHARED === "0" && ENV.ECODRY_VMCHECK !== "1" && ENV.ECODRY_LEAN !== "0";
   const srcOf = async (ms) => { const out = []; if (!LEAN_DRY) for (const m of ms) if (!m.id.startsWith("1980/")) out.push({ path: m.id, dir: await realmDir(m.id) }); return out; };
   let freshP = null; // one read at a time: checks that arrive while it runs wait for the same read
   function freshState() {
@@ -453,7 +459,7 @@ export function ecoApi(h) {
     return freshP;
   }
   function freshRead() {
-    return cached("eco-chainstate", 15_000, async () => {
+    return h.cached("eco-chainstate", 15_000, async () => {
       // The RPC's nodes are not always at the same height, so the league and the ecology can come
       // from different nodes: the two are read again until every entered program is the league
       // member the ecology says it is, at most three times, else this read fails (and the last
@@ -526,11 +532,11 @@ export function ecoApi(h) {
     const startS = wallFor(before, cpu.balance), b = Math.max(0, cpu.balance - before);
     return { ahead, need, startS, ownS: wallFor(need, b), balance: Math.round(cpu.balance), throttled: cpu.throttled, known: true };
   }
-  const DEADLINE_S = (+process.env.ECODRY_DEADLINE_MS || 110_000) / 1000;
+  const DEADLINE_S = (+ENV.ECODRY_DEADLINE_MS || 110_000) / 1000;
   const mins = (s) => (s < 90 ? Math.max(1, Math.round(s / 10) * 10) + " s" : Math.round(s / 60) + " min");
   let active = 0;
   const line = [];
-  const SLOTS = +process.env.ECODRY_SLOTS || 1;
+  const SLOTS = +ENV.ECODRY_SLOTS || 1;
   // Finished dry runs by (name, slug, author, body, chain state): the same program against the same
   // population gives the same forecast, so a repeat (a second visitor trying Tit for Tat, the writer
   // re-checking) costs no processor time. Only answers that depend on nothing else are kept.
@@ -622,7 +628,7 @@ export function ecoApi(h) {
     active++;
     try {
       const out = await new Promise((res) => execFile(ECODRY, ["--name", name, "--slug", slug, "--author", author, "--body-file", path.join(dir, ".body"), ...(st ? ["--state", path.join(dir, "state.json")] : []), "--json", ...extra],
-        { timeout: (+process.env.ECODRY_DEADLINE_MS || 110_000) + 20_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
+        { timeout: (+ENV.ECODRY_DEADLINE_MS || 110_000) + 20_000, maxBuffer: 8 << 20 }, (err, so, se) => res({ so: String(so), se: String(se) })));
       let r;
       try { r = JSON.parse(out.so); } catch { return { ok: false, stage: "internal", error: (out.se || out.so || "dry run failed").trim().split("\n").slice(-4).join("\n") }; }
       if (st && r && r.ms && (r.ok || r.stage === "busy" || r.stage === "timeout")) {
@@ -703,11 +709,11 @@ export function ecoApi(h) {
   // that fits a rule table enters through a slot realm Onyx enabled ahead of time, instead of waiting. It stays a
   // table: the slot enters both leagues once, and its table never changes. The slots are deployed by the server itself
   // (deploySlots), only while the approver is working, since a new package needs its approval too.
-  const TABLES = process.env.TABLES !== "off" && h.hasTreasury() && !!h.getTables;
-  const TABLE_SLOTS = +process.env.TABLE_SLOTS || 5;
-  const TABLE_FORCE = process.env.TABLE_FORCE === "1"; // local tests only: act as if Onyx's approver were down
-  const TABLE_DEPLOY = process.env.TABLE_DEPLOY === "1"; // local tests only: deploy the slots whatever Onyx's approver does
-  const TABLE_SWITCH_MS = +process.env.TABLE_SWITCH_MS || 10 * 60_000; // a release already deployed switches after this long
+  const TABLES = ENV.TABLES !== "off" && h.hasTreasury() && !!h.getTables;
+  const TABLE_SLOTS = +ENV.TABLE_SLOTS || 5;
+  const TABLE_FORCE = ENV.TABLE_FORCE === "1"; // local tests only: act as if Onyx's approver were down
+  const TABLE_DEPLOY = ENV.TABLE_DEPLOY === "1"; // local tests only: deploy the slots whatever Onyx's approver does
+  const TABLE_SWITCH_MS = +ENV.TABLE_SWITCH_MS || 10 * 60_000; // a release already deployed switches after this long
   const TABLE_SRC = new URL("../gno/tables/ruletable1/", import.meta.url).pathname;
   const reservedSlots = new Set();
   let slotsAt = 0, slotsP = null, slotDeploys = new Map();
@@ -915,8 +921,17 @@ export function ecoApi(h) {
         const msg = `the ecology's testnet GNOT is too low to play this entry now (it needs about ${(ECO_NEED / 1e6).toFixed(1)} GNOT); the forecast above is what the realm itself computes, and Sign with Adena plays it from your own wallet`;
         h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
       }
-      // a full league refuses Enter: say so before anything is deployed or counted
+      // a full league refuses Enter: say so before anything is deployed or counted. With ECO_SEASON=auto, season 1
+      // keeps its last places (h.season.switchAt) for releases already on their way, and then the server switches
       const room = await leagueRoom().catch(() => null);
+      if (room && room.left > 0 && room.left <= RESERVE_S1) {
+        const live2 = await season2Ready();
+        const msg = `season 1 is full for new releases: its last ${room.left} place${room.left === 1 ? " is" : "s are"} kept for releases already on their way. ` +
+          (live2 ? "New programs go to season 2, which started fresh from the 1980 mix: this server switches to it within a few minutes, once those releases have finished, so try again then"
+            : "Season 2, which starts fresh from the 1980 mix, is not live on Onyx yet (its realms wait for Onyx's code approval); until it is, no new program can enter") +
+          ". Nothing was deployed and this free entry was not counted; the forecast above is what your program would do";
+        h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
+      }
       if (room && room.left <= 0) {
         const msg = `the leagues are full: each holds at most ${room.max} entries after the 15 programs of 1980, so one generation of the ecology fits in one transaction's gas, and the league realms have no admin key that could remove one. Nothing was deployed and this free entry was not counted; the forecast above is what your program would do`;
         h.step(job, "check", { status: "failed", error: msg }); job.error = msg; job.done = true; return;
@@ -980,7 +995,20 @@ export function ecoApi(h) {
     const r = await fetch(IDXQ, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }), signal: AbortSignal.timeout(15000) });
     const j = await r.json(); if (j.errors) throw new Error(j.errors[0].message); return j.data.getTransactions || [];
   }
-  let scanning = false;
+  let scanning = false, lastScan = null;
+  // whether a deployed package enters season 2 (its code imports season 2's league); kept per path
+  const s2of = new Map();
+  async function enters2(p) {
+    if (!s2of.has(p)) {
+      try { // not readable yet (not enabled by Onyx): not resumed by this scan; a later one reads it
+        const names = (await h.abci("vm/qfile", p)).split("\n").map((f) => f.trim()).filter((f) => f.endsWith(".gno"));
+        let yes = false;
+        for (const f of names) if ((await h.abci("vm/qfile", p + "/" + f)).includes("/season2/")) { yes = true; break; }
+        if (names.length) s2of.set(p, yes); else return false;
+      } catch { return false; }
+    }
+    return s2of.get(p);
+  }
   async function scanStuck() {
     if (scanning || !h.hasTreasury()) return;
     scanning = true;
@@ -996,13 +1024,16 @@ export function ecoApi(h) {
       // a release that entered as a rule table instead stays out: the program must not be in the leagues twice
       for (const s of await readSlots().catch(() => [])) if (s.replaces) members.add(s.replaces);
       // releases by our own test agents that need no league entry (RESUME_SKIP, comma-separated paths): the leagues' room is limited
-      for (const p of (process.env.RESUME_SKIP || "").split(",").filter(Boolean)) members.add(p);
+      for (const p of (ENV.RESUME_SKIP || "").split(",").filter(Boolean)) members.add(p);
+      const pending = [];
       for (const x of adds) for (const m of x.messages) {
         const v = m.value, p = v && v.package && v.package.path;
         if (!p || !guests.has(v.creator) || members.has(p) || !ID_RE.test(p)) continue;
+        if (SEASON === 2 && !(await enters2(p))) continue; // a season 1 release left from before the switch: not this season's
         const id = jobIdOf(p), old = h.jobs.get(id);
         if (old && (!old.done || old.steps.some((s) => s.key === "enter" && s.status !== "waiting"))) continue; // running, or it reached Enter
         if ((resumeTries.get(p) || 0) >= 3) continue;
+        pending.push(p); // a season 1 release on its way: the switch to season 2 waits for it (seasonCheck)
         resumeTries.set(p, (resumeTries.get(p) || 0) + 1);
         const job = old || { id, kind: "eco-enter", path: p, name: v.package.name, steps: [], t0: Date.now(), done: false, resumed: true };
         if (!old) {
@@ -1014,10 +1045,40 @@ export function ecoApi(h) {
         console.error("eco: resuming the release of " + p + " (deployed at block " + x.block_height + ")");
         resumeJob(job, { path: p, name: v.package.name });
       }
+      lastScan = { at: Date.now(), pending };
     } catch (e) { console.error("eco: scan for stuck releases: " + String(e.message || e).slice(0, 300)); }
     finally { scanning = false; }
   }
-  if (h.hasTreasury() && process.env.RESUME !== "off") { setTimeout(scanStuck, 5000).unref?.(); setInterval(scanStuck, 60_000).unref?.(); }
+  if (h.hasTreasury() && ENV.RESUME !== "off") { setTimeout(scanStuck, 5000).unref?.(); setInterval(scanStuck, 60_000).unref?.(); }
+
+  // ---- the switch to season 2 (ECO_SEASON=auto; see app/server.mjs): when season 1 has switchAt or fewer places
+  // left and season 2's realms are live, wait until no job is under way and the last scan for stuck releases found
+  // none, then mark the switch (h.season.file), save the state and end the process; app/start.sh starts it again
+  // within a second and the server boots in season 2. Checked every 2 minutes.
+  let switching = false;
+  async function seasonCheck() {
+    if (!AUTO || SEASON !== 1 || switching) return;
+    try {
+      const left = await h.season.s1Left();
+      if (left > h.season.switchAt || !(await season2Ready())) return;
+      const busy = [...h.jobs.values()].filter((j) => !j.done && Date.now() - (j.t0 || 0) < 3 * 3_600_000);
+      // with no place left, a release still on its way cannot enter season 1 anyway: only the jobs under way count
+      // (with RESUME=off this server scans for none: nothing of season 1 is resumed, so nothing is waited for)
+      const scanOn = h.hasTreasury() && ENV.RESUME !== "off";
+      const scanFresh = left <= 0 || !scanOn || (lastScan && Date.now() - lastScan.at < 3 * 60_000), pend = left <= 0 || !scanOn || !lastScan ? [] : lastScan.pending;
+      if (busy.length || !scanFresh || pend.length) {
+        console.error("season: season 1 has " + left + " places left; switching to season 2 once " + (busy.length ? busy.length + " job(s) under way finish" : !scanFresh ? "the scan for stuck releases has run" : pend.length + " stuck release(s) of season 1 have entered (" + pend.join(", ").slice(0, 300) + ")"));
+        return;
+      }
+      switching = true;
+      fs.mkdirSync(path.dirname(h.season.file), { recursive: true });
+      fs.writeFileSync(h.season.file, "2");
+      try { h.season.save(); } catch {}
+      console.error("season: season 1 has " + left + " places left and nothing of it is under way: switching to season 2 (the process ends and app/start.sh starts it again)");
+      setTimeout(() => process.exit(0), 1500);
+    } catch (e) { console.error("season: check: " + String(e.message || e).slice(0, 300)); }
+  }
+  if (AUTO && SEASON === 1) { setTimeout(seasonCheck, 90_000).unref?.(); setInterval(seasonCheck, +ENV.ECO_SEASON_CHECK_MS || 120_000).unref?.(); }
 
   // the reads every visitor's first page makes, kept warm (see snap above)
   const HOTREADS = {
@@ -1049,7 +1110,7 @@ export function ecoApi(h) {
   // read them all at boot and every 25 s, one after another (a few queries, no processor time to speak of), so the
   // 30-second ones are fresh for most visitors
   const warm = async () => { for (const k of Object.keys(HOTREADS)) { HOT.add(k); await snapRead(k, () => read(HOTREADS[k][1])).catch(() => {}); } };
-  setTimeout(warm, 2000); setInterval(warm, 25_000);
+  setTimeout(warm, 2000); setInterval(warm, h.readOnly ? 120_000 : 25_000);
   // an entry's claims on checked/ecology (its replay of 1980 and the shared-population run it joined, in each
   // world) and its share at the end of the latest population claim that holds it
   async function claimsOf(p) {
@@ -1169,9 +1230,12 @@ export function ecoApi(h) {
       const quick = (p) => Promise.race([p, sleep(3000).then(() => [])]);
       const [cl, nl, sl] = await Promise.all([HOTREAD("eco-league").catch(() => null), NW.on ? HOTREAD("n-eco-league").catch(() => null) : null, TABLES ? quick(readSlots().catch(() => [])) : []]);
       const league = { left: Math.min(...[lr(cl), lr(nl)].filter((x) => x != null)), max: cl && cl.maxEntries };
-      const full = league.left != null && league.left <= 0;
-      const tables = TABLES ? { slots: sl.length, free: sl.filter((s) => s.live && s.table === "").length } : null;
-      return { left: full ? 0 : left, perDay: ECO_DAILY_ENTRIES, visitorLeft: full ? 0 : visitorLeft, perVisitor: ECO_IP_ENTRIES, treasury: true, why: full ? "full" : why, used, dayLimited: left < ECO_IP_ENTRIES - used, league, tables };
+      // with ECO_SEASON=auto, season 1 counts as full for new releases at RESERVE_S1 places left (kept for those on their way)
+      const full = league.left != null && league.left <= RESERVE_S1;
+      if (RESERVE_S1) Object.assign(league, { kept: RESERVE_S1, season2: await season2Ready().catch(() => false) });
+      // slots: how many this server uses; live: enabled on chain (each is a new package: it needs Onyx's approval)
+      const tables = TABLES ? { slots: sl.length, live: sl.filter((s) => s.live).length, free: sl.filter((s) => s.live && s.table === "").length } : null;
+      return { season: SEASON, auto: AUTO || undefined, left: full ? 0 : left, perDay: ECO_DAILY_ENTRIES, visitorLeft: full ? 0 : visitorLeft, perVisitor: ECO_IP_ENTRIES, treasury: true, why: full ? "full" : why, used, dayLimited: left < ECO_IP_ENTRIES - used, league, tables };
     },
     // the rule table slots (app/tables.mjs) and whether Onyx's approver is down right now
     "GET /api/eco/tables": async () => {

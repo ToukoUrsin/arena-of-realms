@@ -25,9 +25,11 @@ export const NOISY_PATH = `gno.land/r/${ADMIN}/noisy/league`;
 // season 2's two leagues (gno/r/<admin>/season2): a field of 45 live entries, room for 1,000
 export const S2_LEAGUE_PATH = `gno.land/r/${ADMIN}/season2/league`;
 export const S2_NOISY_PATH = `gno.land/r/${ADMIN}/season2/noisy`;
-// the season a strategy realm enters: ECO_SEASON on the server (1 until season 2's realms are enabled)
-export const SEASON = (globalThis.process && globalThis.process.env && +globalThis.process.env.ECO_SEASON) || 1;
-export const leaguePaths = (season = SEASON) => (+season === 2 ? { clean: S2_LEAGUE_PATH, noisy: S2_NOISY_PATH } : { clean: ECOLEAGUE_PATH, noisy: NOISY_PATH });
+// the season a strategy realm enters: ECO_SEASON on the server (1 until season 2's realms are enabled), read at each
+// call (with ECO_SEASON=auto the server sets it to 1 or 2 at boot, after this module is loaded)
+export const envSeason = () => (globalThis.process && globalThis.process.env && +globalThis.process.env.ECO_SEASON) || 1;
+export const SEASON = envSeason();
+export const leaguePaths = (season = envSeason()) => (+season === 2 ? { clean: S2_LEAGUE_PATH, noisy: S2_NOISY_PATH } : { clean: ECOLEAGUE_PATH, noisy: NOISY_PATH });
 export const MAX_BODY = 6000;
 
 const KEYWORDS = new Set(("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var " +
@@ -156,7 +158,7 @@ function checkName(name) {
 // league (noisy/league) instead of the arena and the open field; with season: 2,
 // season 2's two leagues (season2/league, season2/noisy). The strategy code is
 // the same.
-export function wrap({ name, slug, author, body, eco = false, note = "", season = SEASON }) {
+export function wrap({ name, slug, author, body, eco = false, note = "", season = envSeason() }) {
   const lp = leaguePaths(season);
   const n = checkName(name);
   const s = slug == null || slug === "" ? slugify(n) : String(slug);

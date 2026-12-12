@@ -73,6 +73,7 @@ function markBuilder(j) {
 const oursLabel = (p) => (p.test || BUILDER_TESTS.has(p.id || p.path) ? "builder test entry" : "demo entry by the builder");
 async function api(p, opts) {
   if (MOCK) return mockApi(p, opts);
+  if (!opts || !opts.method || opts.method === "GET") p = seasonPath(p);
   return markBuilder(await apiRaw(p, opts));
 }
 async function apiRaw(p, opts) {
@@ -191,7 +192,14 @@ let CFG = { gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1" };
 // the season releases enter (/api/config season: 2 once season 2's realms are live); season 1's leagues are full
 // (45 entries each) and stay on chain as they ended, with their claims
 const S2 = () => +CFG.season === 2;
-const CK = () => (S2() ? "season2/claims" : "checked/ecology");
+// the season this page shows: season 2 once it has entries; season 1 (read-only, /api/eco/s1/*) while season 2 has
+// none, for a program of season 1, and with ?season=1 (seasonView, at boot)
+let VIEW1 = false;
+const S2V = () => S2() && !VIEW1;
+const CK = () => (S2V() ? "season2/claims" : "checked/ecology");
+// the reads of a season's ecology; releases, forecasts, quotas and the game are the server's, whatever the season shown
+const KEEP = /^\/api\/eco\/(quota|enter|check|wrap|game\/|describe|approver|tables|s1\/|config|stuck)/;
+const seasonPath = (p) => (VIEW1 && /^\/api\/eco\//.test(p) && !KEEP.test(p) ? p.replace("/api/eco/", "/api/eco/s1/") : p);
 let STATE = null, HIST = null, LEAGUE = null;
 let XMODE = "runs";
 const gnoweb = (pkgPath) => (CFG.gnoweb || "https://onyx.testnets.gno.land") + "/" + String(pkgPath).replace(/^gno\.land\//, "");
@@ -654,7 +662,7 @@ function renderNow() {
 // entry's own noisy replay of 1980 run on its payoffs. The static text in index.html is true by construction; figures
 // appear only from the server's /api/eco/noisy/state and /api/eco/noisy/replays, and nothing breaks when they 404 or 503.
 async function loadNoisy() {
-  const A = admin(), P = { league: "gno.land/r/" + A + (S2() ? "/season2/noisy" : "/noisy/league"), ecology: "gno.land/r/" + A + "/noisy/ecology", replay: "gno.land/r/" + A + "/noisy/replay" };
+  const A = admin(), P = { league: "gno.land/r/" + A + (S2V() ? "/season2/noisy" : "/noisy/league"), ecology: "gno.land/r/" + A + "/noisy/ecology", replay: "gno.land/r/" + A + "/noisy/replay" };
   $("noisy-links").innerHTML = 'On gnoweb: <a href="' + esc(gnoweb(P.league)) + '">the noisy league</a>, <a href="' + esc(gnoweb(P.ecology)) + '">the shared noisy population</a> and <a href="' + esc(gnoweb(P.replay)) + '">each entry\'s noisy replay of 1980</a>.';
   const [st, rp] = MOCK ? [null, null] : await Promise.all([noisyPop().catch(() => null), api("/api/eco/noisy/replays").catch(() => null)]);
   const facts = [];
@@ -1643,11 +1651,15 @@ async function loadQuota() {
     : q.why === "budget" ? ": the server's testnet GNOT for today is too low to pay for another"
     : q.why === "visitor" ? ": your network address has used its " + fmt(q.perVisitor) + " for today" + from
     : q.why === "day" ? ": all " + fmt(q.perDay) + " for today (all visitors) are used"
+    : q.why === "full" && q.league && q.league.kept ? ": season 1 is full for new programs (its last " + fmt(q.league.left) + " place" + (q.league.left === 1 ? " is" : "s are") + " kept for releases already on their way); new programs go to season 2, which starts fresh from the 1980 mix" + (q.league.season2 ? ", and this server switches to it within a few minutes" : ", once its realms are live on Onyx (they wait for Onyx's code approval)")
     : q.why === "full" ? (S2() ? ": season 2's leagues are full (" + fmt(q.league?.max || 1000) + " entries each)" : ": the leagues are full (each holds at most " + fmt(q.league?.max || 45) + " entries after the 15 programs of 1980, so one generation of the ecology fits in one transaction's gas; the league realms have no admin key that could remove one)") : "";
   // the leagues' room, when it runs low, and the rule tables while Onyx's package approval is down
-  const room = q.league && q.league.left != null && q.league.left > 0 && q.league.left <= 10 ? " The leagues have room for " + fmt(q.league.left) + " more " + (q.league.left === 1 ? "entry" : "entries") + " (" + fmt(q.league.max) + " at most); after that no new program can enter." : "";
-  const nfree = TABLESTATE ? TABLESTATE.slots.filter((x) => x.free).length : 0;
-  const tb = !TABLESTATE || !TABLESTATE.approverDown ? "" : nfree ? " Onyx's package approval is down right now: a program that fits a rule table (" + fmt(nfree) + " of " + fmt(TABLESTATE.slots.length) + " slots free) enters as one at once; any other waits for approval, and the server finishes it by itself."
+  const kept = (q.league && q.league.kept) || 0, open = q.league && q.league.left != null ? q.league.left - kept : null;
+  const room = open != null && open > 0 && open <= 10 ? (kept ? " Season 1's leagues have room for " + fmt(open) + " more new " + (open === 1 ? "program" : "programs") + " (" + fmt(q.league.max) + " entries at most; the last " + fmt(kept) + " are kept for releases already on their way); after that new programs go to season 2, which starts fresh from the 1980 mix" + (q.league.season2 ? "." : ", once its realms are live on Onyx.")
+    : " The leagues have room for " + fmt(open) + " more " + (open === 1 ? "entry" : "entries") + " (" + fmt(q.league.max) + " at most); after that no new program can enter.") : "";
+  const nfree = TABLESTATE ? TABLESTATE.slots.filter((x) => x.free).length : 0, nlive = TABLESTATE ? TABLESTATE.slots.filter((x) => x.live).length : 0;
+  const tb = !TABLESTATE || !TABLESTATE.approverDown ? "" : TABLESTATE.slots.length && !nlive ? " Onyx's package approval is down right now, so a release waits for it (up to 90 minutes; the server finishes it by itself). The rule table slots that could take a program at once are not live yet: each is a new package, so it waits for the same approval."
+    : nfree ? " Onyx's package approval is down right now: a program that fits a rule table (" + fmt(nfree) + " of " + fmt(TABLESTATE.slots.length) + " slots free) enters as one at once; any other waits for approval, and the server finishes it by itself."
     : " Onyx's package approval is down right now, so a release waits for it (up to 90 minutes; the server finishes it by itself).";
   s.textContent = n && q.dayLimited
     ? fmt(n) + " free no-wallet " + (n === 1 ? "entry" : "entries") + " left today (UTC) for all visitors together (" + fmt(q.perDay) + " a day; your network address has used " + fmt(q.used || 0) + " of its " + fmt(q.perVisitor) + "). An entry counts only once its realm is deployed and entered. Sign with Adena has no daily limit."
@@ -1671,7 +1683,9 @@ async function loadLeague() {
     h += '<tr class="' + (s.id === acc ? "acc" : "") + '"><td class="n">' + s.place + "</td><td>" + nm + (s.ours ? '<span class="tag">' + oursLabel(s) + "</span>" : "") + (s.id === mineId() ? '<span class="tag acc">yours</span>' : "") + '<span class="who">' + (s.legend ? "1980" : "by " + esc(short(s.author))) + '</span><span class="who show-s">' + fmt(s.games) + " matches, " + fmt(s.moves) + ' moves</span></td><td class="n">' + v.toFixed(3) + '</td><td class="bar hide-s"><i style="width:' + (8 + (92 * (v - lo)) / Math.max(1e-9, hi - lo)).toFixed(1) + '%"></i></td><td class="n hide-s">' + s.games + '</td><td class="n hide-s">' + fmt(s.moves) + "</td></tr>";
   }
   $("league-table").innerHTML = h + "</tbody>";
-  $("league-p").textContent = "Fitness comes from here. Every program plays every other once and itself once; each match ends at a move between " + L.minLen + " and " + L.maxLen + ", drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.";
+  $("league-p").textContent = "Fitness comes from here. " + (S2V() && L.fieldMax ? "Every program plays the field once (the 15 programs of 1980 and the entries in play, at most " + L.fieldMax + " of them) and itself once; each" : "Every program plays every other once and itself once; each");
+  if (S2V() && L.fieldMax) $("league-p").textContent += " match ends at a move between " + L.minLen + " and " + L.maxLen + ", drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.";
+  else $("league-p").textContent = "Fitness comes from here. Every program plays every other once and itself once; each match ends at a move between " + L.minLen + " and " + L.maxLen + ", drawn from a block after both programs' code was fixed, so no program can save a betrayal for the last move.";
   $("league-cap").innerHTML = (MOCK ? "<b>Sample data</b>. " : "On chain: the league realm's <code>LeagueJSON</code> at block " + fmt(L.height) + ". ") + fmt(L.done) + " of " + fmt(L.size) + " programs have played all their matches, " + fmt(L.matches) + " matches in all" + (L.left ? ", " + fmt(L.left) + " still to play" : "") + ". Ranked by points per move (3 for mutual cooperation, 1 for mutual defection, 5 and 0 when one defects on the other)." +
     (L.benched?.length ? " Benched: " + L.benched.map((b) => esc(nameOf(b.id)) + " (" + esc(b.why) + ")").join("; ") + "." : "") + (L.queue?.length ? " Waiting to join: " + L.queue.length + "." : "");
 }
@@ -1722,7 +1736,7 @@ async function loadNoisyParity() {
   if (out.length) $("noisy-parity").innerHTML = out.join(" ") + '<span class="src">Checked on: ' + esc([c?.source, f?.source].filter(Boolean).join("; ")) + ".</span>";
 }
 function renderLinks() {
-  const A = admin(), eco = STATE?.ecology || "gno.land/r/" + A + "/ecology/v1", lg = STATE?.league || "gno.land/r/" + A + (S2() ? "/season2/league" : "/ecoleague/v1");
+  const A = admin(), eco = STATE?.ecology || "gno.land/r/" + A + "/ecology/v1", lg = STATE?.league || "gno.land/r/" + A + (S2V() ? "/season2/league" : "/ecoleague/v1");
   $("links").innerHTML = 'On gnoweb: ' + (STATE?.source ? '<a href="' + esc(gnoweb("gno.land/r/" + A + "/" + CK() + "")) + '">the claims of this population</a> (' + CK() + '), <a href="' + esc(gnoweb(eco)) + '">ecology/v1</a> (the realm that ran the population with <code>Play</code> transactions before its runs became claims; its <code>Render</code> draws that earlier run as SVG), <a href="' : '<a href="' + esc(gnoweb(eco)) + '">the ecology realm</a> (its <code>Render</code> draws this population as SVG, on chain), <a href="') + esc(gnoweb(lg)) + '">the league realm</a>, <a href="' + esc(gnoweb("gno.land/p/" + A + "/replicator")) + '">the replicator package</a>, <a href="' + esc(gnoweb("gno.land/r/" + A + "/rps/v1")) + '">a second realm that imports it</a> (rock-paper-scissors and hawk-dove), and <a href="' + esc(gnoweb("gno.land/r/" + A + "/addecology")) + '">how to add an ecology to your own game</a> in ten lines.' + (CFG.repo ? ' <a href="' + esc(CFG.repo) + '">Source and tests on GitHub</a>.' : "");
   $("foot-chain").innerHTML = "Arena of Realms, for the Gnome Tavern hackathon on gno.land. Chain " + esc(CFG.chain || "onyx-1") + ', ' + (STATE?.source ? 'population claims in <span class="addr">gno.land/r/' + esc(A) + "/" + CK() + "</span>." : 'ecology realm <span class="addr">' + esc(eco) + "</span>.");
 }
@@ -1930,23 +1944,40 @@ async function renderShare(id, name) {
 }
 
 // ---------- seasons: season 2 live, season 1 full and kept as history ----------
+// which season the page shows (VIEW1); at boot, before the first read
+let S2N = null;
+async function seasonView() {
+  if (!S2() || MOCK) return;
+  const lg = await apiRaw("/api/eco/league").catch(() => null);
+  S2N = lg ? Math.max(0, lg.size - 15) : null;
+  const p = Q.get("p");
+  if (Q.get("season") === "1" || S2N === 0) VIEW1 = true;
+  else if (p && !p.startsWith("1980/") && Q.get("season") !== "2") {
+    // a program of season 1: its page reads season 1
+    const w = await apiRaw("/api/eco/s1/where?path=" + encodeURIComponent(p)).catch(() => null);
+    if (w && w.league && w.league.i != null) VIEW1 = true;
+  }
+}
 async function loadSeason() {
   if (!S2() || MOCK) return;
   const A = admin(), g = (p) => '<a href="' + esc(gnoweb("gno.land/r/" + A + "/" + p)) + '">' + esc(p) + "</a>";
   // the hero's noisy-world story is season 1's (noisy/ecology and its claims); the population below is season 2's
   const nl = $("noisy-lede");
-  if (nl) nl.innerHTML = nl.innerHTML.replace(/the claims of the shared noisy population below recompute the same generations from the same matches and give the same figures\./, "season 1's claims (checked/ecology) recompute the same generations from the same matches and give the same figures. The noisy population below is season 2's, which started again from the 1980 mix.");
+  if (nl && S2V()) nl.innerHTML = nl.innerHTML.replace(/the claims of the shared noisy population below recompute the same generations from the same matches and give the same figures\./, "season 1's claims (checked/ecology) recompute the same generations from the same matches and give the same figures. The noisy population below is season 2's, which started again from the 1980 mix.");
   let s1 = null, room = null;
-  try { [s1, room] = await Promise.all([api("/api/eco/s1/live").catch(() => null), api("/api/eco/s1/room").catch(() => null)]); } catch {}
+  try { [s1, room] = await Promise.all([apiRaw("/api/eco/s1/live").catch(() => null), apiRaw("/api/eco/s1/room").catch(() => null)]); } catch {}
   const end = (w, label) => (w ? label + "'s last claim reaches generation " + fmt(w.gen) + ", with " + fmt(w.alive) + " of " + fmt(w.members) + " programs alive" + (w.programs && w.programs[0] ? ", led by " + esc(w.programs[0].name) + " (" + pct(w.programs[0].share) + ")" : "") : "");
   const ends = s1 ? [end(s1.clean, "its clean population"), end(s1.noisy, "its noisy population")].filter(Boolean).join("; ") : "";
-  const el = $("season-line");
   const rc = room && room.clean, rn = room && room.noisy, full = rc && rc.entries >= rc.max && (!rn || rn.entries >= rn.max);
-  const took = rc ? (rn && rn.entries !== rc.entries ? fmt(rc.entries) + " and " + fmt(rn.entries) + " entries" : fmt(rc.entries) + " entries each") + " of their " + fmt(rc.max) : "their entries";
-  el.innerHTML = "<b>Season 2 is live.</b> " + (full ? "Season 1 is full: its two leagues (" + g("ecoleague/v1") + ", " + g("noisy/league") + ") took " + fmt(rc.max) + " entries each after the 15 programs of 1980, and their realms have no admin key that could make room."
-      : "Season 1 takes no more releases from this app: its two leagues (" + g("ecoleague/v1") + ", " + g("noisy/league") + ") hold " + took + " after the 15 programs of 1980, and their realms have no admin key that could make room for more.") +
-    " They stay on chain with every match and every claim (" + g("checked/ecology") + ")" + (ends ? "; " + ends : "") + ". " +
-    "Season 2 (" + g("season2/league") + ", " + g("season2/noisy") + ", " + g("season2/claims") + ") started again from the 1980 mix, because season 1's entries call season 1's leagues only. It has room for 1,000 entries; 45 play in the field at a time, and when a join takes the field over 45, one entry that is not among the newest 10 retires: a builder's test entry first, else the one with the lowest points per move against the field.";
+  const held = rc ? (rn && rn.entries !== rc.entries ? fmt(rc.entries) + " and " + fmt(rn.entries) : fmt(rc.entries) + " each") + " of their " + fmt(rc.max) + " entries" : "";
+  const lead = "<b>Season 1 is full" + (full || !held ? "" : " for new programs") + "; new programs go to season 2, which started fresh from the 1980 mix.</b> ";
+  const s1txt = "Season 1's two leagues (" + g("ecoleague/v1") + ", " + g("noisy/league") + ") hold " + (held || "their entries") + " after the 15 programs of 1980" + (full ? "" : "; this app sends new programs to season 2") +
+    ". They stay on chain with every match and every claim (" + g("checked/ecology") + ")" + (ends ? "; " + ends : "") + ". ";
+  const s2txt = "Season 2 (" + g("season2/league") + ", " + g("season2/noisy") + ", " + g("season2/claims") + ") started fresh because season 1's entries call season 1's leagues only. It has room for 1,000 entries; 45 play in the field at a time, and when a join takes the field over 45, one entry that is not among the newest 10 retires: a builder's test entry first, else the one with the lowest points per move against the field.";
+  const here = VIEW1 ? (S2N === 0 ? "Season 2 has no entries yet, so this page shows season 1. " : Q.get("p") && Q.get("season") !== "1" ? "This program is in season 1, so this page shows season 1 (<a href=\"./\">season 2's page</a>). " : "This page shows season 1 (<a href=\"./\">season 2's page</a>). ")
+    : "This page shows season 2 (" + fmt(S2N || 0) + " " + ((S2N || 0) === 1 ? "entry" : "entries") + " so far; <a href=\"?season=1\">season 1's page</a>). ";
+  const el = $("season-line");
+  el.innerHTML = lead + here + s1txt + s2txt;
   el.hidden = false;
 }
 
@@ -1958,6 +1989,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   if (MOCK) { $("mockbar").hidden = false; for (const a of document.querySelectorAll('a[href="./"]')) a.href = HOME; }
   try { CFG = { ...CFG, ...(await api("/api/config")) }; } catch {}
   if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = $("first").hidden = true; }
+  await seasonView();
   loadLive(); loadGame();
   await loadPop();
   renderLive();

@@ -1015,6 +1015,43 @@ const handlers = {
     return { job: job.id, path: w.path, address: key.addr };
   },
 };
+// ---------- the season releases enter ----------
+// ECO_SEASON=auto: season 1 while its leagues have room; season 2 once season 1 is full, or has ECO_SWITCH_AT (2) or
+// fewer places left and no season 1 release is still on its way (those places are kept for it). Decided here, at
+// boot, from the chain: season 1's room, and whether season 2's realms are live (both leagues founded, the claims
+// realm answering). The switch itself happens in app/eco.mjs (seasonCheck): it waits for every release under way to
+// finish, writes SEASON_FILE and ends this process; app/start.sh starts it again within a second, in season 2.
+// ECO_SEASON=1 or 2 fixes the season. ECO_TEST_S1_LEFT (tests only) replaces season 1's room as read from the chain
+// (for the switch; the release's own room check still reads the chain).
+const S1A = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", S1 = { checked: `gno.land/r/${S1A}/checked/ecology`, clean: `gno.land/r/${S1A}/ecoleague/v1`, noisy: `gno.land/r/${S1A}/noisy/league` };
+const S2P = { clean: `gno.land/r/${S1A}/season2/league`, noisy: `gno.land/r/${S1A}/season2/noisy`, checked: `gno.land/r/${S1A}/season2/claims` };
+const SEASON_AUTO = process.env.ECO_SEASON === "auto", SWITCH_AT = +process.env.ECO_SWITCH_AT || 2;
+const SEASON_FILE = path.join(path.dirname(STATE_FILE), "season");
+const leagueOf = async (p) => JSON.parse(unq(await abci("vm/qeval", p + ".LeagueJSON()")));
+async function s1Left() {
+  const t = process.env.ECO_TEST_S1_LEFT; // tests only: a number, or the path of a file that holds one
+  if (t) return t.startsWith("/") ? +fs.readFileSync(t, "utf8").trim() : +t;
+  const [a, b] = await Promise.all([leagueOf(S1.clean), leagueOf(S1.noisy)]);
+  return Math.min(a.maxEntries - (a.size - 15), b.maxEntries - (b.size - 15));
+}
+async function season2Live() {
+  try {
+    const [a, b] = await Promise.all([leagueOf(S2P.clean), leagueOf(S2P.noisy), abci("vm/qeval", S2P.checked + ".ClaimsJSON(0,0)")]);
+    return a.done >= 15 && b.done >= 15;
+  } catch { return false; }
+}
+if (SEASON_AUTO) {
+  let season = 1, why = "";
+  try {
+    const marked = (() => { try { return fs.readFileSync(SEASON_FILE, "utf8").trim() === "2"; } catch { return false; } })();
+    const [left, live2] = await Promise.race([Promise.all([s1Left(), season2Live()]), new Promise((_, no) => setTimeout(() => no(new Error("no answer in 30 s")), 30_000))]);
+    if (live2 && (left <= 0 || marked)) season = 2;
+    why = "season 1 has " + left + " places left; season 2 is " + (live2 ? "live" : "not live") + (marked ? "; this machine switched to season 2 before" : "");
+  } catch (e) { why = "could not read the leagues (" + String(e.message || e).slice(0, 120) + "): season 1 for now; app/eco.mjs checks again"; }
+  process.env.ECO_SEASON = String(season);
+  if (season === 2) Object.assign(process.env, { ECOLEAGUE: S2P.clean, NOISY_LEAGUE: S2P.noisy, CHECKED: S2P.checked });
+  console.log("season: " + season + " (auto: " + why + ")");
+}
 // ---------- the ecology (app/eco.mjs): /api/eco/*; its claims (app/claims.mjs): /api/eco/claims* ----------
 const claims = claimsApi({ persist, asMap, abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, locked, call, callMany, balance, body, clientIp, getLane: TREASURY ? getLane : null,
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) });
@@ -1022,10 +1059,11 @@ Object.assign(handlers, claims.handlers);
 // season 2 (ECO_SEASON=2, with ECOLEAGUE, NOISY_LEAGUE and CHECKED set to the season2 realms): season 1's leagues are
 // full (45 entries) and stay as they are; their claims are served read-only under /api/eco/s1/*
 const ECO_SEASON = +process.env.ECO_SEASON || 1;
-const S1A = "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", S1 = { checked: `gno.land/r/${S1A}/checked/ecology`, clean: `gno.land/r/${S1A}/ecoleague/v1`, noisy: `gno.land/r/${S1A}/noisy/league` };
-if (ECO_SEASON === 2) Object.assign(handlers, claimsApi({ abci, unq, cached, get rpc() { return RPC; }, gnoweb: GNOWEB, hasTreasury: () => false },
-  { realm: S1.checked, leagues: { clean: S1.clean, noisy: S1.noisy }, readOnly: true, prefix: "/api/eco/s1" }).handlers,
-  { // season 1's leagues: entries after the 15 programs of 1980, of their 45 (LeagueJSON of each, read from the chain)
+const s1cached = (k, ms, fn) => cached("s1:" + k, ms, fn);
+const s1claims = ECO_SEASON === 2 ? claimsApi({ abci, unq, cached: s1cached, get rpc() { return RPC; }, gnoweb: GNOWEB, hasTreasury: () => false },
+  { realm: S1.checked, leagues: { clean: S1.clean, noisy: S1.noisy }, readOnly: true, prefix: "/api/eco/s1" }) : null;
+if (s1claims) Object.assign(handlers, s1claims.handlers);
+Object.assign(handlers, { // season 1's leagues: entries after the 15 programs of 1980, of their 45 (LeagueJSON of each, read from the chain)
     "GET /api/eco/s1/room": () => cached("s1-room", 60_000, async () => {
       const lj = async (p) => { const x = JSON.parse(unq(await abci("vm/qeval", p + ".LeagueJSON()"))); return { entries: x.size - 15, max: x.maxEntries }; };
       const [clean, noisy] = await Promise.all([lj(S1.clean), lj(S1.noisy).catch(() => null)]);
@@ -1034,7 +1072,18 @@ if (ECO_SEASON === 2) Object.assign(handlers, claimsApi({ abci, unq, cached, get
   });
 Object.assign(handlers, ecoApi({ persist, asMap, boot: BOOT, claims, abci, unq, bad, cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, callMany, simulate, getLane: TREASURY ? getLane : null, getTables: TREASURY ? getTables : null, withProgram: (files, fn) => game.withProgram(files, fn), addpkg, isLive, fund, sweep, guest, balance, body,
   cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE,
+  season: { auto: SEASON_AUTO, switchAt: SWITCH_AT, file: SEASON_FILE, s1Left, season2Live, save: saveState },
   hasTreasury: () => !!TREASURY, getTreasury: async () => (treasury = treasury || (await ensureKey(TREASURY))) }));
+// season 2: season 1's ecology pages, read-only, under /api/eco/s1/* (its leagues, populations, replays, programs);
+// the same code as /api/eco/*, on season 1's realms, with no key, no ticks, no slots and no releases
+if (s1claims) {
+  const s1eco = ecoApi({ asMap, boot: BOOT, claims: s1claims, abci, unq, bad, cached: s1cached, bust, chain: CHAIN, get rpc() { return RPC; }, gnoweb: GNOWEB, step, jobs, locked, call, callMany, simulate,
+    getLane: null, getTables: null, withProgram: (files, fn) => game.withProgram(files, fn), addpkg, isLive, fund, sweep, guest, balance, body,
+    cleanName, paramMismatch, normalizeBody, tooBig, slugify, wrap, WrapError, chainError, clientIp, height, reserve: RESERVE, readOnly: true,
+    env: { ECO_SEASON: "1", ECOLEAGUE: S1.clean, NOISY_LEAGUE: S1.noisy, ECODRY: "", TABLES: "off", ECO_TICK: "off", RESUME: "off" },
+    hasTreasury: () => false, getTreasury: async () => { throw new Error("read-only"); } });
+  for (const [k, fn] of Object.entries(s1eco)) if (k.startsWith("GET /api/eco/")) { const k1 = k.replace("/api/eco/", "/api/eco/s1/"); if (!handlers[k1]) handlers[k1] = fn; }
+}
 // ---------- "Play it yourself" (app/game.mjs), the share cards (app/card.mjs), the MCP server (app/mcp.mjs) ----------
 // a rule table's program page and game opponent: the table's own code (app/tables.mjs tableBody), wrapped as a realm
 async function tableSource(p) {
