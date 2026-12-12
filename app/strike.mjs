@@ -186,10 +186,11 @@ export function strikeApi(h) {
         const d = new Date().toISOString().slice(0, 10);
         if (bounty.day !== d) Object.assign(bounty, { day: d, n: 0 });
         const openMine = all().some((c) => c.status === "open" && c.poster === key.addr);
+        // the cap counts the bounty key's claims on chain in the last 24,000 blocks (about a day), so a deploy does not reset it
+        bounty.n = all().filter((c) => c.poster === key.addr && c.posted > st.height - 24_000).length;
         if (Date.now() >= bounty.nextAt && !openMine && bounty.n < BOUNTY_PER_DAY) {
           const bal = await h.balance(key.addr);
           if (bal < BOUNTY_BOND + BOUNTY_FLOOR) { bounty.nextAt = Date.now() + 30 * 60_000; note("bounty key low", bal); return; }
-          bounty.n++;
           const seed = "strike-a-lie bounty: a deliberately wrong claim by the Arena of Realms bounty bot (ours), " + new Date().toISOString();
           const r = await postLie(key, { kind: "step", bond: BOUNTY_BOND, memo: MEMO.bountyLie, seed });
           bounty.last = { id: r.id, height: r.height, hash: r.hash, at: new Date().toISOString() };

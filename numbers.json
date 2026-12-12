@@ -2877,7 +2877,7 @@
  },
  "strike": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
-  "height": 1815415,
+  "height": 1815696,
   "rules": {
    "window": 300,
    "minBond": 100000,
@@ -2888,34 +2888,34 @@
    "txGasCap": 3000000000
   },
   "tally": {
-   "claims": 7,
-   "lies": 6,
-   "struck": 4,
+   "claims": 10,
+   "lies": 9,
+   "struck": 8,
    "medianBlocksToStrike": 23.5,
    "blocksToStrike": {
-    "min": 3,
-    "max": 202
+    "min": 1,
+    "max": 209
    },
-   "strikers": 4,
-   "strikersOurs": 4,
+   "strikers": 6,
+   "strikersOurs": 6,
    "strikersGuest": 0,
    "strikersOther": 0,
-   "strikesOurs": 4,
+   "strikesOurs": 8,
    "strikesGuest": 0,
    "strikesOther": 0,
-   "bountyLies": 1
+   "bountyLies": 2
   },
   "strikeGas": {
-   "n": 4,
-   "min": 27964797,
-   "median": 28358433,
+   "n": 8,
+   "min": 21712668,
+   "median": 28215916,
    "max": 28393432
   },
   "postGas": {
-   "n": 7,
+   "n": 10,
    "min": 118702486,
-   "median": 119130414,
-   "max": 119570123
+   "median": 119330003.5,
+   "max": 119978000
   },
   "hashchain": {
    "check100": {
@@ -3055,7 +3055,42 @@
    },
    "verdict": "every deployed user's heaviest single-interval re-run is below the 3B cap; no new package version is needed"
   },
-  "reader": null,
-  "watcherTest": null
+  "reader": {
+   "path": "gno.land/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders",
+   "key": "claimreader g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7 (a second key of ours; not tavern or the treasury)",
+   "submitted": {
+    "height": 1815673,
+    "tx": "7TEns4Bhx+vVmM6lZg/LdMu+snVO+S8lBfxx4Y7OYZk=",
+    "gasUsed": 10372239,
+    "at": "2026-12-12T21:54:41.233Z"
+   },
+   "live": false,
+   "approver": "Onyx's package approver (gpas.onyx.testnets.gno.land) degraded since about 05:11 UTC; the package waits for it",
+   "tests": {
+    "filetest": "gno/tests/eco16_finalleaders PASS (Daytona via drun)",
+    "gnodev": ".exp/gnodev16.sh: Record refused while Open (claim 0 open until block 373), recorded at block 379 once Final, a second Record refused"
+   },
+   "summary": "Tested in a filetest and on a local gnodev chain (refused while Open, recorded once Final, refused when Struck or Void). Submitted to Onyx at block 1,815,673 (tx 7TEns4Bhx+vVmM6lZg/LdMu+snVO+S8lBfxx4Y7OYZk=); it waits for Onyx's package approver, which has enabled nothing since about 05:11 UTC on 12 December. The app shows it once it is live."
+  },
+  "watcherTest": {
+   "at": "2026-12-12T21:45:20Z",
+   "where": "Daytona sandbox through drun (DRUN_BACKEND=daytona, daytona-small), a fresh directory with no repository and no gnokey on PATH",
+   "command": "GNOKEY_PASSWORD=... npx -y github:ToukoUrsin/arena-of-realms#ecology watch --key tester --home ./h --once",
+   "key": "g17xuvuyasrey5w5n7wj2vxlsmv2z85a9zgmj8pw (ours: a test key made for this, funded with 3 GNOT from tavern)",
+   "lie": {
+    "claim": 8,
+    "posted": 1815512,
+    "by": "tavern (ours), tools/strike-watch.mjs lie"
+   },
+   "strike": {
+    "block": 1815518,
+    "blocksAfterLie": 6,
+    "interval": 11,
+    "gasUsed": 28342565,
+    "tx": "zuS6Uisu72LvbVDfjC1yM/23utGif5e3MwJ5SF93IVc=",
+    "result": "struck"
+   },
+   "summary": "Tested from a fresh directory in a Daytona sandbox (through drun), with no clone and no gnokey on PATH: npx fetched the watcher from the public repository, the watcher fetched gnokey, found claim 8 (a test lie by tavern) wrong from interval 11 and struck it from our test key g17xuv...8pw at block 1,815,518, 6 blocks after the lie (28,342,565 gas)."
+  }
  }
 }

@@ -1,0 +1,17 @@
+{
+ "path": "gno.land/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders",
+ "key": "claimreader g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7 (a second key of ours; not tavern or the treasury)",
+ "submitted": {
+  "height": 1815673,
+  "tx": "7TEns4Bhx+vVmM6lZg/LdMu+snVO+S8lBfxx4Y7OYZk=",
+  "gasUsed": 10372239,
+  "at": "2026-12-12T21:54:41.233Z"
+ },
+ "live": false,
+ "approver": "Onyx's package approver (gpas.onyx.testnets.gno.land) degraded since about 05:11 UTC; the package waits for it",
+ "tests": {
+  "filetest": "gno/tests/eco16_finalleaders PASS (Daytona via drun)",
+  "gnodev": ".exp/gnodev16.sh: Record refused while Open (claim 0 open until block 373), recorded at block 379 once Final, a second Record refused"
+ },
+ "summary": "Tested in a filetest and on a local gnodev chain (refused while Open, recorded once Final, refused when Struck or Void). Submitted to Onyx at block 1,815,673 (tx 7TEns4Bhx+vVmM6lZg/LdMu+snVO+S8lBfxx4Y7OYZk=); it waits for Onyx's package approver, which has enabled nothing since about 05:11 UTC on 12 December. The app shows it once it is live."
+}

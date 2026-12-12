@@ -26,7 +26,8 @@ opens it). Every number below is in `numbers.json` (`strike`, `tools/strike-numb
   our first test runs (before the memo) are listed in `tools/strike-core.mjs` `OUR_KEYS`.
 - **Bounty** (in the app server): the bounty key is the treasury mnemonic's fourth address
   (g1f2gxsgygzpazj43yzjjkvvlemy4czdk2aj5ks7), funded with 40 GNOT from tavern (block 1,814,856) and 15 more (block 1815483). At random times
-  (exponential, mean 60 min, kept between 20 and 180 min; at most one open at a time and 18 a day, fly.eco.toml) it posts a wrong claim
+  (exponential, mean 60 min, kept between 20 and 180 min; at most one open at a time and 18 in the last 24,000 blocks,
+  counted on chain so a deploy does not reset it; fly.eco.toml) it posts a wrong claim
   with a 1 GNOT bond, memo "strike-a-lie bounty: ... (Arena of Realms, ours)". The same key is our backstop: it strikes any
   wrong open claim only after 200 of its 300 blocks, so the page's visitors and outside watchers can win first. A lie
   costs the poster about 0.49 GNOT besides the bond (0.14 fee, about 0.31 storage deposit; measured on claim 1), so 18 a
@@ -37,7 +38,10 @@ opens it). Every number below is in `numbers.json` (`strike`, `tools/strike-numb
 - **Open watcher**: `tools/strike-watch.mjs` (Node 18+, no packages; fetches gnokey v1.8.1 if it is not on PATH), run
   as `npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY` (root `package.json` `bin`); `lie` posts a
   test lie, `status` prints the tally. Tested on the box against Onyx: posted claim 1 and struck it 3 blocks later
-  (28,348,876 gas). Fresh-directory test on drun: see below.
+  (28,348,876 gas). From a fresh directory in a Daytona sandbox through drun (no clone, no gnokey on PATH): npx fetched
+  the watcher from GitHub, the watcher fetched gnokey, found claim 8 (a test lie by tavern) wrong from interval 11 and
+  struck it from our test key g17xuvuyasrey5w5n7wj2vxlsmv2z85a9zgmj8pw at block 1,815,518, 6 blocks after the lie
+  (28,342,565 gas; `ref/strike/watcher-test.json`). Fly and the box were full tonight; `DRUN_BACKEND=daytona` ran it.
 - **Every claim stays challengeable** (`tools/strike-gas.mjs`, `tools/strike-bound.mjs`, by gnokey `-simulate only`):
   heaviest single-interval re-run per user: checked/hashchain 27.2M (1,000 hashes, 0.91% of 3B), addclaimcheck 28.2M
   (100 steps, 0.94%; its first claim, 10,000 steps, posted at block 1,815,307 for the measurement), checked/ecology 318.4M
@@ -48,7 +52,10 @@ opens it). Every number below is in `numbers.json` (`strike`, `tools/strike-numb
 - **A realm that is not the poster's** (`gno/r/g1ecg734ung4wcxxz9wy6ldy7nn6m952nakfwfc7/finalleaders`, key
   `claimreader`, mnemonic in hsec GNO_CLAIMREADER_MNEMONIC): records a world's population leader from a checked/ecology
   claim only when it is Final, through typed cross-realm calls (`ClaimJSON`, the league's `Get`); Open waits, Struck and
-  Void are refused. Filetest `gno/tests/eco16_finalleaders`. The page shows it only once Onyx has enabled it.
+  Void are refused. Tests (Daytona through drun): filetest `gno/tests/eco16_finalleaders` PASS (Open refused, Final
+  recorded, recorded twice refused, a replay refused, Struck and Void refused, `gno lint` clean) and a local gnodev chain
+  (`.exp/gnodev16.sh`: season 1 founded, a population claim posted to checked/ecology, Record refused while Open,
+  recorded once Final). The page shows it only once Onyx has enabled it.
 - **Threat model**: README and page (bond against the cost of catching, the window, nobody watching, censorship,
   liveness, Open/Final/Struck/Void as a reader sees them, the per-interval gas bound, data on chain).
 - **numbers.mjs** now asks several RPCs in turn (Onyx's main RPC answered 502 tonight) and, when no node answers
