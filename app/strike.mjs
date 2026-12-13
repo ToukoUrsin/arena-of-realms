@@ -202,6 +202,7 @@ export function strikeApi(h) {
         // a new bounty lie: at a random time, one open at a time, a few a day, while the key has the GNOT
         const d = new Date().toISOString().slice(0, 10);
         if (bounty.day !== d) Object.assign(bounty, { day: d, n: 0 });
+        if (!bounty.paceAt || Date.now() - bounty.paceAt > 60_000) { bounty.paceAt = Date.now(); pace(await h.balance(key.addr)); if (bounty.nextAt > Date.now() + BOUNTY_MEAN_MIN * 60_000) bounty.nextAt = Date.now() + BOUNTY_MEAN_MIN * 60_000; }
         const openMine = all().some((c) => c.status === "open" && c.poster === key.addr);
         // the cap counts the bounty key's claims on chain in the last 24,000 blocks (about a day), so a deploy does not reset it
         bounty.n = all().filter((c) => c.poster === key.addr && c.posted > st.height - 24_000).length;
