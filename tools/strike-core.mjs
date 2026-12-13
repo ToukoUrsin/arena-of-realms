@@ -29,9 +29,18 @@ export const BACKSTOP = 280;
 export const OUR_KEYS = ["g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c", "g147d0z668v6fdul728uj3zxv5ct6yvxuna84xfd", "g1t4apr8y052jnpdhzwzla0ewt08kkecvp6drxrj",
   "g1tsk0tprfgca6zxfza9efem3ycdtmjxc53wg67n", "g1f2gxsgygzpazj43yzjjkvvlemy4czdk2aj5ks7", "g1qnmntc3ld8az3ndq0snvszmg62f5gktflfdf5y",
   "g1kw5q7u2acs2n09n62jwd84lqgcq59qw7w2pdv4", "g10gvxja2tr4tf539cvrjspfadlsduhm8jgs0f9p",
-  "g17xuvuyasrey5w5n7wj2vxlsmv2z85a9zgmj8pw"]; // the last: our key for testing the open watcher from a fresh machine
-// how a transaction's memo or its sender says who it is: ours, a page visitor's guest key, or anyone else
-export const kindOf = (addr, memo = "") => (OUR_KEYS.includes(addr) || /\(Arena of Realms, ours\)/.test(memo) ? "ours" : /guest key held by hk-gnome-tavern-eco/.test(memo) ? "guest" : "other");
+  "g17xuvuyasrey5w5n7wj2vxlsmv2z85a9zgmj8pw", // our key for testing the open watcher from a fresh machine
+  // guest keys of our own builder tests through the page (their memos say so; listed so a missing memo never makes them "other")
+  "g1s397f3slsrefputpf4q2famsdh6m55k7r370y5", "g1f9qkrasry6nafy39kth7v3s2a4qha9e4phxgfj", "g1ln4kpa4g9vk9rws5def5s36dy6ehknmw0ac0f2"];
+// test keys the page made for browsers (the server holds them) that have struck or posted so far; all of them our own testing
+// to date. Listed so they stay "page test keys" even when a memo cannot be read
+export const PAGE_KEYS = ["g1qpyf44avtfne7xw8k5td77u8t3ej82rfngnyyv", "g1ny9a2uq0peuz0fvre34m4pzshzd9ml76dp48e4", "g1gecpgn4e3q75mxwzrdccs0gy6eg0a54uspfw5f",
+  "g15whjr82ulc45lqaw6wwjhz7fu903uuh2yrpnch", "g14qktjluthrvtsnfzew9sm5fkfjp8tt2d7ku8ws", "g1kw5q7u2acs2n09n62jwd84lqgcq59qw7w2pdv4", "g10gvxja2tr4tf539cvrjspfadlsduhm8jgs0f9p"];
+// who sent a transaction: "ours" (a key we hold: builder, treasury, bounty and backstop, test agents, watcher test),
+// "guest" (a test key the page holds for a browser), "other" (anyone else: only when the transaction's memo was read and
+// names neither), or "unread" (its transaction is not read yet: never counted as other)
+export const kindOf = (addr, memo) => OUR_KEYS.includes(addr) || /\(Arena of Realms, ours\)/.test(memo || "") ? "ours"
+  : PAGE_KEYS.includes(addr) || /guest key held by hk-gnome-tavern-eco/.test(memo || "") ? "guest" : memo === undefined ? "unread" : "other";
 export { leaf, proof, root, points, at, firstWrong, hex, csv };
 
 const sha = (b) => createHash("sha256").update(b).digest();

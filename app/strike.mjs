@@ -97,16 +97,17 @@ export function strikeApi(h) {
   const txOf = (pred) => st.txs.find((t) => (t.messages || []).some((m) => pred(m.value || {}, t)));
   const postTx = (c) => txOf((v, t) => v.func === "Post" && t.block_height === c.posted && v.args && v.args[3] === c.final);
   const strikeTx = (c) => txOf((v, t) => v.func === "Check" && t.block_height === c.struckAt && v.caller === c.challenger && v.args && +v.args[0] === c.id);
-  const kindOf = (addr, memo = "") => (OURS.has(addr) || /\(Arena of Realms, ours\)/.test(memo) ? "ours" : /guest key held by hk-gnome-tavern-eco/.test(memo) ? "guest" : "other");
+  // a striker's kind from its address and, when the indexer has it, the strike's memo (strike-core kindOf)
+  const kindOf = (addr, memo) => (OURS.has(addr) ? "ours" : S.kindOf(addr, memo));
   const txLink = (hash) => hash ? S.GNOSCAN + "/transactions/details?txhash=" + encodeURIComponent(hash) + "&chainId=onyx-1" : null;
   function view(c) {
     const v = verdicts.get(c.id), p = postTx(c), s = c.status === "struck" ? strikeTx(c) : null;
-    const memo = p?.memo || "", poster = kindOf(c.poster, memo);
+    const memo = p ? p.memo || "" : undefined, poster = kindOf(c.poster, memo);
     return { id: c.id, status: c.status, poster: c.poster, posterKind: poster, bounty: /bounty/.test(memo), memo: memo || undefined, bond: c.bond, posted: c.posted, until: c.until,
       steps: c.steps, every: c.every, points: c.points, wrongFrom: v ? v.interval : null, right: v ? v.interval < 0 : null,
       post: p ? { hash: p.hash, link: txLink(p.hash), gasUsed: +p.gas_used } : null,
       struckAt: c.struckAt || undefined, blocksToStrike: c.struckAt ? c.struckAt - c.posted : undefined, interval: c.status === "struck" ? c.interval : undefined,
-      challenger: c.challenger || undefined, challengerKind: c.challenger ? kindOf(c.challenger, s?.memo) : undefined,
+      challenger: c.challenger || undefined, challengerKind: c.challenger ? kindOf(c.challenger, s ? s.memo || "" : undefined) : undefined,
       strike: s ? { hash: s.hash, link: txLink(s.hash), gasUsed: +s.gas_used } : null };
   }
   function tally() {
@@ -114,17 +115,17 @@ export function strikeApi(h) {
     const struck = all().filter((c) => c.status === "struck");
     const d = struck.map((c) => c.struckAt - c.posted).sort((a, b) => a - b);
     const by = new Map();
-    for (const c of struck) { const k = kindOf(c.challenger, strikeTx(c)?.memo); const e = by.get(c.challenger) || { address: c.challenger, kind: k, strikes: 0 }; e.strikes++; if (k !== "other") e.kind = k; by.set(c.challenger, e); }
+    for (const c of struck) { const k = kindOf(c.challenger, (strikeTx(c) ? strikeTx(c).memo || "" : undefined)); const e = by.get(c.challenger) || { address: c.challenger, kind: k, strikes: 0 }; e.strikes++; const rank = { ours: 3, guest: 2, other: 1, unread: 0 }; if (rank[k] > rank[e.kind]) e.kind = k; by.set(c.challenger, e); }
     const addrs = [...by.values()];
     const gasOf = (f) => st.txs.filter((t) => t.messages?.length === 1 && t.messages[0].value?.func === f).map((t) => +t.gas_used);
     const checks1000 = struck.filter((c) => c.every === 1000).map((c) => strikeTx(c)).filter(Boolean).map((t) => +t.gas_used).sort((a, b) => a - b);
     return { claims: all().length, lies: lies.length, struck: struck.length, open: all().filter((c) => c.status === "open").length, openLies: lies.filter((c) => c.status === "open").length,
       medianBlocksToStrike: d.length ? (d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2) : null, blocksToStrike: d.length ? { min: d[0], max: d.at(-1) } : null,
-      strikers: addrs.length, strikersOurs: addrs.filter((a) => a.kind === "ours").length, strikersGuest: addrs.filter((a) => a.kind === "guest").length, strikersOther: addrs.filter((a) => a.kind === "other").length,
-      strikesOurs: struck.filter((c) => kindOf(c.challenger, strikeTx(c)?.memo) === "ours").length, strikesGuest: struck.filter((c) => kindOf(c.challenger, strikeTx(c)?.memo) === "guest").length,
-      strikesOther: struck.filter((c) => kindOf(c.challenger, strikeTx(c)?.memo) === "other").length,
+      strikers: addrs.length, strikersOurs: addrs.filter((a) => a.kind === "ours").length, strikersGuest: addrs.filter((a) => a.kind === "guest").length, strikersOther: addrs.filter((a) => a.kind === "other").length, strikersUnread: addrs.filter((a) => a.kind === "unread").length,
+      strikesOurs: struck.filter((c) => kindOf(c.challenger, (strikeTx(c) ? strikeTx(c).memo || "" : undefined)) === "ours").length, strikesGuest: struck.filter((c) => kindOf(c.challenger, (strikeTx(c) ? strikeTx(c).memo || "" : undefined)) === "guest").length,
+      strikesOther: struck.filter((c) => kindOf(c.challenger, (strikeTx(c) ? strikeTx(c).memo || "" : undefined)) === "other").length,
       bountyLies: all().filter((c) => /bounty/.test(postTx(c)?.memo || "")).length,
-      liesBy: (() => { const o = { ours: 0, guest: 0, other: 0 }; for (const c of lies) o[kindOf(c.poster, postTx(c)?.memo)]++; return o; })(),
+      liesBy: (() => { const o = { ours: 0, guest: 0, other: 0 }; for (const c of lies) { const k = kindOf(c.poster, postTx(c) ? postTx(c).memo || "" : undefined); o[k] = (o[k] || 0) + 1; } return o; })(),
       strikeGas: checks1000.length ? { n: checks1000.length, min: checks1000[0], median: checks1000[Math.floor((checks1000.length - 1) / 2)], max: checks1000.at(-1) } : null,
       postGas: (() => { const g = gasOf("Post").sort((a, b) => a - b); return g.length ? { n: g.length, median: g[Math.floor((g.length - 1) / 2)] } : null; })(),
       by: addrs };

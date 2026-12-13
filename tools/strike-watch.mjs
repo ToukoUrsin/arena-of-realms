@@ -114,7 +114,7 @@ if (cmd === "status") {
   const by = {};
   for (const c of struck) {
     const tx = txs.find((t) => t.block_height === c.struckAt && (t.messages || []).some((m) => m.value?.func === "Check" && m.value?.caller === c.challenger)) || {};
-    by[c.challenger] = by[c.challenger] || { strikes: 0, kind: S.kindOf(c.challenger, tx.memo) };
+    by[c.challenger] = by[c.challenger] || { strikes: 0, kind: S.kindOf(c.challenger, tx.hash ? tx.memo || "" : undefined) };
     by[c.challenger].strikes++;
   }
   console.log(JSON.stringify({ realm: S.HASHCHAIN, height: h, claims: all.length, lies: lies.length, struck: struck.length, open: all.filter((c) => c.status === "open").length,

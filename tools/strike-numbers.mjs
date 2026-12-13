@@ -17,7 +17,7 @@ export async function strikeNumbers(ROOT) {
   const lies = claims.filter((c) => { if (c.status === "struck") return true; const p = S.postOf(c, txs); return p && S.verdict(p).interval >= 0; });
   const d = struck.map((c) => c.struckAt - c.posted).sort((a, b) => a - b);
   const by = {};
-  for (const c of struck) { const k = kind(c.challenger, strikeTx(c).memo); by[c.challenger] = by[c.challenger] || { kind: k, strikes: 0 }; by[c.challenger].strikes++; }
+  for (const c of struck) { const tx = strikeTx(c), k = kind(c.challenger, tx.hash ? tx.memo || "" : undefined); by[c.challenger] = by[c.challenger] || { kind: k, strikes: 0 }; by[c.challenger].strikes++; }
   const sg = struck.filter((c) => c.every === 1000).map((c) => +strikeTx(c).gas_used).filter(Boolean).sort((a, b) => a - b);
   const posts = txs.filter((t) => t.messages?.length === 1 && t.messages[0].value?.func === "Post").map((t) => +t.gas_used).sort((a, b) => a - b);
   const bountyLies = claims.filter((c) => /bounty/.test(memoOf((v, t) => v.func === "Post" && t.block_height === c.posted && v.args?.[3] === c.final).memo || "")).length;
@@ -33,7 +33,7 @@ export async function strikeNumbers(ROOT) {
   return {
     realm: S.HASHCHAIN, height, rules: { backstopAfter: S.BACKSTOP, window: S.WINDOW, minBond: S.MIN_BOND, maxEvery: S.MAX_EVERY, maxPoints: S.MAX_POINTS, lieSteps: S.STEPS, lieEvery: S.EVERY, txGasCap: S.TX_GAS_CAP },
     tally: { claims: claims.length, lies: lies.length, struck: struck.length, medianBlocksToStrike: med(d), blocksToStrike: d.length ? { min: d[0], max: d.at(-1) } : null,
-      strikers: vals.length, strikersOurs: vals.filter((x) => x.kind === "ours").length, strikersGuest: vals.filter((x) => x.kind === "guest").length, strikersOther: vals.filter((x) => x.kind === "other").length,
+      strikers: vals.length, strikersOurs: vals.filter((x) => x.kind === "ours").length, strikersGuest: vals.filter((x) => x.kind === "guest").length, strikersOther: vals.filter((x) => x.kind === "other").length, strikersUnread: vals.filter((x) => x.kind === "unread").length,
       strikesOurs: vals.filter((x) => x.kind === "ours").reduce((s, x) => s + x.strikes, 0), strikesGuest: vals.filter((x) => x.kind === "guest").reduce((s, x) => s + x.strikes, 0),
       strikesOther: vals.filter((x) => x.kind === "other").reduce((s, x) => s + x.strikes, 0), bountyLies },
     strikeGas: sg.length ? { n: sg.length, min: sg[0], median: med(sg), max: sg.at(-1) } : null,

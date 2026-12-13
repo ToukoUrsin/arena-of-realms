@@ -44,7 +44,8 @@ function renderTally() {
   if (t.strikersGuest) parts.push(n(t.strikersGuest) + " of the page's test keys (any browser; so far our own testing; " + n(t.strikesGuest) + " strikes)");
   parts.push(t.strikersOther ? n(t.strikersOther) + " other addresses (" + n(t.strikesOther) + " strikes)" : "none by any other address yet");
   const lb = t.liesBy || {}, by = (o, g, x) => [o ? n(o) + " ours" : "", g ? n(g) + " from the page's test keys (any browser; so far our own testing)" : "", x ? n(x) + " by other addresses" : "none by other addresses yet"].filter(Boolean).join(", ");
-  $("sc-who").innerHTML = "Lies posted: " + by(lb.ours, lb.guest, lb.other) + ". Struck by: " + by(t.strikesOurs, t.strikesGuest, t.strikesOther) + ". From the chain at block " + n(S.height) + (catchGas() ? "; a catch re-runs 1,000 hashes for " + mgas(catchGas()) + " gas" : "") + ".";
+  const unread = t.strikersUnread ? " (" + n(t.strikersUnread) + " striking addresses not attributed yet: their transactions are still being read)" : "";
+  $("sc-who").innerHTML = "Lies posted: " + by(lb.ours, lb.guest, lb.other) + ". Struck by: " + by(t.strikesOurs, t.strikesGuest, t.strikesOther) + unread + ". From the chain at block " + n(S.height) + (catchGas() ? "; a catch re-runs 1,000 hashes for " + mgas(catchGas()) + " gas" : "") + ".";
 }
 
 function renderLimits() {
