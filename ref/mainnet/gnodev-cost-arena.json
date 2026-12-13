@@ -1,0 +1,314 @@
+[
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+  "ok": true,
+  "gas": 8981635,
+  "delta": 9357,
+  "storageFee": 935700,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena",
+  "ok": true,
+  "gas": 55276293,
+  "delta": 55071,
+  "storageFee": 5507100,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/tft",
+  "ok": true,
+  "gas": 6190400,
+  "delta": 2587,
+  "storageFee": 258700,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/tidemanchieruzzi",
+  "ok": true,
+  "gas": 8177850,
+  "delta": 2892,
+  "storageFee": 289200,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/nydegger",
+  "ok": true,
+  "gas": 6987695,
+  "delta": 3721,
+  "storageFee": 372100,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/grofman",
+  "ok": true,
+  "gas": 6288133,
+  "delta": 2635,
+  "storageFee": 263500,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/shubik",
+  "ok": true,
+  "gas": 6646317,
+  "delta": 2623,
+  "storageFee": 262300,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/steinrapoport",
+  "ok": true,
+  "gas": 6704539,
+  "delta": 2707,
+  "storageFee": 270700,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/grudger",
+  "ok": true,
+  "gas": 6314983,
+  "delta": 2635,
+  "storageFee": 263500,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/davis",
+  "ok": true,
+  "gas": 6290094,
+  "delta": 2611,
+  "storageFee": 261100,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/graaskamp",
+  "ok": true,
+  "gas": 7455101,
+  "delta": 2662,
+  "storageFee": 266200,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/downing",
+  "ok": true,
+  "gas": 7150906,
+  "delta": 2638,
+  "storageFee": 263800,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/feld",
+  "ok": true,
+  "gas": 6377958,
+  "delta": 2599,
+  "storageFee": 259900,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/joss",
+  "ok": true,
+  "gas": 6278643,
+  "delta": 2599,
+  "storageFee": 259900,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/tullock",
+  "ok": true,
+  "gas": 6375761,
+  "delta": 2635,
+  "storageFee": 263500,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/anonymous",
+  "ok": true,
+  "gas": 6242679,
+  "delta": 2659,
+  "storageFee": 265900,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/classic/random",
+  "ok": true,
+  "gas": 6168038,
+  "delta": 2623,
+  "storageFee": 262300,
+  "result": ""
+ },
+ {
+  "label": "legend Enter tft",
+  "ok": true,
+  "gas": 5223260,
+  "delta": 2089,
+  "storageFee": 208900,
+  "result": "0 int"
+ },
+ {
+  "label": "legend Enter tidemanchieruzzi",
+  "ok": true,
+  "gas": 5795048,
+  "delta": 1812,
+  "storageFee": 181200,
+  "result": "1 int"
+ },
+ {
+  "label": "legend Enter nydegger",
+  "ok": true,
+  "gas": 5906195,
+  "delta": 1783,
+  "storageFee": 178300,
+  "result": "2 int"
+ },
+ {
+  "label": "legend Enter grofman",
+  "ok": true,
+  "gas": 6227057,
+  "delta": 1779,
+  "storageFee": 177900,
+  "result": "3 int"
+ },
+ {
+  "label": "legend Enter shubik",
+  "ok": true,
+  "gas": 6567359,
+  "delta": 1776,
+  "storageFee": 177600,
+  "result": "4 int"
+ },
+ {
+  "label": "legend Enter steinrapoport",
+  "ok": true,
+  "gas": 7068959,
+  "delta": 1803,
+  "storageFee": 180300,
+  "result": "5 int"
+ },
+ {
+  "label": "legend Enter grudger",
+  "ok": true,
+  "gas": 7406973,
+  "delta": 1790,
+  "storageFee": 179000,
+  "result": "6 int"
+ },
+ {
+  "label": "legend Enter davis",
+  "ok": true,
+  "gas": 7563380,
+  "delta": 1773,
+  "storageFee": 177300,
+  "result": "7 int"
+ },
+ {
+  "label": "legend Enter graaskamp",
+  "ok": true,
+  "gas": 7967417,
+  "delta": 1786,
+  "storageFee": 178600,
+  "result": "8 int"
+ },
+ {
+  "label": "legend Enter downing",
+  "ok": true,
+  "gas": 8303052,
+  "delta": 1779,
+  "storageFee": 177900,
+  "result": "9 int"
+ },
+ {
+  "label": "legend Enter feld",
+  "ok": true,
+  "gas": 8572520,
+  "delta": 1773,
+  "storageFee": 177300,
+  "result": "10 int"
+ },
+ {
+  "label": "legend Enter joss",
+  "ok": true,
+  "gas": 8912864,
+  "delta": 1780,
+  "storageFee": 178000,
+  "result": "11 int"
+ },
+ {
+  "label": "legend Enter tullock",
+  "ok": true,
+  "gas": 9297917,
+  "delta": 1787,
+  "storageFee": 178700,
+  "result": "12 int"
+ },
+ {
+  "label": "legend Enter anonymous",
+  "ok": true,
+  "gas": 9668857,
+  "delta": 1794,
+  "storageFee": 179400,
+  "result": "13 int"
+ },
+ {
+  "label": "legend Enter random",
+  "ok": true,
+  "gas": 9966333,
+  "delta": 1784,
+  "storageFee": 178400,
+  "result": "14 int"
+ },
+ {
+  "label": "arena SetLegends",
+  "ok": true,
+  "gas": 20294365,
+  "delta": 1471,
+  "storageFee": 147100,
+  "result": ""
+ },
+ {
+  "label": "arena Start",
+  "ok": true,
+  "gas": 16155599,
+  "delta": 15796,
+  "storageFee": 1579600,
+  "result": ""
+ },
+ {
+  "label": "arena Step 120 matches",
+  "ok": true,
+  "gas": 1717201981,
+  "delta": 124,
+  "storageFee": 12400,
+  "result": "480 int"
+ },
+ {
+  "label": "arena Step 120 matches",
+  "ok": true,
+  "gas": 1705164141,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "360 int"
+ },
+ {
+  "label": "arena Step 120 matches",
+  "ok": true,
+  "gas": 1705027151,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "240 int"
+ },
+ {
+  "label": "arena Step 120 matches",
+  "ok": true,
+  "gas": 1710297831,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "120 int"
+ },
+ {
+  "label": "arena Step 120 matches",
+  "ok": true,
+  "gas": 1707913407,
+  "delta": 883,
+  "storageFee": 88300,
+  "result": "0 int"
+ }
+]

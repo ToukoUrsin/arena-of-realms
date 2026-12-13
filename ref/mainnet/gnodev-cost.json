@@ -1,0 +1,658 @@
+[
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+  "ok": true,
+  "gas": 8981635,
+  "delta": 9357,
+  "storageFee": 935700,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
+  "ok": true,
+  "gas": 28084940,
+  "delta": 20942,
+  "storageFee": 2094200,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
+  "ok": true,
+  "gas": 12357002,
+  "delta": 12953,
+  "storageFee": 1295300,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+  "ok": true,
+  "gas": 27047629,
+  "delta": 17638,
+  "storageFee": 1763800,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/arena",
+  "ok": true,
+  "gas": 55276341,
+  "delta": 55071,
+  "storageFee": 5507100,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/second",
+  "ok": true,
+  "gas": 33121889,
+  "delta": 32266,
+  "storageFee": 3226600,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
+  "ok": true,
+  "gas": 60671052,
+  "delta": 83561,
+  "storageFee": 8356100,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/noisy/league",
+  "ok": true,
+  "gas": 69796356,
+  "delta": 94148,
+  "storageFee": 9414800,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+  "ok": true,
+  "gas": 35622169,
+  "delta": 33451,
+  "storageFee": 3345100,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
+  "ok": true,
+  "gas": 8389426,
+  "delta": 9903,
+  "storageFee": 990300,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+  "ok": true,
+  "gas": 9659548,
+  "delta": 7489,
+  "storageFee": 748900,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/finalleaders",
+  "ok": true,
+  "gas": 18385002,
+  "delta": 11153,
+  "storageFee": 1115300,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/tft",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7fffc7d06a10, 0x3c}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/tft\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/tidemanchieruzzi",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffd584e59f6, 0x49}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/tidemanchieruzzi\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/nydegger",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7fff19c7ca06, 0x41}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/nydegger\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/grofman",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffcff477a08, 0x40}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/grofman\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/shubik",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7fffd818ca0a, 0x3f}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/shubik\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/steinrapoport",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffe1e4979fc, 0x46}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/steinrapoport\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/grudger",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffd400f7a08, 0x40}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/grudger\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/davis",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7fffbf109a0c, 0x3e}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/davis\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/graaskamp",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffc51874a04, 0x42}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/graaskamp\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/downing",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7fff35beba08, 0x40}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/downing\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/feld",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffe26c10a0e, 0x3d}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/feld\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/joss",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffe69ca9a0e, 0x3d}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/joss\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/tullock",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7fff02a5ea08, 0x40}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/tullock\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/anonymous",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffeb299ca04, 0x42}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/anonymous\""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/1980/random",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "{0x13254c9, 0x9}, {0x7ffc063c4a0a, 0x3f}",
+  "err": "panic: expected user package path for \"MPUserAll\" but got \"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/1980/random\""
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10836196,
+  "delta": 92,
+  "storageFee": 9200,
+  "result": "120 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 15488653,
+  "delta": 333,
+  "storageFee": 33300,
+  "result": "119 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10688201,
+  "delta": 70,
+  "storageFee": 7000,
+  "result": "119 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 28385098,
+  "delta": 331,
+  "storageFee": 33100,
+  "result": "117 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10537670,
+  "delta": 69,
+  "storageFee": 6900,
+  "result": "117 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 43451747,
+  "delta": 330,
+  "storageFee": 33000,
+  "result": "114 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10388044,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "114 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 35810859,
+  "delta": 336,
+  "storageFee": 33600,
+  "result": "110 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10238459,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "110 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 42820478,
+  "delta": 342,
+  "storageFee": 34200,
+  "result": "105 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10089505,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "105 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 62684378,
+  "delta": 348,
+  "storageFee": 34800,
+  "result": "99 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9939242,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "99 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 62967799,
+  "delta": 354,
+  "storageFee": 35400,
+  "result": "92 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9789187,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "92 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 69113921,
+  "delta": 360,
+  "storageFee": 36000,
+  "result": "84 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9640027,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "84 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 102382994,
+  "delta": 366,
+  "storageFee": 36600,
+  "result": "75 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9490311,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "75 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 118867610,
+  "delta": 372,
+  "storageFee": 37200,
+  "result": "65 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9341065,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "65 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 130889631,
+  "delta": 378,
+  "storageFee": 37800,
+  "result": "54 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9191634,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "54 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 120684448,
+  "delta": 384,
+  "storageFee": 38400,
+  "result": "42 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9042389,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "42 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 169667995,
+  "delta": 390,
+  "storageFee": 39000,
+  "result": "29 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 8892886,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "29 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 287623613,
+  "delta": 396,
+  "storageFee": 39600,
+  "result": "15 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 8742958,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "15 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 228277532,
+  "delta": 402,
+  "storageFee": 40200,
+  "result": "0 int"
+ },
+ {
+  "label": "PostPopulation (clean founding run, 41 checkpoints)",
+  "ok": true,
+  "gas": 60547579,
+  "delta": 6613,
+  "storageFee": 661300,
+  "result": "0 int"
+ },
+ {
+  "label": "hashchain Post 500,000 hashes",
+  "ok": true,
+  "gas": 566956038,
+  "delta": 3360,
+  "storageFee": 336000,
+  "result": "0 int"
+ },
+ {
+  "label": "addclaimcheck Post 10,000 steps",
+  "ok": true,
+  "gas": 117607361,
+  "delta": 3300,
+  "storageFee": 330000,
+  "result": "0 int"
+ },
+ {
+  "label": "legend Enter tft",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter tidemanchieruzzi",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter nydegger",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter grofman",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter shubik",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter steinrapoport",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter grudger",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter davis",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter graaskamp",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter downing",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter feld",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter joss",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter tullock",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter anonymous",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "legend Enter random",
+  "ok": false,
+  "gas": 0,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "arena SetLegends",
+  "ok": true,
+  "gas": 8341528,
+  "delta": 1344,
+  "storageFee": 134400,
+  "result": ""
+ },
+ {
+  "label": "arena Start",
+  "ok": false,
+  "gas": 2189357,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ },
+ {
+  "label": "arena Step 30 matches",
+  "ok": false,
+  "gas": 1778587,
+  "delta": 0,
+  "storageFee": 0,
+  "result": "",
+  "err": "--= Error =--"
+ }
+]
