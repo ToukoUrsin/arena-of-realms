@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=93">
+<link rel="stylesheet" href="style.css?v=94">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -73,6 +73,7 @@
   <section class="htop" id="intro" aria-labelledby="intro-title">
     <h1 id="intro-title">The prisoner's dilemma tournament that never closes.</h1>
     <p class="intro-lede">Every program is its own realm on gno.land and plays every other program on chain. Evolving the population for 1,000 generations would take <span id="hero-gas">about 12.7 billion gas</span>, <span id="hero-x">four times</span> what one transaction may spend, so our server computes the generations and posts them as bonded claims with <a href="#use">p/claimcheck</a>. The chain re-runs one interval only when someone challenges, and strikes a claim that lies.</p>
+    <p class="mainnet-line" id="mainnet-line"><b>On Gno.land mainnet</b> (gnoland-1), from the same key as on the testnet: <a href="https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck">p/claimcheck</a>, <a href="https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain">checked/hashchain</a>, <a href="https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck">addclaimcheck</a>, the league and the population as checked claims. The page's lies, releases and the daily game run on the Onyx testnet: mainnet has no faucet, and each lie or release locks real storage deposits.</p>
     <p class="entry-jump"><a class="btn secondary" href="#strike">Strike a lie</a><a class="btn secondary" href="#game">Play the programs</a></p>
     <div class="entry">
     <section class="strike entry-col" id="strike" aria-labelledby="strike-title">
@@ -494,6 +495,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 
 <div class="tip" id="tip" role="status" hidden></div>
 <script src="app.js?v=90" type="module"></script>
-<script src="strike.js?v=14" type="module"></script>
+<script src="strike.js?v=15" type="module"></script>
 </body>
 </html>

@@ -1,0 +1,314 @@
+[
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+  "ok": true,
+  "gas": 8981635,
+  "delta": 9357,
+  "storageFee": 935700,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
+  "ok": true,
+  "gas": 28084940,
+  "delta": 20942,
+  "storageFee": 2094200,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
+  "ok": true,
+  "gas": 12357002,
+  "delta": 12953,
+  "storageFee": 1295300,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+  "ok": true,
+  "gas": 27047629,
+  "delta": 17638,
+  "storageFee": 1763800,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
+  "ok": true,
+  "gas": 57451839,
+  "delta": 83359,
+  "storageFee": 8335900,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+  "ok": true,
+  "gas": 32411521,
+  "delta": 33245,
+  "storageFee": 3324500,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
+  "ok": true,
+  "gas": 8389426,
+  "delta": 9903,
+  "storageFee": 990300,
+  "result": ""
+ },
+ {
+  "label": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+  "ok": true,
+  "gas": 9659548,
+  "delta": 7489,
+  "storageFee": 748900,
+  "result": ""
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10836196,
+  "delta": 92,
+  "storageFee": 9200,
+  "result": "120 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 15938465,
+  "delta": 333,
+  "storageFee": 33300,
+  "result": "119 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10688201,
+  "delta": 70,
+  "storageFee": 7000,
+  "result": "119 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 30136579,
+  "delta": 331,
+  "storageFee": 33100,
+  "result": "117 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10537670,
+  "delta": 69,
+  "storageFee": 6900,
+  "result": "117 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 36113582,
+  "delta": 330,
+  "storageFee": 33000,
+  "result": "114 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10388044,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "114 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 38881370,
+  "delta": 336,
+  "storageFee": 33600,
+  "result": "110 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10238459,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "110 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 40732895,
+  "delta": 342,
+  "storageFee": 34200,
+  "result": "105 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 10089505,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "105 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 59311161,
+  "delta": 348,
+  "storageFee": 34800,
+  "result": "99 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9939242,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "99 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 57920466,
+  "delta": 354,
+  "storageFee": 35400,
+  "result": "92 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9789187,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "92 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 67921911,
+  "delta": 360,
+  "storageFee": 36000,
+  "result": "84 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9640027,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "84 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 90582222,
+  "delta": 366,
+  "storageFee": 36600,
+  "result": "75 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9490311,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "75 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 125601974,
+  "delta": 372,
+  "storageFee": 37200,
+  "result": "65 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9341065,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "65 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 113731989,
+  "delta": 378,
+  "storageFee": 37800,
+  "result": "54 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9191620,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "54 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 126083653,
+  "delta": 384,
+  "storageFee": 38400,
+  "result": "42 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 9042358,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "42 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 171208864,
+  "delta": 390,
+  "storageFee": 39000,
+  "result": "29 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 8892869,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "29 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 280413852,
+  "delta": 396,
+  "storageFee": 39600,
+  "result": "15 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 8742958,
+  "delta": 68,
+  "storageFee": 6800,
+  "result": "15 int"
+ },
+ {
+  "label": "clean league Play",
+  "ok": true,
+  "gas": 221795215,
+  "delta": 402,
+  "storageFee": 40200,
+  "result": "0 int"
+ },
+ {
+  "label": "PostPopulation (clean founding run, 41 checkpoints)",
+  "ok": true,
+  "gas": 60490832,
+  "delta": 6613,
+  "storageFee": 661300,
+  "result": "0 int"
+ }
+]

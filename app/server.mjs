@@ -14,6 +14,7 @@ import * as openLeague from "./league.mjs";
 import { ecoApi } from "./eco.mjs";
 import { claimsApi } from "./claims.mjs";
 import { strikeApi } from "./strike.mjs";
+import { mainnetApi } from "./mainnet.mjs";
 import { gameApi, strategyFile, LEGEND_SLUGS, LEGEND_NAMES } from "./game.mjs";
 import { cardApi } from "./card.mjs";
 import { dailyApi } from "./daily.mjs";
@@ -1082,6 +1083,8 @@ const strike = strikeApi({ rpcs: RPCS, gnoweb: GNOWEB, numbers: NUMBERS, persist
     return bal + amt;
   } });
 Object.assign(handlers, strike.handlers);
+// Gno.land mainnet (app/mainnet.mjs): the deployed packages and their claims, read live
+Object.assign(handlers, mainnetApi().handlers);
 // season 2 (ECO_SEASON=2, with ECOLEAGUE, NOISY_LEAGUE and CHECKED set to the season2 realms): season 1's leagues are
 // full (45 entries) and stay as they are; their claims are served read-only under /api/eco/s1/*
 const ECO_SEASON = +process.env.ECO_SEASON || 1;

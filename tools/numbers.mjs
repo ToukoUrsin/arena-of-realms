@@ -301,6 +301,8 @@ n.noisy = await (async () => {
 n.claims = fs.existsSync(path.join(ROOT, "ref/claims/submission.json")) ? read("ref/claims/submission.json") : null;
 // "Strike a lie" (app/strike.mjs): measured gas of single-interval re-runs and the tally of checked/hashchain (tools/strike-numbers.mjs)
 n.strike = await (await import("./strike-numbers.mjs")).strikeNumbers(ROOT);
+// Gno.land mainnet: our transactions there and the packages' live state (tools/mainnet-numbers.mjs)
+n.mainnet = await (await import("./mainnet-numbers.mjs")).mainnetNumbers(ROOT);
 const out = JSON.stringify(n, null, 1) + "\n";
 const file = path.join(ROOT, "numbers.json");
 if (process.argv.includes("--check")) {

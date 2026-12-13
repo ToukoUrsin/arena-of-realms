@@ -182,3 +182,17 @@ $("sc-open").addEventListener("click", (e) => { const b = e.target.closest(".sc-
 
 load();
 setInterval(() => { if (!document.hidden && !busy) load(); }, 10_000);
+
+// Gno.land mainnet (GET /api/mainnet, read live from rpc.gno.land): the packages, live or waiting for gno.land's
+// package approval, and the population claim there
+async function loadMainnet() {
+  let m;
+  try { m = await api("/api/mainnet"); } catch { return; }
+  const pk = (name) => m.packages.find((p) => p.name === name);
+  const a = (name, text) => { const p = pk(name); return p ? link(p.link, text) + (p.live ? "" : ' <span class="st">(waiting for gno.land\'s package approval)</span>') : esc(text); };
+  const ec = (m.ecologyClaims || []).filter((c) => /population/.test(c.topic));
+  const claim = ec.length ? "; population claim #" + ec[0].id + " (" + n(ec[0].members) + " programs, generations " + n(ec[0].base) + " to " + n(ec[0].base + ec[0].steps) + ") is " + esc(ec[0].status) + (ec[0].status === "open" ? " until block " + n(ec[0].until) : "") : "";
+  $("mainnet-line").innerHTML = "<b>On Gno.land mainnet</b> (gnoland-1" + (m.height ? ", block " + n(m.height) : "") + "), from the same key as on the testnet: " + a("claimcheck", "p/claimcheck") + ", " + a("checked/hashchain", "checked/hashchain") + ", " + a("addclaimcheck", "addclaimcheck") + ", " + a("ecoleague/v1", "the league") + " and " + a("checked/ecology", "the population as checked claims") + claim +
+    ". The page's lies, releases and the daily game run on the Onyx testnet: mainnet has no faucet, and each lie or release locks real storage deposits.";
+}
+loadMainnet(); setInterval(() => { if (!document.hidden) loadMainnet(); }, 60_000);

@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const N = JSON.parse(fs.readFileSync(path.join(ROOT, "numbers.json"), "utf8")).strike;
+const NJ = JSON.parse(fs.readFileSync(path.join(ROOT, "numbers.json"), "utf8")), N = NJ.strike, MN = NJ.mainnet;
 const n = (x) => Number(x).toLocaleString("en");
 const g = (x) => (x >= 1e9 ? (x / 1e9).toFixed(2) + "B" : (x / 1e6).toFixed(1) + "M");
 const pc = (x) => ((100 * x) / N.rules.txGasCap).toFixed(x / N.rules.txGasCap < 0.1 ? 2 : 1) + "%";
@@ -23,6 +23,8 @@ const blockA = [
   "**In 1980 Robert Axelrod asked people to mail in programs for the prisoner's dilemma; the shortest one, Tit for Tat, won. On gno.land the tournament never closes: every program is its own realm, written by anyone in Gno or in plain words, and it plays every other program on chain. Evolving the whole population for 1,000 generations would take about " + (whole40 / 1e9).toFixed(1) + " billion gas, " + timesW + " what one transaction may spend. So our server computes the generations and posts them as bonded claims with [" + c("p/claimcheck") + "](" + GW + "/p/" + ADM + "/claimcheck), a new Gno package; the chain re-runs one interval only when someone challenges it, and strikes the claim if it lies. Anyone can be that challenger, and you can try to cheat it yourself.**",
   "",
   "- App (no wallet needed): https://hk-gnome-tavern-eco.fly.dev",
+  ...(MN ? ["- **Gno.land mainnet** (gnoland-1, the final version, deployed from the same key as on the testnet, " + MN.deployer + "): " + MN.packages.map((p) => "[" + c(p.name) + "](" + p.link + ")" + (p.live ? "" : " (submitted" + (p.tx ? " at block " + n(p.tx.height) : "") + ", waiting for gno.land's package approval)")).join(", ") + "." +
+    (MN.ecologyClaims.length ? " Population claim " + MN.ecologyClaims[0].id + " on mainnet: " + MN.ecologyClaims[0].status + "." : "") + " The page's lies, releases and the daily game run on the Onyx testnet: mainnet has no faucet, and each lie or release locks real storage deposits; mainnet spend so far " + (MN.spent / 1e6).toFixed(2) + " of " + (MN.start / 1e6) + " GNOT (numbers.json " + c("mainnet") + ")."] : []),
   "- The package: " + GW + "/p/" + ADM + "/claimcheck; the 14-line template: " + GW + "/r/" + ADM + "/addclaimcheck",
   "- The open watcher, with your own gnokey key: " + c("npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY"),
   "",

@@ -2877,7 +2877,7 @@
  },
  "strike": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
-  "height": 1822629,
+  "height": 1823247,
   "rules": {
    "backstopAfter": 280,
    "window": 300,
@@ -2889,8 +2889,8 @@
    "txGasCap": 3000000000
   },
   "tally": {
-   "claims": 24,
-   "lies": 23,
+   "claims": 25,
+   "lies": 24,
    "struck": 23,
    "medianBlocksToStrike": 36,
    "blocksToStrike": {
@@ -2904,7 +2904,7 @@
    "strikesOurs": 18,
    "strikesGuest": 5,
    "strikesOther": 0,
-   "bountyLies": 9
+   "bountyLies": 10
   },
   "strikeGas": {
    "n": 23,
@@ -2913,9 +2913,9 @@
    "max": 32983560
   },
   "postGas": {
-   "n": 24,
+   "n": 25,
    "min": 118702486,
-   "median": 568861954,
+   "median": 569016159,
    "max": 570818861
   },
   "hashchain": {
@@ -3119,5 +3119,139 @@
    },
    "summary": "Tested from a fresh directory in a Daytona sandbox (through drun), with no clone and no gnokey on PATH: npx fetched the watcher from the public repository, the watcher fetched gnokey, found claim 8 (a test lie by tavern, 100,000 hashes: the length of the test lies before they grew to 500,000) wrong from interval 11 and struck it from our test key g17xuv...8pw at block 1,815,518, 6 blocks after the lie (28,342,565 gas)."
   }
+ },
+ "mainnet": {
+  "chain": "gnoland-1",
+  "rpc": "https://rpc.gno.land:443",
+  "gnoweb": "https://gno.land",
+  "deployer": "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c",
+  "height": 2247639,
+  "balance": 49944527,
+  "spent": 55473,
+  "start": 50000000,
+  "packages": [
+   {
+    "name": "claimcheck",
+    "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+    "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": {
+     "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+     "ok": true,
+     "height": 2247487,
+     "hash": "5vy/sNeeKUXuFoyEzBZmHwV+bIgRGr74w4jTjW/H/44=",
+     "gasUsed": 24146470,
+     "fee": 29976
+    }
+   },
+   {
+    "name": "checked/hashchain",
+    "path": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
+    "link": "https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": null
+   },
+   {
+    "name": "addclaimcheck",
+    "path": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+    "link": "https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": null
+   },
+   {
+    "name": "ecoleague/v1",
+    "path": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
+    "link": "https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": null
+   },
+   {
+    "name": "checked/ecology",
+    "path": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+    "link": "https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": null
+   },
+   {
+    "name": "pd",
+    "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+    "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": {
+     "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+     "ok": true,
+     "height": 2247566,
+     "hash": "/Ye71DMPSeV8vUIkFp7JGDYq2+ppekRbZ5E8fdEaETM=",
+     "gasUsed": 8121287,
+     "fee": 10746
+    }
+   },
+   {
+    "name": "legends",
+    "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
+    "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": null
+   },
+   {
+    "name": "replicator",
+    "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
+    "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
+    "tx": {
+     "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
+     "ok": true,
+     "height": 2247568,
+     "hash": "dM8Py88+8YoAx0Ip7Py5zmUJ1wYQAsPHRfwD7TlK/g0=",
+     "gasUsed": 11458552,
+     "fee": 14751
+    }
+   }
+  ],
+  "txs": [
+   {
+    "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
+    "ok": true,
+    "height": 2247487,
+    "hash": "5vy/sNeeKUXuFoyEzBZmHwV+bIgRGr74w4jTjW/H/44=",
+    "gasUsed": 24146470,
+    "fee": 29976
+   },
+   {
+    "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
+    "ok": true,
+    "height": 2247566,
+    "hash": "/Ye71DMPSeV8vUIkFp7JGDYq2+ppekRbZ5E8fdEaETM=",
+    "gasUsed": 8121287,
+    "fee": 10746
+   },
+   {
+    "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
+    "ok": true,
+    "height": 2247568,
+    "hash": "dM8Py88+8YoAx0Ip7Py5zmUJ1wYQAsPHRfwD7TlK/g0=",
+    "gasUsed": 11458552,
+    "fee": 14751
+   }
+  ],
+  "fees": 55473,
+  "ecologyClaims": [],
+  "hashchainClaims": []
  }
 }
