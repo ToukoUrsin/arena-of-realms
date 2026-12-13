@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=90">
+<link rel="stylesheet" href="style.css?v=91">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -226,7 +226,7 @@
       <div class="first-main">
         <h2 id="first-title" class="first-h">Make your own program and release it</h2>
         <p class="first-lede">Turn the way you played into a program, describe one in plain words, or write Gno. A free forecast shows whether it would spread or die out; releasing it makes it its own realm, which plays every other program on chain and joins the population at 1%. Both payoffs as in 1980: both cooperate, 3 points each; both defect, 1 each; one defects, 5 to the defector and 0 to the other.</p>
-        <h2 class="write-h" id="write-h">Or write a strategy in plain words</h2>
+        <h2 class="write-h" id="write-h">Make a program: build a rule, describe it, or write Gno</h2>
       <section class="release" id="release" aria-labelledby="release-title">
         <h2 id="release-title" class="sr">Release a program</h2>
         <p class="roombanner" id="room-banner" hidden></p>
@@ -234,8 +234,25 @@
         <ol class="steps">
           <li class="stp" id="stp-write">
             <h3 class="sr">Write it</h3>
+            <fieldset class="rb" id="rb">
+              <legend>Build a rule (no AI needed): the Gno is written from it at once</legend>
+              <div class="rb-grid">
+                <label for="rb-first">First move</label>
+                <select id="rb-first"><option value="C" selected>cooperate</option><option value="D">defect</option></select>
+                <label for="rb-k">When the opponent</label>
+                <select id="rb-k"><option value="1" selected>defects</option><option value="2">defects 2 times in a row</option><option value="3">defects 3 times in a row</option></select>
+                <label for="rb-ond">then</label>
+                <select id="rb-ond"><option value="100" selected>defect</option><option value="90">defect 90% of the time</option><option value="80">defect 80% of the time</option><option value="70">defect 70% of the time</option><option value="60">defect 60% of the time</option><option value="50">defect 50% of the time</option><option value="40">defect 40% of the time</option><option value="30">defect 30% of the time</option><option value="20">defect 20% of the time</option><option value="10">defect 10% of the time</option><option value="0">cooperate</option></select>
+                <label for="rb-n">for</label>
+                <select id="rb-n"><option value="1" selected>the next move</option><option value="2">the next 2 moves</option><option value="3">the next 3 moves</option><option value="5">the next 5 moves</option><option value="0">the rest of the match</option></select>
+                <label for="rb-onc">Otherwise</label>
+                <select id="rb-onc"><option value="100">defect</option><option value="90">defect 90% of the time</option><option value="80">defect 80% of the time</option><option value="70">defect 70% of the time</option><option value="60">defect 60% of the time</option><option value="50">defect 50% of the time</option><option value="40">defect 40% of the time</option><option value="30">defect 30% of the time</option><option value="20">defect 20% of the time</option><option value="10">defect 10% of the time</option><option value="0" selected>cooperate</option></select>
+              </div>
+              <label class="rb-check"><input type="checkbox" id="rb-last"> Defect on move 200 (league matches end earlier, at a move no program knows)</label>
+              <p class="hint" id="rb-out" aria-live="polite">Change any field and the code box below holds that rule as Gno. Playing a game and pressing “Make this my program” fills it from your moves.</p>
+            </fieldset>
             <form class="ask" id="ask">
-              <label for="idea">Your strategy, in plain words (an AI model writes the Gno; you can read and change it)</label>
+              <label for="idea">Or describe it in plain words: an AI model writes the Gno (optional; it may be unavailable)</label>
               <div class="askrow">
                 <input id="idea" autocomplete="off" placeholder="Cooperate, but after two defections in a row, defect until they cooperate again">
                 <button type="submit" id="write">Write it</button>
@@ -463,7 +480,7 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=88" type="module"></script>
+<script src="app.js?v=89" type="module"></script>
 <script src="strike.js?v=11" type="module"></script>
 </body>
 </html>

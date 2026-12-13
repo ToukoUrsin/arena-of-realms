@@ -11,6 +11,18 @@ export const writerReady = () => !!KEY;
 export const UNAVAILABLE = "The AI writer is unavailable right now: its model provider's spend limit is reached, so plain words cannot be turned into code at the moment. You can still make a program without it: play a game and press \"Make this my program\", start from a known strategy under \"The Gno code\", or write the Gno body yourself.";
 let downUntil = 0;
 export const writerDown = () => (Date.now() < downUntil ? UNAVAILABLE : null);
+// a five-token call at start and every 15 minutes, so the page can say the writer is down before anyone tries it
+export async function probeWriter() {
+  if (!KEY) return;
+  try {
+    const r = await fetch(BASE + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(20_000), headers: { "content-type": "application/json", authorization: "Bearer " + KEY },
+      body: JSON.stringify({ model: "gpt-6-luna", max_completion_tokens: 16, reasoning_effort: "low", messages: [{ role: "user", content: "Reply ok" }] }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 402 || (r.status === 429 && /insufficient_quota|spend limit|spend_limit|budget|cap reached/i.test(JSON.stringify(j)))) downUntil = Date.now() + 16 * 60_000;
+    else if (r.ok) downUntil = 0;
+  } catch {}
+}
+if (process.env.WRITER_PROBE !== "off") { setTimeout(probeWriter, 5_000); setInterval(probeWriter, 15 * 60_000).unref?.(); }
 
 const SYSTEM_ARENA = `You write strategies for an iterated Prisoner's Dilemma tournament (Axelrod's 1980 rules) that runs on gno.land, where code is Gno, a subset of Go.
 

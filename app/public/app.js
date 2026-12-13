@@ -1,4 +1,5 @@
 // Arena of Realms: the ecology page. Vanilla JS + SVG, no dependencies.
+import * as RB from "./rules.js?v=1";
 // Every number on screen comes from the server's /api/eco/* (read from the chain), or, with ?mock=1, from files in /mock.
 let Q = new URLSearchParams(location.search);
 // ?bt= (the builder test token, app/ours.mjs) is read by the server only; it leaves the address bar at once
@@ -1118,11 +1119,13 @@ async function forecast() {
     if (!r.ok && r.stage === "input" && /^line \d+: /.test(r.error || "")) { const m = /^line (\d+): ([\s\S]*)$/.exec(r.error); r.stage = "compile"; r.line = +m[1]; r.error = m[2]; }
     if (!r.ok) { say("fc-status", (r.stage === "compile" ? "It does not compile" : r.stage === "run" ? "It failed when played" : "The check stopped it") + atLine(r) + ": " + esc(atLine.rest(r)), "bad"); return; }
     $("fc-status").hidden = true;
+    if (ideaIsNew()) say("fc-status", "This forecast is for the Gno code in the box (“" + esc(nameIn.value || "My strategy") + "”). The words in the plain-words box are not code yet: press “Write it” to turn them into code, or use the rule builder.", "warn");
     renderForecast(r, r.ms);
   } catch (e) { clearInterval(iv); say("fc-status", esc(cap1(e.message)) + ".", "bad"); }
   finally { FORECASTING = false; b.disabled = false; b.textContent = "Forecast it"; }
 }
-$("forecast").addEventListener("click", () => { if (ideaIsNew()) $("ask").requestSubmit(); else forecast(); });
+// Forecast always forecasts the code in the box; words in the plain-words box are only turned into code by "Write it"
+$("forecast").addEventListener("click", () => forecast());
 function renderForecast(res, ms) {
   const R = res && res.replay;
   if (!R) { say("fc-status", "This server's dry run sent no replay forecast.", "bad"); return; }
@@ -1554,7 +1557,7 @@ async function followJob(job, path, expect, labels) {
 $("enter").addEventListener("click", async () => {
   if (BUSY) return;
   // new words in the box: the writer turns them into code (and forecasts it) first, then the release goes on
-  if (ideaIsNew()) { WRITE_THEN = "enter"; $("ask").requestSubmit(); return; }
+  if (ideaIsNew()) { fail("Your words in the plain-words box are not code yet, so nothing was released. Press “Write it” to turn them into code (AI writer), build the rule with the rule builder, or clear the box to release the Gno code below as it is"); return; }
   $("error").hidden = true; busy(true, "enter");
   { const rn = $("relnow"); rn.innerHTML = "<b>Releasing</b>: sending your code to the server…"; rn.hidden = false; rn.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); }
   try {
@@ -1852,84 +1855,39 @@ async function gameMove(m) {
   if (G.theirs.length >= G.len) endGame();
 }
 // the visitor's moves as a rule in plain words: what they did first, after the opponent cooperated and after it defected
-function ruleOf(mine, theirs) {
-  const n = mine.length, notes = [];
-  if (!mine.includes("D")) return { rule: "Always cooperate.", notes };
-  if (!mine.includes("C")) return { rule: "Always defect.", notes };
-  const fd = theirs.indexOf("D");
-  if (fd >= 0 && fd < n - 1 && !mine.slice(0, fd + 1).includes("D") && !mine.slice(fd + 1).includes("C")) return { rule: "Cooperate until the opponent defects once, then defect for the rest of the match.", notes };
-  const after = { C: { C: 0, D: 0 }, D: { C: 0, D: 0 } };
-  for (let t = 1; t < n; t++) after[theirs[t - 1]][mine[t]]++;
-  const say = (k, unseen) => {
-    const c = after[k].C, d = after[k].D;
-    if (!c && !d) { notes.push("The opponent never " + (k === "C" ? "cooperated" : "defected") + ", so the rule's answer to that (" + unseen + ") is a guess: change it in the box if you would play otherwise."); return unseen; }
-    const q = d / (c + d);
-    if (q >= 0.8) return "defect"; if (q <= 0.2) return "cooperate";
-    return "defect " + Math.round(q * 10) * 10 + "% of the time, at random";
-  };
-  const first = mine[0] === "C" ? "Cooperate" : "Defect";
-  const ac = say("C", "cooperate"), ad = say("D", "defect back");
-  let rule = first + " on the first move. After the opponent cooperates, " + ac + ". After the opponent defects, " + ad + ".";
-  if (first === "Cooperate" && ac === "cooperate" && (ad === "defect" || ad === "defect back")) rule = "Cooperate on the first move, then copy the opponent's last move (Tit for Tat).";
-  return { rule, notes };
-}
-// a short name for a rule ruleOf wrote: "My Tit for Tat", "Nice Forgiver", "Wary 60% Retaliator"
-function nameOfRule(rule) {
-  if (/Tit for Tat/.test(rule)) return "My Tit for Tat";
-  if (/^Always cooperate/.test(rule)) return "My Always Cooperate";
-  if (/^Always defect/.test(rule)) return "My Always Defect";
-  if (/^Cooperate until the opponent defects once/.test(rule)) return "My Grudger";
-  const m = /^(Cooperate|Defect) on the first move\. After the opponent cooperates, ([^.]+)\. After the opponent defects, ([^.]+)\./.exec(rule);
-  if (!m) return "My strategy";
-  const q = (s) => { const x = /defect (\d+)%/.exec(s); return x ? x[1] + "% " : ""; };
-  const onD = /^cooperate/.test(m[3]) ? "Forgiver" : q(m[3]) + "Retaliator";
-  const onC = /^cooperate/.test(m[2]) ? "" : " and " + q(m[2]) + "Exploiter";
-  return ((m[1] === "Cooperate" ? "Nice " : "Wary ") + onD + onC).replace(/\s+/g, " ").slice(0, 40);
-}
-// the Gno body of a rule ruleOf wrote (it only writes these shapes), so the page can forecast it without the AI writer
-function bodyOfRule(rule) {
-  if (/Tit for Tat/.test(rule)) return "if len(theirs) == 0 {\n\treturn C\n}\nreturn theirs[len(theirs)-1]";
-  if (/^Always cooperate/.test(rule)) return "return C";
-  if (/^Always defect/.test(rule)) return "return D";
-  if (/^Cooperate until the opponent defects once/.test(rule)) return "if defections(theirs) > 0 {\n\treturn D\n}\nreturn C";
-  const m = /^(Cooperate|Defect) on the first move\. After the opponent cooperates, ([^.]+)\. After the opponent defects, ([^.]+)\./.exec(rule);
-  if (!m) return null;
-  const mv = (s) => { if (/^cooperate/.test(s)) return "C"; const q = /defect (\d+)%/.exec(s); return q ? "pd.Choose(r, " + (1 - q[1] / 100).toFixed(1) + ")" : "D"; };
-  return "if len(theirs) == 0 {\n\treturn " + m[1][0] + "\n}\nif theirs[len(theirs)-1] == C {\n\treturn " + mv(m[2]) + "\n}\nreturn " + mv(m[3]);
-}
 // one stronger rule to offer next to a weak one: nice, retaliates, forgives 1 in 10 (Generous Tit for Tat)
-const VARIANT = "Cooperate on the first move. After the opponent cooperates, cooperate. After the opponent defects, defect 90% of the time, at random.";
+const VARIANT = RB.norm({ first: "C", k: 1, n: 1, onD: 90, onC: 0 });
 // a rule is weak when its forecast (the replay of 1980, off chain) has it die out in every seed or end under 1% in all
 const weakOf = (r) => r && r.ok && r.replay && ((r.replay.extinct && r.replay.extinct.seeds === r.replay.seeds) || (r.replay.share && r.replay.share[1] < 0.01));
-async function checkRule(rule, name) {
-  const body = bodyOfRule(rule);
-  if (!body) return null;
+async function checkRule(spec, name) {
+  const body = RB.gno(spec);
   return api("/api/eco/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, body }) }).catch(() => null);
 }
-async function weakNote(rule) {
+async function weakNote(spec) {
+  const rule = RB.sentence(spec);
   const box = $("game-weak"), b2 = $("game-make2"), g = G.game;
   box.hidden = true; b2.hidden = true;
-  if (MOCK || /Tit for Tat|^Always cooperate|^Cooperate until/.test(rule)) return;
+  if (MOCK || /Tit for Tat|Grudger|Always Cooperate/.test(RB.name(spec))) return;
   box.textContent = "Forecasting this rule in the replay of 1980 (off chain)…"; box.hidden = false;
-  const r = await checkRule(rule, nameOfRule(rule));
+  const r = await checkRule(spec, RB.name(spec));
   if (G.game !== g) return;
   if (!weakOf(r)) { box.hidden = !r || !r.ok; if (r && r.ok) box.innerHTML = "Forecast for this rule, off chain: " + esc(r.replay.headline); return; }
-  box.innerHTML = "<b>This rule is a weak one.</b> Forecast, off chain: " + esc(r.replay.headline) + " A stronger variant: <b>" + esc(VARIANT) + "</b> (it cooperates, hits back, and forgives one defection in ten). Forecasting it…";
+  box.innerHTML = "<b>This rule is a weak one.</b> Forecast, off chain: " + esc(r.replay.headline) + " A stronger variant: <b>" + esc(RB.sentence(VARIANT)) + "</b> (it cooperates, hits back, and forgives one defection in ten). Forecasting it…";
   const v = await checkRule(VARIANT, "Generous Copy");
   if (G.game !== g) return;
-  box.innerHTML = "<b>This rule is a weak one.</b> Forecast, off chain: " + esc(r.replay.headline) + " A stronger variant: <b>" + esc(VARIANT) + "</b> (it cooperates, hits back, and forgives one defection in ten)." + (v && v.ok ? " Its forecast: " + esc(v.replay.headline) : "");
+  box.innerHTML = "<b>This rule is a weak one.</b> Forecast, off chain: " + esc(r.replay.headline) + " A stronger variant: <b>" + esc(RB.sentence(VARIANT)) + "</b> (it cooperates, hits back, and forgives one defection in ten)." + (v && v.ok ? " Its forecast: " + esc(v.replay.headline) : "");
   b2.hidden = false;
 }
 async function endGame() {
   const [a, b] = gameScore(), n = G.theirs.length, best = 3 * n;
   $("game-end").hidden = false;
   $("game-result").innerHTML = "<b>You " + a + ", " + esc(G.name) + " " + b + "</b> in " + n + " rounds." + (a > b ? " You beat it in this match; in a population, what counts is how well a program does against everyone." : a === b ? " A draw." : "") + " Cooperating on every round both ways would have given " + best + " each.";
-  const { rule, notes } = ruleOf(G.mine, G.theirs);
+  const { spec, notes } = RB.infer([...G.mine], [...G.theirs]), rule = RB.sentence(spec);
   if (G.mine.at(-1) === "D" && G.mine.slice(0, -1).split("").filter((m) => m === "C").length >= (n - 1) * 0.7) notes.push("You defected in the last round. A program cannot plan that: league matches end at a move between 100 and 199 that no program knows.");
   $("game-rule").innerHTML = "As a program, the way you played reads: <b>" + esc(rule) + "</b>";
   $("game-rule-note").textContent = notes.join(" ");
-  G.rule = rule;
-  weakNote(rule);
+  G.rule = rule; G.spec = spec;
+  weakNote(spec);
   postResult();
   $("game-like").textContent = "Comparing your moves with the fifteen programs of 1980…";
   try {
@@ -2014,15 +1972,31 @@ $("game-opp").addEventListener("change", () => startGame($("game-opp").value));
 $("game-c").addEventListener("click", () => gameMove("C"));
 $("game-d").addEventListener("click", () => gameMove("D"));
 $("game-again").addEventListener("click", () => { if (G.daily) startDaily(); else startGame(G.opp); $("game").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
-function makeMine(rule, name) {
-  ideaIn.value = rule; ideaIn.dispatchEvent(new Event("input"));
-  // a name from the rule now; the writer's own name for the code replaces it when the code comes back
-  nameIn.value = name; saveCode();
+// "Make this my program": the rule read from the game goes into the rule builder, which writes its Gno into the code
+// box and names it; no AI model is involved. Then the page forecasts that code.
+function makeMine(spec) {
+  setBuilder(spec); applyBuilder(true);
   $("release").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" });
-  $("forecast").click();
+  forecast();
 }
-$("game-make").addEventListener("click", () => { if (G.rule) makeMine(G.rule, nameOfRule(G.rule)); });
-$("game-make2").addEventListener("click", () => makeMine(VARIANT, "Generous Copy"));
+$("game-make").addEventListener("click", () => { if (G.spec) makeMine(G.spec); });
+$("game-make2").addEventListener("click", () => makeMine(VARIANT));
+// the rule builder (rules.js): every change writes the rule's Gno into the code box; the name follows the rule unless the
+// visitor has typed a name of their own
+let AUTO_NAME = load("eco:autoName") || "";
+function getBuilder() { return RB.norm({ first: $("rb-first").value, k: $("rb-k").value, n: $("rb-n").value, onD: $("rb-ond").value, onC: $("rb-onc").value, last: $("rb-last").checked }); }
+function setBuilder(s) { s = RB.norm(s); $("rb-first").value = s.first; $("rb-k").value = String(s.k); $("rb-n").value = String(s.n); $("rb-ond").value = String(s.onD); $("rb-onc").value = String(s.onC); $("rb-last").checked = s.last; $("rb-k").disabled = s.n === RB.FOREVER; }
+function applyBuilder(open) {
+  const s = getBuilder(); $("rb-k").disabled = s.n === RB.FOREVER;
+  code.value = RB.gno(s);
+  if (!nameIn.value.trim() || nameIn.value === AUTO_NAME || nameIn.value === "My strategy" || TEMPLATES.some(([n]) => n === nameIn.value)) { nameIn.value = RB.name(s); AUTO_NAME = nameIn.value; store("eco:autoName", AUTO_NAME); }
+  ideaIn.value = ""; IDEA_OF_CODE = ""; store("eco:ideaOfCode", ""); $("ideacount") && ideaIn.dispatchEvent(new Event("input"));
+  lines(); saveCode(); pressed(-1); staleForecast(); showGno(open); $("mismatch").hidden = true; try { localStorage.removeItem("eco:differs"); } catch {}
+  $("rb-out").textContent = "The code box now holds this rule as Gno (" + code.value.split("\n").length + " lines), named “" + nameIn.value + "”: " + RB.sentence(s);
+}
+for (const id of ["rb-first", "rb-k", "rb-n", "rb-ond", "rb-onc", "rb-last"]) $(id).addEventListener("change", () => applyBuilder(true));
+setBuilder(RB.DEFAULT);
+nameIn.addEventListener("input", () => { if (nameIn.value !== AUTO_NAME) { AUTO_NAME = ""; store("eco:autoName", ""); } });
 // the claims are for builders: folded, and opened when a link points at them
 // #claims opens the folded claims section; #claim-<id> also shows that claim's row (a link to one claim)
 function openClaims() {
@@ -2110,6 +2084,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
 (async () => {
   if (MOCK) { $("mockbar").hidden = false; for (const a of document.querySelectorAll('a[href="./"]')) a.href = HOME; }
   try { CFG = { ...CFG, ...(await api("/api/config")) }; } catch {}
+  if (CFG.writer === "down") say("askout", "The AI writer is unavailable right now (its model provider's spend limit is reached). You can still make a program without it: the rule builder above, “Make this my program” after a game, a known strategy, or the Gno code below.", "warn");
   if (Q.get("p")) { $("prog").hidden = false; $("hero").hidden = $("first").hidden = true; }
   await seasonView();
   loadLive(); loadGame();
