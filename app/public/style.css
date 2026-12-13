@@ -556,3 +556,10 @@ details.fold > summary .cap { display: block; margin: 2px 0 0 1.1em; }
 .sc-where { display: flex; gap: 8px; }
 .sc-where select { flex: 1 1 auto; }
 .sc-where input { width: 9.5em; font: 400 0.95rem var(--sans); padding: 8px; border: 1px solid var(--rule-2); border-radius: 4px; min-height: 42px; }
+
+.entry .sc-tally { grid-template-columns: repeat(4, 1fr); }
+.entry .sc-tally div { padding: 8px 8px 8px 0; }
+.entry .sc-tally b { font-size: 1.4rem; }
+.entry .sc-tally span { font-size: 0.72rem; }
+.replays, .claims, .rooms, .league, .proof { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: 0 !important; }
+@media (max-width: 420px) { .entry .sc-tally { grid-template-columns: 1fr 1fr; } }

@@ -43,10 +43,8 @@ function renderTally() {
   if (t.strikersOurs) parts.push(n(t.strikersOurs) + " ours (builder tests, our backstop; " + n(t.strikesOurs) + " strikes)");
   if (t.strikersGuest) parts.push(n(t.strikersGuest) + " of the page's test keys (any browser; so far our own testing; " + n(t.strikesGuest) + " strikes)");
   parts.push(t.strikersOther ? n(t.strikersOther) + " other addresses (" + n(t.strikesOther) + " strikes)" : "none by any other address yet");
-  const lb = t.liesBy || {};
-  const posted = [lb.ours ? n(lb.ours) + " by us (" + n(t.bountyLies) + " by the bounty bot, the rest builder tests)" : "", lb.guest ? n(lb.guest) + " from the page's test keys (any browser; so far our own testing)" : "", lb.other ? n(lb.other) + " by other addresses" : ""].filter(Boolean);
-  $("sc-who").innerHTML = (posted.length ? "Lies posted: " + posted.join(", ") + ". " : "") + "Who struck: " + parts.join("; ") + ". All from the chain: the claims in " + link(S.page, "checked/hashchain") + " and their transactions" +
-    (catchGas() ? "; a strike of a " + n(S.steps) + "-hash lie re-runs 1,000 hashes for " + mgas(catchGas()) + " gas" : "") + ". Block " + n(S.height) + ".";
+  const lb = t.liesBy || {}, by = (o, g, x) => [o ? n(o) + " ours" : "", g ? n(g) + " from the page's test keys (any browser; so far our own testing)" : "", x ? n(x) + " by other addresses" : "none by other addresses yet"].filter(Boolean).join(", ");
+  $("sc-who").innerHTML = "Lies posted: " + by(lb.ours, lb.guest, lb.other) + ". Struck by: " + by(t.strikesOurs, t.strikesGuest, t.strikesOther) + ". From the chain at block " + n(S.height) + (catchGas() ? "; a catch re-runs 1,000 hashes for " + mgas(catchGas()) + " gas" : "") + ".";
 }
 
 function renderLimits() {
@@ -88,11 +86,11 @@ function renderUsers() {
   const gw = S.page.replace(/\/r\/.*$/, "");
   const popMax = e.measured.filter((m) => m.kind === "population").reduce((a, x) => (x.gasUsed > a.gasUsed ? x : a));
   $("users").innerHTML = "<thead><tr><th>Realm</th><th>One claim</th><th>Longest interval the chain re-runs</th><th class=\"n\">Heaviest Check</th><th class=\"n\">Of the 3B cap</th><th>The whole claim in one transaction</th></tr></thead><tbody>" +
-    row("checked/ecology", gw + "/r/" + e.realm.replace(/^gno\.land\/r\//, ""), "1,000 generations of Axelrod's ecology (" + n(popMax.programs) + " programs now)", "25 generations", mgas(e.heaviest), pct(e.heaviest, cap) + " (at " + n(e.seasonMax.programs) + " programs, a full league: about " + mgas(e.seasonMax.gas) + ", " + pct(e.seasonMax.gas, cap) + ")",
-      "about " + mgas(40 * e.heaviest) + " (40 intervals), over the cap") +
-    row("checked/hashchain", S.page, n(S.steps) + " sha256 hashes (the test lies above)", n(b.hashchain.maxEvery) + " hashes", mgas(catchGas()), pct(catchGas(), cap), hc ? "about " + mgas(wholeGas(S.steps)) + " (" + n(hc.perHash) + " gas a hash), " + (wholeGas(S.steps) > cap ? "over the cap" : "under the cap") : "") +
+    row("checked/ecology", gw + "/r/" + e.realm.replace(/^gno\.land\/r\//, ""), "1,000 generations, " + n(popMax.programs) + " programs", "25 generations", mgas(e.heaviest), pct(e.heaviest, cap),
+      "about " + mgas(40 * e.heaviest) + ", over the cap") +
+    row("checked/hashchain", S.page, n(S.steps) + " sha256 hashes", n(b.hashchain.maxEvery) + " hashes", mgas(catchGas()), pct(catchGas(), cap), hc ? "about " + mgas(wholeGas(S.steps)) + ", " + (wholeGas(S.steps) > cap ? "over the cap" : "under the cap") : "") +
     row("addclaimcheck", gw + "/r/" + b.addclaimcheck.realm.replace(/^gno\.land\/r\//, ""), "steps of sum, up to 10,000", n(b.addclaimcheck.maxEvery) + " steps", mgas(b.addclaimcheck.heaviest), pct(b.addclaimcheck.heaviest, cap), "") + "</tbody>";
-  $("users-note").innerHTML = "Measured " + esc(String(b.at).slice(0, 16).replace("T", " ")) + " UTC. checked/ecology's Check grows with the square of the programs (fit over the measured population Checks: " + n(e.fit.a) + " + " + n(e.fit.b) + " × programs²); a season 1 league takes at most " + n(e.seasonMax.programs) +
+  $("users-note").innerHTML = "At " + n(e.seasonMax.programs) + " programs, a full season 1 league, the ecology's heaviest Check would be about " + mgas(e.seasonMax.gas) + " (" + pct(e.seasonMax.gas, cap) + "); the hash chain's whole re-run is an estimate at " + (full() ? n(full().perHash) : "?") + " gas a hash, measured. Measured " + esc(String(b.at).slice(0, 16).replace("T", " ")) + " UTC. checked/ecology's Check grows with the square of the programs (fit over the measured population Checks: " + n(e.fit.a) + " + " + n(e.fit.b) + " × programs²); a season 1 league takes at most " + n(e.seasonMax.programs) +
     " programs, and the cap would be reached at about " + n(e.programsAtCap) + ". " + esc(b.verdict.replace(/^every/, "Every")) + ".";
   $("sc-eco").innerHTML = "A lie on checked/ecology, the user whose whole claims (about " + mgas(40 * e.heaviest) + " gas each) are far over the cap, is a call anyone can make rather than a button here: <code>PostPopulation(world, final, leaves, note)</code> with a 1 GNOT bond posts the next population run, so it can only be posted after a new league entry has played (every replay already has a live claim). Our own test of it, a population claim wrong in its last checkpoint, was struck on 11 December.";
   const h = hc && b.hashchain;

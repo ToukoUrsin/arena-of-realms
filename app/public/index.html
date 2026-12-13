@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=92">
+<link rel="stylesheet" href="style.css?v=93">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -81,7 +81,7 @@
       <div class="sc">
         <div class="sc-card" id="sc-lie">
           <h3 class="sc-h"><span class="sc-n">1</span> Post a lie</h3>
-          <p class="sc-p">Your test key claims that <b id="sc-steps">500,000</b> rounds of sha256 from a fresh seed end in a hash they do not: one step is wrong. Re-running all of them would take <span id="sc-full">more than the 3B gas</span> one transaction may spend. It posts a checkpoint every 1,000 hashes and a bond of 0.1 GNOT to <a id="sc-realm" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain">checked/hashchain</a>.</p>
+          <p class="sc-p">Your test key claims that <b id="sc-steps">500,000</b> rounds of sha256 end in a hash they do not (one step is wrong). Re-running them all would take <span id="sc-full">more than the 3B gas</span> one transaction may spend. Bond: 0.1 GNOT, to <a id="sc-realm" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain">checked/hashchain</a>.</p>
           <label class="sc-lbl" for="sc-where">Where is the wrong step?</label>
           <div class="sc-where"><select id="sc-where"><option value="">Somewhere random</option><option value="pick">In an interval I pick</option><option value="final">Only the final hash</option></select>
         <input id="sc-iv" type="number" min="0" step="1" inputmode="numeric" placeholder="interval, 0 to 498" aria-label="Interval number" hidden></div>
@@ -90,7 +90,7 @@
         </div>
         <div class="sc-card" id="sc-catch">
           <h3 class="sc-h"><span class="sc-n">2</span> Catch it</h3>
-          <p class="sc-p">This page recomputes the chain from the claim's seed, finds the first interval that is wrong and sends <code>Check</code> from your test key. The chain re-runs only those 1,000 hashes. If they do not end in the claimed checkpoint, it strikes the claim and pays the bond to you.</p>
+          <p class="sc-p">This page finds the first wrong interval and sends <code>Check</code> from your test key. The chain re-runs only those 1,000 hashes, strikes the claim and pays you the bond.</p>
           <div class="btnrow"><button type="button" class="primary" id="sc-go" disabled>Catch it</button></div>
           <p class="cap" id="sc-catch-note">Post a lie first, or catch an open one from the list below.</p>
           <div class="sc-out" id="sc-catch-out" role="status" aria-live="polite" hidden></div>
@@ -382,7 +382,7 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
     <h2 class="use-h2" id="users-title">Three users on chain, and the most gas one challenge can take</h2>
     <p class="cap">A claim can only be struck if the chain can re-run its longest interval in one transaction. Each realm caps the interval (<code>NewBook</code>'s third number); here is the heaviest re-run each realm allows, measured on Onyx by simulating <code>Check</code> (gnokey <code>-simulate only</code>), against the 3,000,000,000 gas a transaction may spend.</p>
     <div class="tablewrap"><table class="tbl" id="users"><tbody><tr><td class="dead">Reading the measurements…</td></tr></tbody></table></div>
-    <p class="cap" id="users-note"></p>
+    <details class="fold"><summary>How the ecology's Check grows, and the verdict</summary><p class="cap" id="users-note"></p></details>
   </section>
 
   <section class="threats" id="threats" aria-labelledby="threats-title">
@@ -494,6 +494,6 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 
 <div class="tip" id="tip" role="status" hidden></div>
 <script src="app.js?v=90" type="module"></script>
-<script src="strike.js?v=12" type="module"></script>
+<script src="strike.js?v=13" type="module"></script>
 </body>
 </html>
