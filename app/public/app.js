@@ -1975,6 +1975,7 @@ $("game-again").addEventListener("click", () => { if (G.daily) startDaily(); els
 // "Make this my program": the rule read from the game goes into the rule builder, which writes its Gno into the code
 // box and names it; no AI model is involved. Then the page forecasts that code.
 function makeMine(spec) {
+  $("make-wrap").open = true;
   setBuilder(spec); applyBuilder(true);
   $("release").scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" });
   forecast();
@@ -2016,7 +2017,9 @@ async function showClaim(id) {
 }
 const CLAIMS_HASH = /^#claims$|^#claim-\d+$/;
 // the other builder sections are folded too: a link to one (#replays, #rooms, #league, #proof) opens it, and so does a room link (?room=)
-const FOLDS = { replays: "replays-wrap", rooms: "rooms-wrap", league: "league-wrap", proof: "proof-wrap" };
+const FOLDS = { replays: "replays-wrap", rooms: "rooms-wrap", league: "league-wrap", proof: "proof-wrap", release: "make-wrap", first: "make-wrap", population: "pop-wrap", threats: "tm-wrap" };
+// a fold that opens draws the charts inside it (a chart drawn while folded has no width)
+document.addEventListener("toggle", (e) => { if (!e.target.open || e.target.tagName !== "DETAILS") return; try { renderPop(); } catch {} for (const f of Object.values(REDRAW)) { try { f && f(); } catch {} } }, true);
 function openFold(hash) {
   if (CLAIMS_HASH.test(hash)) return openClaims();
   const d = $(FOLDS[String(hash).replace(/^#/, "")] || "-"); if (d) d.open = true;
@@ -2095,6 +2098,7 @@ addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = inn
   loadLeague(); loadProof(); loadRigour(); loadQuota(); loadReplays(); loadClaims(); loadRooms(); loadNoisy(); loadNoisyPop(); loadNoisyParity(); loadSeason();
   const pending = (() => { try { return JSON.parse(load("eco:job") || "null"); } catch { return null; } })();
   if (pending && Date.now() - pending.t < 120 * 60_000 && !MOCK) {
+    $("make-wrap").open = true;
     busy(true, "enter");
     followJob(pending.job, pending.path, EXPECT, ELABELS).catch((e) => fail(e.message)).finally(() => busy(false, "enter"));
   }

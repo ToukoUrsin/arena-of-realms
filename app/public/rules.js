@@ -80,21 +80,22 @@ export function infer(mine, theirs) {
   if (!mine.includes("D")) return theirs.includes("D") ? { spec: norm({ first: "C", onD: 0, onC: 0 }), notes } : { spec: norm(DEFAULT), notes: ["You always cooperated and so did the opponent, so whether you would hit back is a guess: the rule hits back once (Tit for Tat). Change it below if you would not."] };
   const cands = [];
   for (const k of [1, 2, 3]) for (const nn of [1, 2, 3, 5, FOREVER]) { if (nn === FOREVER && k > 1) continue; cands.push({ k, n: nn, cost: (k - 1) + (nn === 1 ? 0 : nn === FOREVER ? 1 : nn - 1) }); }
+  const rate = (o) => { const q = o.D / o.n; return q >= 0.8 ? 100 : q <= 0.2 ? 0 : Math.round(q * 10) * 10; };
+  // each candidate gets its own two rates; it scores the moves it expects to match (a 70% rate matches a D with 0.7),
+  // less one move for each step of complexity, so a longer rule must explain more than it costs
   let best = null;
   for (const c of cands) {
-    let score = 0;
-    for (let t = 1; t < n; t++) score += (punishes(c, theirs, t) ? "D" : "C") === mine[t] ? 1 : 0;
-    c.score = score;
-    // a more complex rule must explain at least two more moves than a simpler one
-    if (!best || c.score > best.score + 1 || (c.score >= best.score && c.cost < best.cost)) best = c;
+    const P = { D: 0, n: 0 }, Q = { D: 0, n: 0 }, pun = [];
+    for (let t = 1; t < n; t++) { const p = punishes(c, theirs, t); pun.push(p); const o = p ? P : Q; o.n++; if (mine[t] === "D") o.D++; }
+    c.onD = P.n ? rate(P) : 100; c.onC = Q.n ? rate(Q) : 0; c.P = P.n; c.Q = Q.n;
+    let e = 1;
+    for (let t = 1; t < n; t++) { const d = (pun[t - 1] ? c.onD : c.onC) / 100; e += mine[t] === "D" ? d : 1 - d; }
+    c.expect = e; c.score = e - c.cost;
+    if (!best || c.score > best.score + 1e-9) best = c;
   }
-  const P = { D: 0, n: 0 }, Q = { D: 0, n: 0 };
-  for (let t = 1; t < n; t++) { const o = punishes(best, theirs, t) ? P : Q; o.n++; if (mine[t] === "D") o.D++; }
-  const rate = (o) => { const q = o.D / o.n; return q >= 0.8 ? 100 : q <= 0.2 ? 0 : Math.round(q * 10) * 10; };
-  let onD = 100, onC = 0;
-  if (P.n) onD = rate(P); else notes.push("The opponent never defected, so the rule hits back on a guess: change it below if you would play otherwise.");
-  if (Q.n) onC = rate(Q); else notes.push("Every move after the first was a reply to a defection, so the rule cooperates otherwise on a guess.");
-  const fit = Math.round((100 * (best.score + 1)) / n);
-  notes.push("This rule plays the same move as you on " + fit + "% of your moves.");
+  const onD = best.onD, onC = best.onC;
+  if (!best.P) notes.push("The opponent never gave the rule a reason to hit back, so how it hits back is a guess: change it below if you would play otherwise.");
+  if (!best.Q) notes.push("Every move after the first was a reply to a defection, so the rule cooperates otherwise on a guess.");
+  notes.push("On average this rule plays the same move as you on " + Math.round((100 * best.expect) / n) + "% of your moves.");
   return { spec: norm({ first: mine[0], k: best.k, n: best.n, onD, onC }), notes };
 }

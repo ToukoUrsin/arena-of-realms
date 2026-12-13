@@ -23,18 +23,9 @@ async function api(path, body) {
 }
 
 // where the wrong step goes
-let filled = 0;
-function fillWhere() {
-  if (filled === S.points) return;
-  filled = S.points;
-  const s = $("sc-where"), keep = s.value;
-  s.textContent = "";
-  const o = (v, t) => { const e = document.createElement("option"); e.value = v; e.textContent = t; s.append(e); };
-  o("", "Somewhere random");
-  for (let c = 0; c < S.points - 1; c++) o(String(c), "In hashes " + n(c * S.every + 1) + " to " + n(Math.min(S.steps, (c + 1) * S.every)) + " (interval " + c + ")");
-  o("final", "Only the final hash");
-  s.value = keep;
-}
+// where the wrong step goes: random, an interval the visitor types, or only the final hash
+$("sc-where").addEventListener("change", () => { $("sc-iv").hidden = $("sc-where").value !== "pick"; if (!$("sc-iv").hidden) $("sc-iv").focus(); });
+function fillWhere() { if (S && S.points) { $("sc-iv").max = String(S.points - 2); $("sc-iv").placeholder = "interval, 0 to " + (S.points - 2); } }
 
 function full() { return S && S.gas && S.gas.hashchain ? S.gas.hashchain : null; }
 // the gas of re-running a whole chain of steps hashes in one transaction: the fixed part of a Check plus the measured gas per hash
@@ -68,7 +59,7 @@ function renderOpen() {
   const open = S.open.slice().sort((a, b) => a.posted - b.posted);
   const b = S.bountyKey, rules = S.bounty;
   $("sc-bounty").innerHTML = (rules ? "Bounty: our bot posts a wrong claim with a " + gnot(rules.bond) + " bond at random times, about every " + (rules.meanMinutes >= 90 ? (rules.meanMinutes / 60).toLocaleString("en", { maximumFractionDigits: 1 }) + " hours" : rules.meanMinutes + " minutes") + (b && b.nextAt && !open.some((c) => c.bounty) ? " (the next one at about " + esc(new Date(b.nextAt).toISOString().slice(11, 16)) + " UTC)" : "") + ", from " + link(S.gnoweb + "/u/" + (b ? b.address : ""), b ? short(b.address) : "its key") + ". " : "") +
-    "Whoever strikes a wrong claim first takes its bond. Our own watcher strikes only after " + n(S.backstopAfter) + " of the " + n(S.window) + " blocks a claim stays open (about 12 of 18 minutes), so anyone else can win first.";
+    "Whoever strikes a wrong claim first takes its bond. Our own watcher strikes only after " + n(S.backstopAfter) + " of the " + n(S.window) + " blocks a claim stays open (about " + Math.round(S.backstopAfter * 3.6 / 60) + " of " + Math.round(S.window * 3.6 / 60) + " minutes at Onyx's 3.6 s a block), so anyone else can win first.";
   const t = $("sc-open");
   if (!open.length) { t.innerHTML = "<tbody><tr><td class=\"dead\">No claim is open right now." + (rules ? " The bounty's next lie comes at a random time; post your own above." : "") + "</td></tr></tbody>"; return; }
   t.innerHTML = "<thead><tr><th>Claim</th><th>Posted by</th><th class=\"n\">Bond</th><th class=\"n\">Blocks left</th><th>Recomputed here</th><th></th></tr></thead><tbody>" + open.map((c) => {
@@ -107,7 +98,8 @@ function renderUsers() {
   const h = hc && b.hashchain;
   $("tm-gas").textContent = "Check re-runs one interval, so its gas is bounded by the realm's cap on the interval: the heaviest measured is " + mgas(e.heaviest) + " for checked/ecology (" + pct(e.heaviest, cap) + " of the cap), " + mgas(catchGas()) + " for checked/hashchain and " + mgas(b.addclaimcheck.heaviest) + " for addclaimcheck. Every claim stays challengeable.";
   const sg = catchGas();
-  $("tm-bond").textContent = "A lie loses its bond to whoever strikes it first: at least " + gnot(S.minBond) + " on checked/hashchain (the bounty's lies: " + gnot(S.bounty ? S.bounty.bond : S.minBond) + "), at least 1 GNOT on checked/ecology. Catching costs the Check's fee, one GNOT per billion gas" + (sg ? ": a strike here uses " + mgas(sg) + " gas, about " + gnot(Math.ceil(sg / 1000)) : "") + ". A watcher earns on every lie it strikes first.";
+  const dep = g.hashchain && g.hashchain.depositUgnot;
+  $("tm-bond").textContent = "A lie loses its bond to whoever strikes it first: at least " + gnot(S.minBond) + " on checked/hashchain (the bounty's lies: " + gnot(S.bounty ? S.bounty.bond : S.minBond) + "), at least 1 GNOT on checked/ecology. Posting also costs the poster the Post fee" + (g.postGas ? " (about " + gnot(Math.ceil(g.postGas.max / 1000)) + " for a " + n(S.steps) + "-hash lie, 1 GNOT per billion gas)" : "") + (dep ? " and a storage deposit of about " + gnot(dep) + " for the claim record the chain keeps, which no one gets back" : "") + ". Catching costs only the Check's fee" + (sg ? ", about " + gnot(Math.ceil(sg / 1000)) + " (" + mgas(sg) + " gas)" : "") + ", and earns the bond. A watcher earns on every lie it strikes first; a liar loses bond, fee and deposit.";
 }
 
 function renderReader() {
@@ -122,7 +114,7 @@ function renderMine() {
   const c = mine && S && S.open.find((x) => x.id === mine.id);
   go.disabled = busy || !c;
   $("sc-catch-note").textContent = c ? "Your lie, claim #" + c.id + ", is open for " + n(Math.max(0, Math.min(S.window, c.until - S.height))) + " more blocks; our backstop may strike it after block " + n(c.posted + S.backstopAfter) + "."
-    : "Post a lie first, or catch an open one from the list below.";
+    : $("sc-catch-out").hidden ? "Post a lie first, or catch an open one from the list below." : "";
   $("sc-post").disabled = busy || (S && S.left && S.left.lies <= 0);
   if (S && S.left && S.left.lies <= 0 && !mine) $("sc-lie-out").hidden = false, $("sc-lie-out").textContent = "You have used today's test lies from this network. Catch an open one below, or run the open watcher with your own key.";
 }
@@ -150,10 +142,11 @@ function lieText(r) {
 }
 
 $("sc-post").addEventListener("click", async () => {
-  const out = $("sc-lie-out"), v = $("sc-where").value;
+  const out = $("sc-lie-out"), v = $("sc-where").value, iv = $("sc-iv").value.trim();
+  if (v === "pick" && !(/^\d+$/.test(iv) && +iv <= (S ? S.points - 2 : 498))) { out.hidden = false; out.className = "sc-out bad"; out.textContent = "Type the interval for the wrong step: a whole number from 0 to " + (S ? S.points - 2 : 498) + " (interval i holds hashes " + "i×1,000+1 to (i+1)×1,000)."; $("sc-iv").focus(); return; }
   busy = true; renderMine(); out.hidden = false; out.className = "sc-out"; out.textContent = "Posting your lie: one transaction, usually one or two blocks…";
   try {
-    const r = await api("/api/strike/lie", v === "final" ? { kind: "final" } : { kind: "step", interval: v === "" ? undefined : +v });
+    const r = await api("/api/strike/lie", v === "final" ? { kind: "final" } : { kind: "step", interval: v === "pick" ? +iv : undefined });
     mine = { id: r.id, height: r.height };
     out.innerHTML = lieText(r);
     $("sc-catch-out").hidden = true;

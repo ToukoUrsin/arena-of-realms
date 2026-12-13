@@ -21,7 +21,9 @@
   "overhead": 20328530,
   "full100k": 703033974,
   "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim",
-  "wholeLie": 3433828530
+  "wholeLie": 3433828530,
+  "depositUgnot": 310200,
+  "depositBasis": "measured on claim 1 (12 December 2026): tavern's balance fell 486,662 ugnot for Post and strike; the two fees were 176,462 and the 0.1 GNOT bond came back, so the storage deposit was 310,200 ugnot; the Post of a 500,000-hash lie stores the same 3,022 bytes (simulated)"
  },
  "postSimulated": {
   "method": "gnokey maketx call Post -simulate only (tavern), 12 December 2026 22:05 UTC",

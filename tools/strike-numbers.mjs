@@ -31,7 +31,7 @@ export async function strikeNumbers(ROOT) {
   let readerLive = false, readerCount = 0;
   try { readerLive = (await R.abci("vm/qfile", READER)).length > 0; if (readerLive) readerCount = +String(await R.abci("vm/qeval", READER + ".Count()")).replace(/[^0-9]/g, "") || 0; } catch {}
   return {
-    realm: S.HASHCHAIN, height, rules: { window: S.WINDOW, minBond: S.MIN_BOND, maxEvery: S.MAX_EVERY, maxPoints: S.MAX_POINTS, lieSteps: S.STEPS, lieEvery: S.EVERY, txGasCap: S.TX_GAS_CAP },
+    realm: S.HASHCHAIN, height, rules: { backstopAfter: S.BACKSTOP, window: S.WINDOW, minBond: S.MIN_BOND, maxEvery: S.MAX_EVERY, maxPoints: S.MAX_POINTS, lieSteps: S.STEPS, lieEvery: S.EVERY, txGasCap: S.TX_GAS_CAP },
     tally: { claims: claims.length, lies: lies.length, struck: struck.length, medianBlocksToStrike: med(d), blocksToStrike: d.length ? { min: d[0], max: d.at(-1) } : null,
       strikers: vals.length, strikersOurs: vals.filter((x) => x.kind === "ours").length, strikersGuest: vals.filter((x) => x.kind === "guest").length, strikersOther: vals.filter((x) => x.kind === "other").length,
       strikesOurs: vals.filter((x) => x.kind === "ours").reduce((s, x) => s + x.strikes, 0), strikesGuest: vals.filter((x) => x.kind === "guest").reduce((s, x) => s + x.strikes, 0),
@@ -40,6 +40,23 @@ export async function strikeNumbers(ROOT) {
     postGas: posts.length ? { n: posts.length, min: posts[0], median: med(posts), max: posts.at(-1) } : null,
     hashchain: read("ref/strike/gas.json")?.hashchain || null,
     bound: read("ref/strike/bound.json"),
+    ecologyNow: await (async () => {
+      // Tit for Tat (league member 0, 1980/tft) in the final state of each world's latest live population claim of checked/ecology
+      try {
+        const ECO = "gno.land/r/" + S.ADMIN + "/checked/ecology", RE = S.reader({ realm: ECO });
+        const head = JSON.parse(RE.unq(await RE.abci("vm/qeval", ECO + ".ClaimsJSON(0,0)"))), cl = [];
+        for (let i = 0; i < head.len; i += 25) cl.push(...JSON.parse(RE.unq(await RE.abci("vm/qeval", ECO + ".ClaimsJSON(" + i + ",25)"))).claims);
+        const out = {};
+        for (const w of ["clean", "noisy"]) {
+          const c = cl.filter((x) => x.world === w && x.kind === "population" && x.status !== "struck" && x.status !== "void").sort((a, b) => b.seq - a.seq)[0];
+          if (!c) continue;
+          const b = Buffer.from(c.final, "hex"), k = c.members.indexOf(0);
+          const share = k >= 0 ? Number(b.readBigUInt64BE(24 * k)) / 2 ** 40 : null;
+          out[w] = { claim: c.id, generation: c.base + c.steps, programs: c.members.length, tftShare: share == null ? null : Math.round(share * 1e4) / 1e4, tftExtinctGen: k >= 0 ? b.readInt32BE(24 * k + 20) : null };
+        }
+        return out;
+      } catch (e) { return { error: String(e.message || e).slice(0, 120) }; }
+    })(),
     catchGas: cur.length ? { gasUsed: Math.round(med(cur)), n: cur.length, steps: S.STEPS, basis: "median gas of the on-chain strikes of " + S.STEPS.toLocaleString("en") + "-hash test lies" } : null,
     reader: (() => { const r = read("ref/strike/reader.json"); return r ? { ...r, live: readerLive, count: readerCount, summary: readerLive ? "Live on Onyx (submitted at block " + r.submitted.height.toLocaleString("en") + "; records so far: " + readerCount + "). Tested in a filetest and on a local gnodev chain (refused while Open, recorded once Final, refused when Struck or Void)." : r.summary } : null; })(),
     watcherTest: read("ref/strike/watcher-test.json"),

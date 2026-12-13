@@ -545,3 +545,14 @@ pre, .devcode, .tablewrap, .chart { max-width: 100%; }
 .rb select:disabled { opacity: 0.5; }
 .rb-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font: 400 0.88rem/1.4 var(--sans); }
 @media (max-width: 520px) { .rb-grid { grid-template-columns: 1fr; gap: 2px; } .rb-grid select { margin-bottom: 8px; } }
+
+/* ---- the short page: folds ---- */
+details.fold { margin: 10px 0 0; }
+details.fold > summary { cursor: pointer; font: 600 0.92rem/1.4 var(--sans); color: var(--ink); padding: 6px 0; }
+details.fold > summary h2 { display: inline; font: 800 1.2rem/1.3 var(--sans); margin: 0; }
+details.fold > summary .cap { display: block; margin: 2px 0 0 1.1em; }
+.fold-h { display: inline; font: 800 1.2rem/1.3 var(--sans); margin: 0; }
+.lede.short { max-width: 68ch; }
+.sc-where { display: flex; gap: 8px; }
+.sc-where select { flex: 1 1 auto; }
+.sc-where input { width: 9.5em; font: 400 0.95rem var(--sans); padding: 8px; border: 1px solid var(--rule-2); border-radius: 4px; min-height: 42px; }

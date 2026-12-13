@@ -26,10 +26,19 @@ const env = (k, d) => (process.env[k] != null && process.env[k] !== "" ? process
 export function strikeApi(h) {
   const REALM = S.HASHCHAIN, FIRST_BLOCK = 1790999;
   const R = S.reader({ rpcs: h.rpcs });
-  const BACKSTOP = +env("STRIKE_BACKSTOP_AFTER", 200);                     // blocks into the window before our watcher strikes
+  const BACKSTOP = +env("STRIKE_BACKSTOP_AFTER", S.BACKSTOP);                     // blocks into the window before our watcher strikes
   const BOUNTY = env("STRIKE_BOUNTY", "on") === "on" && h.hasTreasury();
-  const BOUNTY_BOND = +env("STRIKE_BOUNTY_BOND", 1_000_000), BOUNTY_MEAN_MIN = +env("STRIKE_BOUNTY_MEAN_MIN", 60);
-  const BOUNTY_PER_DAY = +env("STRIKE_BOUNTY_PER_DAY", 24), BOUNTY_FLOOR = +env("STRIKE_BOUNTY_FLOOR", 2_000_000);
+  const BOUNTY_BOND = +env("STRIKE_BOUNTY_BOND", 1_000_000);
+  let BOUNTY_MEAN_MIN = +env("STRIKE_BOUNTY_MEAN_MIN", 150);
+  let BOUNTY_PER_DAY = +env("STRIKE_BOUNTY_PER_DAY", 9); const BOUNTY_FLOOR = +env("STRIKE_BOUNTY_FLOOR", 2_000_000);
+  // pace: spend the bounty key's GNOT evenly until the deadline, one lie at a time (about LIE_COST each besides a bond
+  // that comes back when our backstop strikes it); a judge finds an open lie as often as that allows
+  const DEADLINE = Date.parse(env("STRIKE_BOUNTY_UNTIL", "2026-12-18T01:00:00Z")), LIE_COST = +env("STRIKE_LIE_COST", 950_000);
+  function pace(bal) {
+    const days = Math.max(0.25, (DEADLINE - Date.now()) / 86_400_000), lies = Math.max(0, (bal - BOUNTY_BOND - BOUNTY_FLOOR) / LIE_COST);
+    BOUNTY_PER_DAY = Math.max(1, Math.min(72, Math.floor(lies / days)));
+    BOUNTY_MEAN_MIN = Math.max(20, Math.round(1440 / BOUNTY_PER_DAY));
+  }
   const LIES_PER_IP = +env("STRIKE_LIES_PER_IP", 2), LIES_PER_DAY = +env("STRIKE_LIES_PER_DAY", 8);
   const CATCHES_PER_IP = +env("STRIKE_CATCHES_PER_IP", 6), CATCHES_PER_DAY = +env("STRIKE_CATCHES_PER_DAY", 60);
   const TREASURY_FLOOR = +env("STRIKE_TREASURY_FLOOR", 31_000_000);      // judges' guest paths keep at least 30 GNOT
@@ -198,6 +207,7 @@ export function strikeApi(h) {
         bounty.n = all().filter((c) => c.poster === key.addr && c.posted > st.height - 24_000).length;
         if (Date.now() >= bounty.nextAt && !openMine && bounty.n < BOUNTY_PER_DAY) {
           const bal = await h.balance(key.addr);
+          pace(bal);
           if (bal < BOUNTY_BOND + BOUNTY_FLOOR) { bounty.nextAt = Date.now() + 30 * 60_000; note("bounty key low", bal); return; }
           const seed = "strike-a-lie bounty: a deliberately wrong claim by the Arena of Realms bounty bot (ours), " + new Date().toISOString();
           const r = await postLie(key, { kind: "step", bond: BOUNTY_BOND, memo: MEMO.bountyLie, seed });
@@ -237,7 +247,7 @@ export function strikeApi(h) {
         await Promise.race([fresh(), new Promise((r) => setTimeout(r, 6000))]).catch(() => {});
         const me = await h.guest(req, res, false).catch(() => null);
         const recent = all().slice(-40).reverse().map(view);
-        return { ...rules, height: st.height, at: new Date(st.at).toISOString(), error: st.error || undefined, tally: tally(),
+        return { ...rules, bounty: BOUNTY ? { bond: BOUNTY_BOND, meanMinutes: BOUNTY_MEAN_MIN, perDay: BOUNTY_PER_DAY } : null, height: st.height, at: new Date(st.at).toISOString(), error: st.error || undefined, tally: tally(),
           open: all().filter((c) => c.status === "open").map(view), claims: recent,
           me: me ? { address: me.addr, balance: await h.balance(me.addr).catch(() => null) } : null, left: left(req),
           bountyKey: bounty.addr ? { address: bounty.addr, balance: await h.balance(bounty.addr).catch(() => null), nextAt: BOUNTY ? new Date(bounty.nextAt).toISOString() : null, today: bounty.n, last: bounty.last } : null,

@@ -21,6 +21,8 @@ export const MIN_BOND = 100_000, WINDOW = 300, MAX_EVERY = 1000, MAX_POINTS = 10
 // the whole chain would take about 3.4B gas (6,827 gas a hash, measured), over the 3B a transaction may spend; posting it
 // takes about 569M gas (measured by simulation, 12 December 2026)
 export const STEPS = 500_000, EVERY = 1000;
+// our backstop watcher strikes a wrong claim only after this many of its 300 blocks, so anyone else can win first
+export const BACKSTOP = 280;
 // our keys: tavern (the realms' builder), tavern-treasury and its next three addresses (the noisy lane, the rule tables,
 // the bounty bot and backstop), tavern2, and the guest keys our own test runs used through the page before the page
 // marked builder tests in the memo (12 December 2026)

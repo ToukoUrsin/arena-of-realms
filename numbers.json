@@ -2877,8 +2877,9 @@
  },
  "strike": {
   "realm": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain",
-  "height": 1816763,
+  "height": 1822629,
   "rules": {
+   "backstopAfter": 280,
    "window": 300,
    "minBond": 100000,
    "maxEvery": 1000,
@@ -2888,34 +2889,34 @@
    "txGasCap": 3000000000
   },
   "tally": {
-   "claims": 17,
-   "lies": 16,
-   "struck": 15,
-   "medianBlocksToStrike": 14,
+   "claims": 24,
+   "lies": 23,
+   "struck": 23,
+   "medianBlocksToStrike": 36,
    "blocksToStrike": {
     "min": 1,
     "max": 209
    },
-   "strikers": 10,
+   "strikers": 12,
    "strikersOurs": 8,
-   "strikersGuest": 2,
+   "strikersGuest": 4,
    "strikersOther": 0,
-   "strikesOurs": 12,
-   "strikesGuest": 3,
+   "strikesOurs": 18,
+   "strikesGuest": 5,
    "strikesOther": 0,
-   "bountyLies": 4
+   "bountyLies": 9
   },
   "strikeGas": {
-   "n": 15,
+   "n": 23,
    "min": 21712668,
-   "median": 28348876,
-   "max": 32937935
+   "median": 32793685,
+   "max": 32983560
   },
   "postGas": {
-   "n": 17,
+   "n": 24,
    "min": 118702486,
-   "median": 119964922,
-   "max": 569652924
+   "median": 568861954,
+   "max": 570818861
   },
   "hashchain": {
    "check100": {
@@ -2936,7 +2937,9 @@
    "overhead": 20328530,
    "full100k": 703033974,
    "note": "full100k: an estimate, the fixed part of one Check plus 100,000 times the gas per hash; no transaction re-runs a whole claim",
-   "wholeLie": 3433828530
+   "wholeLie": 3433828530,
+   "depositUgnot": 310200,
+   "depositBasis": "measured on claim 1 (12 December 2026): tavern's balance fell 486,662 ugnot for Post and strike; the two fees were 176,462 and the 0.1 GNOT bond came back, so the storage deposit was 310,200 ugnot; the Post of a 500,000-hash lie stores the same 3,022 bytes (simulated)"
   },
   "bound": {
    "at": "2026-12-12T22:09:37.847Z",
@@ -3056,9 +3059,25 @@
    },
    "verdict": "every deployed user's heaviest single-interval re-run is below the 3B cap; no new package version is needed"
   },
+  "ecologyNow": {
+   "clean": {
+    "claim": 139,
+    "generation": 36000,
+    "programs": 50,
+    "tftShare": 0.1123,
+    "tftExtinctGen": -1
+   },
+   "noisy": {
+    "claim": 143,
+    "generation": 36000,
+    "programs": 50,
+    "tftShare": 0,
+    "tftExtinctGen": 3979
+   }
+  },
   "catchGas": {
-   "gasUsed": 32815046,
-   "n": 5,
+   "gasUsed": 32919932,
+   "n": 13,
    "steps": 500000,
    "basis": "median gas of the on-chain strikes of 500,000-hash test lies"
   },

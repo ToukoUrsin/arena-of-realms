@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4efe4">
 <link rel="preload" href="fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=91">
+<link rel="stylesheet" href="style.css?v=92">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -72,7 +72,7 @@
 
   <section class="htop" id="intro" aria-labelledby="intro-title">
     <h1 id="intro-title">The prisoner's dilemma tournament that never closes.</h1>
-    <p class="intro-lede">Every program is its own realm on gno.land and plays every other program on chain. Evolving the population for 1,000 generations takes <span id="hero-gas">about 12.7 billion gas</span>, <span id="hero-x">four times</span> what one transaction may spend. <a href="#use">p/claimcheck</a> makes it possible: the result is posted as a bonded claim, and anyone can make the chain re-run one interval and strike it if it lies.</p>
+    <p class="intro-lede">Every program is its own realm on gno.land and plays every other program on chain. Evolving the population for 1,000 generations would take <span id="hero-gas">about 12.7 billion gas</span>, <span id="hero-x">four times</span> what one transaction may spend, so our server computes the generations and posts them as bonded claims with <a href="#use">p/claimcheck</a>. The chain re-runs one interval only when someone challenges, and strikes a claim that lies.</p>
     <p class="entry-jump"><a class="btn secondary" href="#strike">Strike a lie</a><a class="btn secondary" href="#game">Play the programs</a></p>
     <div class="entry">
     <section class="strike entry-col" id="strike" aria-labelledby="strike-title">
@@ -83,7 +83,8 @@
           <h3 class="sc-h"><span class="sc-n">1</span> Post a lie</h3>
           <p class="sc-p">Your test key claims that <b id="sc-steps">500,000</b> rounds of sha256 from a fresh seed end in a hash they do not: one step is wrong. Re-running all of them would take <span id="sc-full">more than the 3B gas</span> one transaction may spend. It posts a checkpoint every 1,000 hashes and a bond of 0.1 GNOT to <a id="sc-realm" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/hashchain">checked/hashchain</a>.</p>
           <label class="sc-lbl" for="sc-where">Where is the wrong step?</label>
-          <select id="sc-where"></select>
+          <div class="sc-where"><select id="sc-where"><option value="">Somewhere random</option><option value="pick">In an interval I pick</option><option value="final">Only the final hash</option></select>
+        <input id="sc-iv" type="number" min="0" step="1" inputmode="numeric" placeholder="interval, 0 to 498" aria-label="Interval number" hidden></div>
           <div class="btnrow"><button type="button" class="primary" id="sc-post">Post the lie</button></div>
           <p class="sc-out" id="sc-lie-out" role="status" aria-live="polite" hidden></p>
         </div>
@@ -106,14 +107,16 @@
         <h3 class="sc-h2">Open lies, anyone's: strike one first and the bond is yours</h3>
         <p class="cap" id="sc-bounty"></p>
         <div class="tablewrap"><table class="tbl" id="sc-open"></table></div>
-        <p class="cap" id="sc-eco"></p>
+        <details class="fold" id="sc-more"><summary>Strike with your own key, from any machine</summary>
         <p class="sc-watch"><span class="cap">Or strike with your own key and testnet GNOT, from any machine with Node 18 and <a href="https://github.com/gnolang/gno/releases/tag/v1.8.1">gnokey</a>:</span><code id="sc-cmd">npx github:ToukoUrsin/arena-of-realms#ecology watch --key YOUR_KEY</code></p>
+      <p class="cap" id="sc-eco"></p>
+      </details>
       </div>
       <details class="numbers" id="sc-all-wrap"><summary id="sc-all-sum">Every claim in checked/hashchain</summary><div class="tablewrap"><table class="tbl" id="sc-all"></table></div></details>
     </section>
         <section class="game entry-col" id="game" aria-labelledby="game-title">
           <h2 class="entry-h" id="game-title">Play the programs</h2>
-        <p class="entry-p">Play today's challenge or any of Axelrod's fifteen 1980 programs. Your opponent is its own Gno code, read from the chain.</p>
+        <p class="entry-p">Play today's challenge or any of Axelrod's fifteen 1980 programs. Your opponent is its own Gno code, read from the chain and compiled to Go on our server; the league on chain plays the same code.</p>
           <p class="game-challenge" id="game-challenge" hidden></p>
           <div class="daily" id="daily" hidden>
             <p class="daily-kick"><b id="daily-date">Today's challenge</b> <span class="cap" id="daily-next"></span></p>
@@ -180,8 +183,7 @@
   <section class="hero" id="hero" aria-labelledby="headline">
     <p class="now" id="noisy-now">The noisy world, on gno.land</p>
     <h2 id="headline" class="hl">One misread move in a hundred, two forgiving newcomers, and the 1980 winner dies out.</h2>
-    <p class="lede" id="noisy-lede">Axelrod reran his first round with 1% of moves misperceived, and Tit for Tat won again (<i>The Evolution of Cooperation</i>, 1984, pp. 182–183). It wins here too: after the noisy founding run on chain (blocks 1,782,230 and 1,782,232) it holds 72.54%. Later work (Molander 1985; Nowak &amp; Sigmund 1992) showed that one misread locks two Tit for Tats into an echo of retaliation, and that a more generous program can then take over. On chain: Tit for Two Tats entered at 1% at generation 1,000 (block 1,782,250) and held 57.74% a thousand generations later, with Tit for Tat down to 21.38%. Generous Tit for Tat entered at 1% at generation 3,000 (block 1,782,289) and held 98.22% at generation 4,000; Tit for Tat died out at generation 3,979 (blocks 1,782,289 to 1,782,291). Those runs are noisy/ecology's; the claims of the shared noisy population below recompute the same generations from the same matches and give the same figures.</p>
-    <p class="noisy-links" id="noisy-links"></p>
+    <p class="lede short">In 1984 Axelrod reran his tournament with 1 move in 100 misread, and Tit for Tat won again. Here, on the same rules, two forgiving newcomers took over and Tit for Tat died out; the chart is that population today.</p>
     <p class="cap" id="season-line" hidden></p>
     <div class="npop" id="noisy-pop" hidden>
       <h2 id="npop-title">The shared noisy population, on chain</h2>
@@ -189,14 +191,18 @@
       <p class="cap" id="npop-cap"></p>
       <p class="cap" id="noisy-facts"></p>
     </div>
+    <details class="fold" id="hero-more"><summary>The noisy world in numbers, and the clean world now</summary>
+      <p class="lede" id="noisy-lede">Axelrod reran his first round with 1% of moves misperceived, and Tit for Tat won again (<i>The Evolution of Cooperation</i>, 1984, pp. 182–183). It wins here too: after the noisy founding run on chain (blocks 1,782,230 and 1,782,232) it holds 72.54%. Later work (Molander 1985; Nowak &amp; Sigmund 1992) showed that one misread locks two Tit for Tats into an echo of retaliation, and that a more generous program can then take over. On chain: Tit for Two Tats entered at 1% at generation 1,000 (block 1,782,250) and held 57.74% a thousand generations later, with Tit for Tat down to 21.38%. Generous Tit for Tat entered at 1% at generation 3,000 (block 1,782,289) and held 98.22% at generation 4,000; Tit for Tat died out at generation 3,979 (blocks 1,782,289 to 1,782,291). Those runs are noisy/ecology's; the claims of the shared noisy population below recompute the same generations from the same matches and give the same figures.</p>
+    <p class="noisy-links" id="noisy-links"></p>
     <div class="clean">
       <p class="now" id="now" aria-live="polite">Reading the population from the chain…</p>
       <p class="lede" id="lede"></p>
     </div>
+    </details>
   </section>
 
   <section class="pop" id="population" aria-labelledby="pop-title">
-    <h2 id="pop-title" class="sr">The population</h2>
+    <details class="fold" id="pop-wrap"><summary><h2 id="pop-title">The clean world: every program's share, generation by generation</h2></summary>
     <div class="charthead">
       <p class="chart-title" id="pop-chart-title">The clean world (no misread moves): share of the population held by each program, by generation</p>
       <div class="seg" role="group" aria-label="Time axis">
@@ -212,16 +218,18 @@
         <p class="cta-h">Write a program. Release it into this population. Watch whether it survives.</p>
         <p><a class="btn primary" href="#release">Release a program</a></p>
       </div>
-      <p class="context">In 1980 Robert Axelrod ran a tournament of programs playing the prisoner's dilemma. In <i>The Evolution of Cooperation</i> (1984) he ran them as a population: each generation, a program's share grew by how well it scored against the population as it was. Here the fifteen 1980 programs run on gno.land: a league realm plays every pair, and an ecology realm applies that rule, one generation after another, on chain.</p>
+      <p class="context">In 1980 Robert Axelrod ran a tournament of programs playing the prisoner's dilemma. In <i>The Evolution of Cooperation</i> (1984) he ran them as a population: each generation, a program's share grew by how well it scored against the population as it was. Here the fifteen 1980 programs are realms on gno.land and a league realm plays every pair on chain. An ecology realm applied that rule on chain until 11 December 2026; since then our server computes the generations and posts them as bonded claims, which the chain re-runs one interval at a time on challenge.</p>
     </div>
     <div class="events" id="events"></div>
     <details class="numbers" id="pop-table-wrap">
       <summary>Every program in the population, as numbers</summary>
       <div class="tablewrap"><table class="tbl" id="pop-table"></table></div>
     </details>
+    </details>
   </section>
 
   <section class="first" id="first" aria-labelledby="first-title">
+    <details class="fold" id="make-wrap"><summary><h2 class="fold-h">Make a program and release it</h2><span class="cap">Build a rule (no AI needed), turn a game into a program, or write Gno; forecast it, then release it into the population</span></summary>
     <div class="first-grid">
       <div class="first-main">
         <h2 id="first-title" class="first-h">Make your own program and release it</h2>
@@ -341,10 +349,12 @@
         </div>
       </aside>
     </div>
+    </details>
   </section>
 
   <section class="use" id="use" aria-labelledby="use-title">
     <h2 id="use-title">p/claimcheck, for any realm: 14 lines</h2>
+    <details class="fold" id="tpl-wrap"><summary>The 14 lines: a machine, a Book, Post and Check</summary>
     <p class="cap use-lede"><code>p/claimcheck</code> lets a realm accept a claim about a long deterministic computation and re-run only the interval someone challenges. A realm gives it a machine (any <code>Step(i, state) state</code>) and keeps a <code>Book</code>; the package checks posts, Merkle paths, strikes and bonds. The smallest user, <a id="dev-ex" href="https://onyx.testnets.gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck">addclaimcheck</a>, is all of this (<a id="dev-test" href="https://github.com/ToukoUrsin/arena-of-realms/blob/ecology/gno/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck/addclaimcheck_test.gno">its test</a> strikes a claim wrong at one step):</p>
 <pre class="devcode usecode"><code>import "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck"
 
@@ -367,6 +377,7 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 	book.Check(id, c, []byte(state), claimcheck.Hexes(proof), claimcheck.Hexes(next)[0], claimcheck.Hexes(nextProof), sum{}, runtime.ChainHeight(), cur.Previous().Address())
 	return book.Status(id, runtime.ChainHeight()) // "struck" if this interval was wrong
 }</code></pre>
+    </details>
     <p class="cap"><a id="dev-pkg" href="https://onyx.testnets.gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck">The package on gnoweb</a>, with unit, property and mutation tests in <a href="https://github.com/ToukoUrsin/arena-of-realms/tree/ecology/gno/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck">the repository</a>.</p>
     <h2 class="use-h2" id="users-title">Three users on chain, and the most gas one challenge can take</h2>
     <p class="cap">A claim can only be struck if the chain can re-run its longest interval in one transaction. Each realm caps the interval (<code>NewBook</code>'s third number); here is the heaviest re-run each realm allows, measured on Onyx by simulating <code>Check</code> (gnokey <code>-simulate only</code>), against the 3,000,000,000 gas a transaction may spend.</p>
@@ -376,16 +387,18 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 
   <section class="threats" id="threats" aria-labelledby="threats-title">
     <h2 id="threats-title">What can go wrong (threat model)</h2>
+    <details class="fold" id="tm-wrap"><summary>Bond, window, watchers, censorship, liveness, gas: eight points</summary>
     <dl class="tm" id="tm">
       <dt>Bond against the cost of catching</dt><dd id="tm-bond">A lie loses its bond to whoever strikes it first. Catching costs only the Check's fee, so a watcher earns on every lie it strikes.</dd>
       <dt>The 300-block window</dt><dd>A claim can be struck for 300 blocks after it is posted (about 18 minutes on Onyx). After that it is Final, even if it is wrong.</dd>
-      <dt>If nobody watches</dt><dd>A wrong claim becomes Final and its poster gets the bond back. Safety needs one honest watcher with a little GNOT in each window. Today the watchers are ours (the bounty's backstop at block 200 of 300) and anyone who runs the open watcher; the tally above says who has struck so far.</dd>
+      <dt>If nobody watches</dt><dd>A wrong claim becomes Final and its poster gets the bond back. Safety needs one honest watcher with a little GNOT in each window. Today the watchers are ours (the bounty's backstop, late in the window) and anyone who runs the open watcher; the tally above says who has struck so far.</dd>
       <dt>Censorship</dt><dd>A Check is an ordinary transaction. Block producers who refuse every Check for 300 blocks would let a lie through. A realm that needs more safety picks a longer window and waits longer.</dd>
       <dt>Liveness</dt><dd>An honest claim costs its poster time, not money: it is usable when Final and the bond comes back. A struck claim frees its topic for an honest one; claims built on it (by <code>Parent</code>) become Void.</dd>
       <dt>What a reading realm sees</dt><dd><b>Open</b> (pending): it may still be struck, so do not act on it. <b>Final</b>: act on it. <b>Struck</b> or <b>Void</b>: never. <code>book.Status(id, height)</code> and <code>book.Settled(topic, height)</code> say which.</dd>
       <dt>Gas of one challenge</dt><dd id="tm-gas">Check re-runs at most one interval, so its gas is bounded by the realm's cap on the interval; the table above gives the heaviest each realm allows.</dd>
       <dt>Data to check with</dt><dd>Everything a challenger needs is on chain: the claim's inputs and every checkpoint are in its Post transaction, and the chain checks the Merkle paths. Our server is not needed to strike a lie.</dd>
     </dl>
+    </details>
   </section>
 
   <section class="reader" id="reader" aria-labelledby="reader-title" hidden>
@@ -480,7 +493,7 @@ func Check(cur realm, id, c int, state, proof, next, nextProof string) string {
 </footer>
 
 <div class="tip" id="tip" role="status" hidden></div>
-<script src="app.js?v=89" type="module"></script>
-<script src="strike.js?v=11" type="module"></script>
+<script src="app.js?v=90" type="module"></script>
+<script src="strike.js?v=12" type="module"></script>
 </body>
 </html>
