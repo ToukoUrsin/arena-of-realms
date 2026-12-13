@@ -10,7 +10,17 @@ import * as C from "./claims.mjs"; import * as S from "./strike-core.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), ADM = S.ADMIN, RPC = "https://rpc.gno.land:443";
 const SF = path.join(ROOT, "ref/mainnet/chain-state.json");
 const st = fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF, "utf8")) : { done: {} };
-const save = () => fs.writeFileSync(SF, JSON.stringify(st, null, 1));
+const save = () => { fs.writeFileSync(SF, JSON.stringify(st, null, 1)); publish().catch((e) => say("publish", e.message)); };
+// after each step: numbers.json's mainnet block, the README's mainnet line, mainnet-status.md, a commit and a push
+async function publish() {
+  const { mainnetNumbers } = await import("./mainnet-numbers.mjs");
+  const f = path.join(ROOT, "numbers.json"), nj = JSON.parse(fs.readFileSync(f, "utf8"));
+  nj.mainnet = await mainnetNumbers(ROOT);
+  fs.writeFileSync(f, JSON.stringify(nj, null, 1) + "\n");
+  const sh = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8" });
+  sh("node", ["tools/readme-strike.mjs"]); sh("node", ["tools/mainnet-status.mjs"]);
+  try { sh("git", ["add", "numbers.json", "README.md", "ref/mainnet", "gno/deploy-log.jsonl"]); sh("git", ["commit", "-q", "-m", "Mainnet: " + Object.keys(st.done).join(", ") + " (tools/mainnet-chain.mjs)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"]); sh("git", ["push", "-q", "origin", "ecology"]); } catch (e) { say("git", String(e.message).slice(0, 200)); }
+}
 const say = (...a) => console.log(new Date().toISOString(), ...a);
 async function abci(p, data = "") {
   const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15_000), body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: p, data: Buffer.from(data).toString("base64") } }) }).then((x) => x.json());
@@ -79,6 +89,7 @@ while (Date.now() < end) {
       if (s && s.ok) { st.done.strike = { height: s.height, hash: s.hash, result: s.result, gasUsed: s.gasUsed }; save(); say("struck", s.result); }
     }
   }
+  for (const p of PKGS) if (!st.done["live:" + p.key] && await live(p.path)) { st.done["live:" + p.key] = { at: new Date().toISOString(), height: await height() }; save(); say("enabled", p.path); }
   const all = PKGS.every((p) => st.done["addpkg:" + p.key]) && st.done.claim && st.done.release && (st.done.strike || (await balance()) - 2_000_000 < FLOOR);
   if (all && PKGS.every((p) => true)) { let ok = true; for (const p of PKGS) if (!(await live(p.path))) ok = false; if (ok) { say("all done"); break; } }
   await new Promise((r) => setTimeout(r, 120_000));
