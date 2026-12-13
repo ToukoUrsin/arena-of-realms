@@ -3125,9 +3125,9 @@
   "rpc": "https://rpc.gno.land:443",
   "gnoweb": "https://gno.land",
   "deployer": "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c",
-  "height": 2248613,
-  "balance": 48979495,
-  "spent": 1020505,
+  "height": 2249659,
+  "balance": 46832335,
+  "spent": 3167665,
   "start": 50000000,
   "packages": [
    {
@@ -3171,7 +3171,14 @@
     "live": false,
     "storageBytes": null,
     "deposit": null,
-    "tx": null
+    "tx": {
+     "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
+     "ok": true,
+     "height": 2249659,
+     "hash": "/m5v3vimE28JJPEXNWAAkYmKXv+ACBMVNP1iPulI+lY=",
+     "gasUsed": 43299233,
+     "fee": 52960
+    }
    },
    {
     "name": "checked/ecology",
@@ -3202,9 +3209,9 @@
     "name": "legends",
     "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
     "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
-    "live": false,
-    "storageBytes": null,
-    "deposit": null,
+    "live": true,
+    "storageBytes": 20942,
+    "deposit": 2094200,
     "tx": {
      "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
      "ok": true,
@@ -3263,9 +3270,17 @@
     "hash": "QJv2cKaWeAdIFJk3mPJcQe7x9d/NhRG+KdR0NCdT8jM=",
     "gasUsed": 23609373,
     "fee": 29332
+   },
+   {
+    "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
+    "ok": true,
+    "height": 2249659,
+    "hash": "/m5v3vimE28JJPEXNWAAkYmKXv+ACBMVNP1iPulI+lY=",
+    "gasUsed": 43299233,
+    "fee": 52960
    }
   ],
-  "fees": 84805,
+  "fees": 137765,
   "ecologyClaims": [],
   "hashchainClaims": []
  }

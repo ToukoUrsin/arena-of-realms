@@ -10,6 +10,14 @@
   "live:pd": {
    "at": "2026-12-13T06:19:50.794Z",
    "height": 2248613
+  },
+  "addpkg:ecoleague": {
+   "height": 2249659,
+   "hash": "/m5v3vimE28JJPEXNWAAkYmKXv+ACBMVNP1iPulI+lY="
+  },
+  "live:legends": {
+   "at": "2026-12-13T07:21:03.312Z",
+   "height": 2249659
   }
  }
 }
