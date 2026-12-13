@@ -213,7 +213,8 @@ export function strikeApi(h) {
           const r = await postLie(key, { kind: "step", bond: BOUNTY_BOND, memo: MEMO.bountyLie, seed });
           bounty.last = { id: r.id, height: r.height, hash: r.hash, at: new Date().toISOString() };
           // the next one: exponential waiting time around the mean, kept within a third and three times the mean
-          const m = BOUNTY_MEAN_MIN * 60_000, w = Math.min(3 * m, Math.max(m / 3, -Math.log(1 - Math.random()) * m));
+          // the next one: the paced gap with 10% jitter, so lies follow each other as closely as the GNOT allows
+          const m = BOUNTY_MEAN_MIN * 60_000, w = m * (0.9 + 0.2 * Math.random());
           bounty.nextAt = Date.now() + w;
           note("bounty lie", r.id, "block", r.height, "next in", Math.round(w / 60_000), "min");
         }

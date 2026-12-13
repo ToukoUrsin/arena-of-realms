@@ -54,9 +54,9 @@ swap_size_mb = 1024
   # season 2 (when season 2's realms are live), and season 1 stays readable under /api/eco/s1 (app/server.mjs)
   ECO_SEASON = "auto"
   # "Strike a lie" (app/strike.mjs): the bounty bot paces its lies to the bounty key's GNOT and the deadline (about 1 GNOT
-  # of fee and storage deposit each besides the bond); page lies: 2 per network address and 16 in all a day, above a
+  # of fee and storage deposit each besides the bond); page lies: 2 per network address and 30 in all a day, above a
   # 31 GNOT treasury floor
-  STRIKE_LIES_PER_DAY = "16"
+  STRIKE_LIES_PER_DAY = "30"
 
 [http_service]
   internal_port = 8080
