@@ -3125,6 +3125,7 @@
   "rpc": "https://rpc.gno.land:443",
   "gnoweb": "https://gno.land",
   "deployer": "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c",
+  "height": 2323518,
   "balance": 35361198,
   "spent": 14638802,
   "start": 50000000,
@@ -3182,8 +3183,8 @@
     "path": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
     "link": "https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
     "live": true,
-    "storageBytes": null,
-    "deposit": null,
+    "storageBytes": 83451,
+    "deposit": 8345100,
     "tx": {
      "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
      "ok": true,
@@ -3200,15 +3201,22 @@
     "live": false,
     "storageBytes": null,
     "deposit": null,
-    "tx": null
+    "tx": {
+     "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+     "ok": true,
+     "height": 2323516,
+     "hash": "4e/ioUKuzaL+St+6ksy36SLyrXM95uy9tMIXZ7YFdzM=",
+     "gasUsed": 25052944,
+     "fee": 31064
+    }
    },
    {
     "name": "pd",
     "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
     "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
-    "live": false,
-    "storageBytes": null,
-    "deposit": null,
+    "live": true,
+    "storageBytes": 9357,
+    "deposit": 935700,
     "tx": {
      "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
      "ok": true,
@@ -3223,8 +3231,8 @@
     "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
     "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
     "live": true,
-    "storageBytes": null,
-    "deposit": null,
+    "storageBytes": 20942,
+    "deposit": 2094200,
     "tx": {
      "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
      "ok": true,
@@ -3239,8 +3247,8 @@
     "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
     "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
     "live": true,
-    "storageBytes": null,
-    "deposit": null,
+    "storageBytes": 12953,
+    "deposit": 1295300,
     "tx": {
      "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/replicator",
      "ok": true,
@@ -3307,9 +3315,17 @@
     "hash": "CleLbHWSQ0NWWIHFfKbv4X6Trv9A46luEXNEFeVm2Hs=",
     "gasUsed": 10227484,
     "fee": 13274
+   },
+   {
+    "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/checked/ecology",
+    "ok": true,
+    "height": 2323516,
+    "hash": "4e/ioUKuzaL+St+6ksy36SLyrXM95uy9tMIXZ7YFdzM=",
+    "gasUsed": 25052944,
+    "fee": 31064
    }
   ],
-  "fees": 159605,
+  "fees": 190669,
   "ecologyClaims": [],
   "hashchainClaims": []
  }
