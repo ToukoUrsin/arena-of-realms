@@ -50,7 +50,10 @@ const PKGS = [
 for (const k of ["claimcheck", "pd", "replicator"]) st.done["addpkg:" + k] = st.done["addpkg:" + k] || "submitted by hand";
 const FLOOR = 8_000_000;
 const end = Date.now() + 12 * 3600_000;
+async function recordLive() { for (const p of PKGS) if (!st.done["live:" + p.key] && await live(p.path)) { st.done["live:" + p.key] = { at: new Date().toISOString(), height: await height() }; save(); say("enabled", p.path); } }
+let pass = 0; // ONE_PASS=1: run one pass and stop
 while (Date.now() < end) {
+  if (process.env.ONE_PASS && pass++) { await recordLive(); break; }
   for (const p of PKGS) {
     if (st.done["addpkg:" + p.key]) continue;
     let ok = true; for (const n of p.needs) if (!(await live(n))) { ok = false; break; }
@@ -89,7 +92,7 @@ while (Date.now() < end) {
       if (s && s.ok) { st.done.strike = { height: s.height, hash: s.hash, result: s.result, gasUsed: s.gasUsed }; save(); say("struck", s.result); }
     }
   }
-  for (const p of PKGS) if (!st.done["live:" + p.key] && await live(p.path)) { st.done["live:" + p.key] = { at: new Date().toISOString(), height: await height() }; save(); say("enabled", p.path); }
+  await recordLive();
   const all = PKGS.every((p) => st.done["addpkg:" + p.key]) && st.done.claim && st.done.release && (st.done.strike || (await balance()) - 2_000_000 < FLOOR);
   if (all && PKGS.every((p) => true)) { let ok = true; for (const p of PKGS) if (!(await live(p.path))) ok = false; if (ok) { say("all done"); break; } }
   await new Promise((r) => setTimeout(r, 120_000));
