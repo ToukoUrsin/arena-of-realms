@@ -3125,18 +3125,17 @@
   "rpc": "https://rpc.gno.land:443",
   "gnoweb": "https://gno.land",
   "deployer": "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c",
-  "height": 2323516,
-  "balance": 35384431,
-  "spent": 14615569,
+  "balance": 35361198,
+  "spent": 14638802,
   "start": 50000000,
   "packages": [
    {
     "name": "claimcheck",
     "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
     "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
-    "live": false,
-    "storageBytes": null,
-    "deposit": null,
+    "live": true,
+    "storageBytes": 17638,
+    "deposit": 1763800,
     "tx": {
      "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/claimcheck",
      "ok": true,
@@ -3169,15 +3168,22 @@
     "live": false,
     "storageBytes": null,
     "deposit": null,
-    "tx": null
+    "tx": {
+     "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+     "ok": true,
+     "height": 2323514,
+     "hash": "CleLbHWSQ0NWWIHFfKbv4X6Trv9A46luEXNEFeVm2Hs=",
+     "gasUsed": 10227484,
+     "fee": 13274
+    }
    },
    {
     "name": "ecoleague/v1",
     "path": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
     "link": "https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
     "live": true,
-    "storageBytes": 83359,
-    "deposit": 8335900,
+    "storageBytes": null,
+    "deposit": null,
     "tx": {
      "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
      "ok": true,
@@ -3200,9 +3206,9 @@
     "name": "pd",
     "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
     "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
-    "live": true,
-    "storageBytes": 9357,
-    "deposit": 935700,
+    "live": false,
+    "storageBytes": null,
+    "deposit": null,
     "tx": {
      "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/pd",
      "ok": true,
@@ -3217,8 +3223,8 @@
     "path": "gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
     "link": "https://gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
     "live": true,
-    "storageBytes": 20942,
-    "deposit": 2094200,
+    "storageBytes": null,
+    "deposit": null,
     "tx": {
      "step": "addpkg gno.land/p/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/legends",
      "ok": true,
@@ -3293,9 +3299,17 @@
     "hash": "rVFHs/5I6oClGGnytxU/Yb/DZ41ohbdABQfGCQSnfnk=",
     "gasUsed": 6304889,
     "fee": 8566
+   },
+   {
+    "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/addclaimcheck",
+    "ok": true,
+    "height": 2323514,
+    "hash": "CleLbHWSQ0NWWIHFfKbv4X6Trv9A46luEXNEFeVm2Hs=",
+    "gasUsed": 10227484,
+    "fee": 13274
    }
   ],
-  "fees": 146331,
+  "fees": 159605,
   "ecologyClaims": [],
   "hashchainClaims": []
  }
