@@ -30,6 +30,14 @@
   "addpkg:checked": {
    "height": 2323516,
    "hash": "4e/ioUKuzaL+St+6ksy36SLyrXM95uy9tMIXZ7YFdzM="
+  },
+  "live:replicator": {
+   "at": "2026-12-16T10:04:14.755Z",
+   "height": 2323527
+  },
+  "live:claimcheck": {
+   "at": "2026-12-16T10:04:15.101Z",
+   "height": 2323527
   }
  }
 }

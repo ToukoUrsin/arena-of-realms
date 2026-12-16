@@ -3125,9 +3125,9 @@
   "rpc": "https://rpc.gno.land:443",
   "gnoweb": "https://gno.land",
   "deployer": "g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c",
-  "height": 2323518,
-  "balance": 35361198,
-  "spent": 14638802,
+  "height": 2323527,
+  "balance": 35307077,
+  "spent": 14692923,
   "start": 50000000,
   "packages": [
    {
@@ -3183,8 +3183,8 @@
     "path": "gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
     "link": "https://gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
     "live": true,
-    "storageBytes": 83451,
-    "deposit": 8345100,
+    "storageBytes": 83784,
+    "deposit": 8378400,
     "tx": {
      "step": "addpkg gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1",
      "ok": true,
@@ -3323,9 +3323,25 @@
     "hash": "4e/ioUKuzaL+St+6ksy36SLyrXM95uy9tMIXZ7YFdzM=",
     "gasUsed": 25052944,
     "fee": 31064
+   },
+   {
+    "step": "call gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1.Play",
+    "ok": true,
+    "height": 2323518,
+    "hash": "NnXKMybZWralnIpDlVxHrilvVvT6QlC+/Zw66z1C0DA=",
+    "gasUsed": 10860785,
+    "fee": 14033
+   },
+   {
+    "step": "call gno.land/r/g15qcyfz07jss545g4ekjss8v6r7q4ptc6jgav5c/ecoleague/v1.Play",
+    "ok": true,
+    "height": 2323527,
+    "hash": "GCBqKv4jzhuUUPS5lKY2fYIF8ViBtPvmIxgtHRUzHJ8=",
+    "gasUsed": 16517443,
+    "fee": 20821
    }
   ],
-  "fees": 190669,
+  "fees": 225523,
   "ecologyClaims": [],
   "hashchainClaims": []
  }
