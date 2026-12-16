@@ -18,6 +18,18 @@
   "live:legends": {
    "at": "2026-12-13T07:21:03.312Z",
    "height": 2249659
+  },
+  "addpkg:hashchain": {
+   "height": 2323511,
+   "hash": "rVFHs/5I6oClGGnytxU/Yb/DZ41ohbdABQfGCQSnfnk="
+  },
+  "addpkg:addclaimcheck": {
+   "height": 2323514,
+   "hash": "CleLbHWSQ0NWWIHFfKbv4X6Trv9A46luEXNEFeVm2Hs="
+  },
+  "addpkg:checked": {
+   "height": 2323516,
+   "hash": "4e/ioUKuzaL+St+6ksy36SLyrXM95uy9tMIXZ7YFdzM="
   }
  }
 }
